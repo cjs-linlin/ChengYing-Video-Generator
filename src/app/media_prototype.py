@@ -8,9 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-import edge_tts
 from PIL import Image, ImageOps
+from runtime_tools import tool_path
 from subtitle_timing import build_cues, to_srt
+from tts_provider import get_provider
 
 VIDEO_RESOLUTIONS = {'9:16': (1080, 1920), '16:9': (1920, 1080), '4:3': (1440, 1080), '1:1': (1080, 1080), '3:4': (1080, 1440)}
 SUBTITLE_MARGINS = {'low': 12, 'bottom': 25, 'raised': 45, 'higher': 65}
@@ -42,7 +43,7 @@ def run(cmd, **kwargs):
 
 
 def probe(path):
-    p = run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(path)], capture_output=True, text=True, encoding='utf-8')
+    p = run([tool_path('ffprobe'), '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(path)], capture_output=True, text=True, encoding='utf-8')
     return json.loads(p.stdout)
 
 
@@ -57,20 +58,6 @@ def speed_for(video, audio, padding=0.1):
     if not all(math.isfinite(x) and x > 0 for x in (video, audio)):
         raise ValueError('媒体时长必须是正数')
     return video / (audio + padding)
-
-
-async def synthesize(text, voice, folder, rate):
-    communicate = edge_tts.Communicate(text, voice, rate=f'{round((rate - 1) * 100):+d}%', boundary='WordBoundary')
-    events = []
-    with (folder / 'voice.mp3').open('wb') as audio:
-        async for chunk in communicate.stream():
-            if chunk['type'] == 'audio':
-                audio.write(chunk['data'])
-            elif chunk['type'] in ('WordBoundary', 'SentenceBoundary'):
-                events.append(chunk)
-    cues = build_cues(text, events)
-    (folder / 'subtitle.srt').write_text(to_srt(cues), encoding='utf-8')
-    return len(cues)
 
 
 def main():
@@ -114,9 +101,14 @@ def main():
         if not a.subtitle_mask_image or not a.subtitle_mask_image.is_file(): raise ValueError('字幕蒙版图片缺失，请重新选择')
     video_duration = duration(video)
     out.mkdir(parents=True)
-    print('正在生成配音和字幕，需连接 Edge TTS…', file=sys.stderr, flush=True)
-    events = asyncio.run(synthesize(text, a.voice, out, a.rate))
-    audio_duration = duration(out / 'voice.mp3')
+    print('正在生成配音，需连接 Edge TTS…', file=sys.stderr, flush=True)
+    synthesis = asyncio.run(get_provider().synthesize(text, a.voice, a.rate, out / 'voice.mp3', need_timings=not a.no_subtitle))
+    events = 0
+    if not a.no_subtitle:
+        cues = build_cues(text, synthesis.events)
+        (out / 'subtitle.srt').write_text(to_srt(cues), encoding='utf-8')
+        events = len(cues)
+    audio_duration = duration(synthesis.audio_path)
     speed = speed_for(video_duration, audio_duration)
     # Relative subtitle name avoids Windows drive-letter escaping in FFmpeg filters.
     width, height = VIDEO_RESOLUTIONS[a.aspect]
@@ -135,7 +127,7 @@ def main():
                     f"FontName={a.subtitle_font},FontSize={a.subtitle_size},PrimaryColour={color},"
                     f"Alignment=2,MarginV={margin},{box_style}'")
     print(f'正在合成视频，画面速度 {speed:.3f} 倍…', file=sys.stderr, flush=True)
-    command = ['ffmpeg', '-nostdin', '-v', 'error', '-i', str(video), '-i', str(out / 'voice.mp3')]
+    command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(video), '-i', str(synthesis.audio_path)]
     if bgm:
         # Chaining avoids atempo > 2 skipping samples while reaching up to 4x.
         tempo = f'atempo={min(a.bgm_speed, 2.0)},atempo={max(a.bgm_speed / 2.0, 1.0)}'

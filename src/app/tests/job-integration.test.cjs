@@ -5,21 +5,28 @@ const path = require('node:path');
 const os = require('node:os');
 const Module = require('node:module');
 const { execFileSync } = require('node:child_process');
+const { makeMediaFixture, offlineRuntime } = require('./helpers/media-fixture.cjs');
 
 test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 120000 }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-job-test-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const dirs = { appData: root, documents: path.join(root, 'docs'), temp: root };
+  const sample = path.join(root, 'sample');
+  const fixture = await makeMediaFixture(sample), fixtureControl = { delaySeconds: 0 };
+  let onProgress = () => {};
   const handlers = new Map(), selections = [], exports = [], opened = [];
   let openFailure = '';
   const app = { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, whenReady: () => Promise.resolve(), on: () => {}, quit: () => {} };
   const mock = { app, BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: { openPath: async folder => { opened.push(folder); return openFailure; } }, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [selections.shift()] }), showSaveDialog: async () => ({ canceled: false, filePath: exports.shift() }) }, nativeImage: {} };
   const original = Module._load;
-  Module._load = function(request, ...args) { return request === 'electron' ? mock : original.call(this, request, ...args); };
+  Module._load = function(request, ...args) {
+    if (request === 'electron') return mock;
+    if (request === './core/runtime-locator.cjs') return { createRuntimeLocator: options => offlineRuntime(options, fixture.voice, fixtureControl) };
+    return original.call(this, request, ...args);
+  };
   try { require('../desktop/main.cjs'); } finally { Module._load = original; }
   await new Promise(resolve => setImmediate(resolve));
-  const call = (name, ...args) => handlers.get(name)({ sender: { send() {} } }, ...args);
-  const sample = path.resolve(__dirname, '../output/sample');
+  const call = (name, ...args) => handlers.get(name)({ sender: { send(_name, value) { onProgress(value); } } }, ...args);
   const userData = dirs.userData;
   const assetId = '12345678-1234-4234-8234-123456789abc.png';
   for (const folder of ['logos', 'masks']) await fs.mkdir(path.join(userData, folder), { recursive: true });
@@ -32,7 +39,8 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   await fs.writeFile(path.join(userData, 'mask-settings.json'), JSON.stringify({ file: assetId, name: '测试蒙版' }));
   await fs.mkdir(path.join(userData, 'cover-fonts'), { recursive: true });
   const fontName = assetId.replace('.png', '.ttf');
-  const fontSource = path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts', 'AGENCYR.TTF');
+  const fontSource = path.join(root, 'fixture-font.ttf');
+  await fs.copyFile(path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts', 'arial.ttf'), fontSource);
   await fs.copyFile(fontSource, path.join(userData, 'cover-fonts', fontName));
   await fs.writeFile(path.join(userData, 'cover-font-settings.json'), JSON.stringify({ file: fontName, name: '测试字体' }));
   await call('get-logo'); await call('get-mask'); await call('get-cover-font');
@@ -161,8 +169,10 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   assert.match((await call('activate-platform-assets', 'douyin')).error, /缺失/);
   assert.deepEqual(await fs.readFile(firstPath), firstCover);
   await fs.rm(snapshotLogo);
+  fixtureControl.delaySeconds = 2;
+  const mediaReady = new Promise(resolve => { onProgress = value => { if (value.includes('fixture-tts-ready')) resolve(); }; });
   const running = call('start-job', { ...job, platforms: [], coverTitle: '' });
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await mediaReady;
   assert.equal(await call('cancel-job'), true);
   const cancelled = await running;
   assert.equal(cancelled.cancelled, true);

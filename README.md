@@ -8,7 +8,7 @@
 
 ## 当前阶段
 
-已有项目复制归类与项目初始化。原目录 `D:\VScode\02项目\短视频工具` 保留，新工作区项目根为 `D:\AI-Workspace\Projects\短视频工具`；后续开发使用本目录。复制不改变业务功能或界面。最新状态、验证范围和待确认事项见 [项目状态](docs/项目状态.md)。
+已完成复制归类、初始化，以及核心升级阶段 1 的代码实施与独立离线验证：统一 FFmpeg 定位、抽离无 Electron 依赖的任务/封面核心、统一 Edge Provider 并解除音频与字幕的耦合。GUI 和冻结包尚未验收。原目录 `D:\VScode\02项目\短视频工具` 保留；后续开发使用本目录。最新状态与验证边界见 [项目状态](docs/项目状态.md)，已确认的五阶段方案见 [开发规划](docs/development-plan.md)。后续模板页、配音设置、复制归档与完整 CLI/Skill 尚未启动。
 
 ## 使用说明
 
@@ -23,7 +23,7 @@ Set-Location -LiteralPath 'D:\AI-Workspace\Projects\短视频工具\src\app'
 
 也可在该运行工程目录执行 `npm.cmd start`。前端修改后需先执行 `npm.cmd run build`。完整功能与开发说明见 [原工程说明](src/app/README.md)，安装和重新打包要求见 [换电脑开发与安装说明](src/app/换电脑开发与安装说明.md)。原安装包保存在 `releases/短视频工作台 Setup 0.2.0.exe`，本次不重新打包。
 
-开发版需要 Node.js、Python、FFmpeg/ffprobe，以及现有 Node/Python 依赖。配音需要网络；原工程中可选音乐目录指向另一个历史项目。复制保留这些约定，当前环境检查结果见 [复制验证记录](tests/复制验证记录.md)。
+开发版需要 Node.js、Python、FFmpeg/ffprobe，以及现有 Node/Python 依赖。配音需要网络。FFmpeg 支持明确路径配置，见 [运行工程说明](src/app/README.md)；当前机器的绝对路径保存在被 Git 忽略的 `src/app/runtime.local.json`。复制时的历史环境检查见 [复制验证记录](tests/复制验证记录.md)。
 
 用户素材库位于 `%APPDATA%\short-video-desktop`，任务位于当前用户的“文档\短视频工作台\任务”。本次仅复制项目目录，没有复制或改写上述用户数据；两个项目副本正常启动时仍会访问同一用户数据。已有任务中的原视频、音乐等绝对路径仍需保持可用。
 

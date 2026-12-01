@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+from runtime_tools import tool_path
 
 PLATFORMS = {'xiaohongshu': ('小红书', (1080, 1440)), 'douyin': ('抖音', (1080, 1920)), 'shipinhao': ('视频号', (1080, 1920))}
 FONTS = {'Microsoft YaHei': 'msyh.ttc', 'SimHei': 'simhei.ttf', 'SimSun': 'simsun.ttc', 'KaiTi': 'simkai.ttf', 'FangSong': 'simfang.ttf', 'LiSu': 'SIMLI.TTF', 'YouYuan': 'SIMYOU.TTF', 'STCaiyun': 'STCAIYUN.TTF', 'STHupo': 'STHUPO.TTF', 'STLiti': 'STLITI.TTF', 'STXinwei': 'STXINWEI.TTF', 'STXingkai': 'STXINGKA.TTF'}
@@ -20,7 +21,7 @@ def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
           title_effect='plain', custom_font=None):
     if not math.isfinite(timestamp) or timestamp < 0:
         raise ValueError('封面时间无效')
-    result = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
+    result = subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
     if not result.stdout:
         raise ValueError('无法在该时间取得画面，请选择更早的时间')
     im = ImageOps.fit(Image.open(io.BytesIO(result.stdout)).convert('RGB'), dimensions, method=Image.Resampling.LANCZOS).convert('RGBA')
@@ -137,18 +138,20 @@ def main():
     if not row['cover_text'].strip(): raise ValueError('封面文字不能为空')
     name, size = PLATFORMS[key]
     target = args.folder / '平台素材' / name
+    record_path = target / '编辑数据.json'
+    try:
+        previous = json.loads(record_path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        previous = {}
+    except json.JSONDecodeError:
+        raise ValueError('旧平台编辑数据损坏，请检查后重试') from None
+    if not isinstance(previous, dict):
+        raise ValueError('旧平台编辑数据必须是 JSON 对象')
+    row = {**previous, **row}
     target.mkdir(parents=True, exist_ok=True)
     cover(args.video, target / '封面.jpg', row['cover_text'], float(row['frame_seconds']), size, args.logo, args.mask,
           float(row.get('mask_opacity', 50)), row.get('logo_position', 'right'), row.get('title_position', 'middle'), row.get('title_color', '#161616'), row.get('title_align', 'center'),
           row.get('title_font', 'Microsoft YaHei'), row.get('title_size', 84), row.get('title_weight', 'normal'), row.get('title_outline', True), row.get('logo_size', 22), row.get('title_effect', 'plain'), args.font_file)
-    record_path = target / '编辑数据.json'
-    try:
-        previous = json.loads(record_path.read_text(encoding='utf-8'))
-        if isinstance(previous, dict):
-            previous.update(row)
-            row = previous
-    except FileNotFoundError:
-        pass
     temp = target / '编辑数据.json.tmp'
     temp.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding='utf-8')
     os.replace(temp, record_path)

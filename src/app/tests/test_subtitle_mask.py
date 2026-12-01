@@ -11,19 +11,35 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import media_prototype as media
+from runtime_tools import tool_path
+from tts_provider import SynthesisResult
+
+
+class ControlledProvider:
+    def __init__(self, audio, events):
+        self.audio = audio
+        self.events = events
+        self.requests = []
+
+    async def synthesize(self, text, voice, rate, output_path, need_timings=True):
+        self.requests.append(need_timings)
+        shutil.copyfile(self.audio, output_path)
+        return SynthesisResult(Path(output_path), self.events)
 
 
 class SubtitleMaskRenderingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory(prefix='studio-subtitle-mask-')
+        cache = Path(__file__).resolve().parent / '.cache' / 'stage1' / 'python'
+        cache.mkdir(parents=True, exist_ok=True)
+        cls.temp = tempfile.TemporaryDirectory(dir=cache, prefix='subtitle-mask-')
         cls.root = Path(cls.temp.name)
         cls.video = cls.root / 'source.mp4'
         cls.audio = cls.root / 'voice.mp3'
         cls.text = cls.root / 'script.txt'
         cls.text.write_text('字幕测试', encoding='utf-8')
-        subprocess.run(['ffmpeg','-nostdin','-v','error','-f','lavfi','-i','color=c=0x1e3c96:s=360x640:r=15:d=1.5','-c:v','libx264','-pix_fmt','yuv420p',str(cls.video)], check=True)
-        subprocess.run(['ffmpeg','-nostdin','-v','error','-f','lavfi','-i','sine=frequency=440:duration=1.3','-c:a','libmp3lame',str(cls.audio)], check=True)
+        subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-f','lavfi','-i','color=c=0x1e3c96:s=360x640:r=15:d=1.5','-c:v','libx264','-pix_fmt','yuv420p',str(cls.video)], check=True)
+        subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-f','lavfi','-i','sine=frequency=440:duration=1.3','-c:a','libmp3lame',str(cls.audio)], check=True)
         cls.image = cls.root / 'transparent.png'
         Image.new('RGBA', (10, 10), (240, 20, 10, 128)).save(cls.image)
 
@@ -31,16 +47,18 @@ class SubtitleMaskRenderingTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def make_video(self, name, extra):
+    def run_video(self, name, extra, events=None):
         out = self.root / name
-        async def fake_synthesize(text, voice, folder, rate):
-            shutil.copyfile(self.audio, folder / 'voice.mp3')
-            (folder / 'subtitle.srt').write_text('1\n00:00:00,000 --> 00:00:01,000\n字幕测试\n', encoding='utf8')
-            return 1
+        provider = ControlledProvider(self.audio, [{'text': '字幕测试', 'offset': 0, 'duration': 10000000}] if events is None else events)
         argv = ['media_prototype.py', '--video', str(self.video), '--text', str(self.text), '--output', str(out), *extra]
-        with patch.object(sys, 'argv', argv), patch.object(media, 'synthesize', fake_synthesize), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        with patch.object(sys, 'argv', argv), patch.object(media, 'get_provider', return_value=provider), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             media.main()
-        frame = subprocess.run(['ffmpeg','-nostdin','-v','error','-ss','0.4','-i',str(out / 'final.mp4'),'-frames:v','1','-f','image2pipe','-vcodec','png','-'], capture_output=True, check=True).stdout
+        self.assertEqual(provider.requests, ['--no-subtitle' not in extra])
+        return out
+
+    def make_video(self, name, extra):
+        out = self.run_video(name, extra)
+        frame = subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-ss','0.4','-i',str(out / 'final.mp4'),'-frames:v','1','-f','image2pipe','-vcodec','png','-'], capture_output=True, check=True).stdout
         with Image.open(io.BytesIO(frame)) as im:
             return im.convert('RGB').getpixel((24, 1695)), im.convert('RGB').getpixel((24, 300))
 
@@ -81,19 +99,38 @@ class SubtitleMaskRenderingTests(unittest.TestCase):
                 horizontal = name == 'landscape'
                 filters = ('drawbox=x=0:y=0:w=30:h=ih:color=red:t=fill,drawbox=x=iw-30:y=0:w=30:h=ih:color=lime:t=fill' if horizontal else
                            'drawbox=x=0:y=0:w=iw:h=30:color=red:t=fill,drawbox=x=0:y=ih-30:w=iw:h=30:color=lime:t=fill')
-                subprocess.run(['ffmpeg','-nostdin','-v','error','-f','lavfi','-i',f'color=c=blue:s={size}:r=5:d=1', '-vf', filters, '-c:v','libx264','-pix_fmt','yuv420p',str(source)],check=True)
+                subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-f','lavfi','-i',f'color=c=blue:s={size}:r=5:d=1', '-vf', filters, '-c:v','libx264','-pix_fmt','yuv420p',str(source)],check=True)
                 out = self.root / (name + '-result')
-                async def fake_synthesize(text, voice, folder, rate):
-                    shutil.copyfile(self.audio, folder / 'voice.mp3')
-                    (folder / 'subtitle.srt').write_text('', encoding='utf8')
-                    return 0
+                provider = ControlledProvider(self.audio, [])
                 argv = ['media_prototype.py','--video',str(source),'--text',str(self.text),'--output',str(out),'--aspect',aspect,'--no-subtitle']
-                with patch.object(sys,'argv',argv), patch.object(media,'synthesize',fake_synthesize), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                with patch.object(sys,'argv',argv), patch.object(media,'get_provider',return_value=provider), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     media.main()
-                frame = subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(out / 'final.mp4'),'-frames:v','1','-f','image2pipe','-vcodec','png','-'],capture_output=True,check=True).stdout
+                frame = subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-i',str(out / 'final.mp4'),'-frames:v','1','-f','image2pipe','-vcodec','png','-'],capture_output=True,check=True).stdout
                 with Image.open(io.BytesIO(frame)) as image:
                     self.assertEqual(image.size, expected_size)
                     for x, y, color in points: self.assert_color_near(image.convert('RGB').getpixel((x,y)), color, 25)
+
+    def test_subtitles_disabled_never_build_cues_and_allow_no_timings(self):
+        import json
+        with patch.object(media, 'build_cues', side_effect=AssertionError('字幕关闭时不应构建字幕')), patch.object(media, 'to_srt', side_effect=AssertionError('字幕关闭时不应写字幕')):
+            out = self.run_video('audio-only', ['--no-subtitle'], events=[])
+        report = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+        self.assertEqual(report['subtitle_events'], 0)
+        self.assertFalse((out / 'subtitle.srt').exists())
+        self.assertEqual({stream['type'] for stream in report['streams']}, {'video', 'audio'})
+        self.assertGreater((out / 'final.mp4').stat().st_size, 0)
+
+    def test_subtitles_enabled_reject_missing_or_incomplete_timings(self):
+        for name, events in [('no-timings', []), ('incomplete-timings', [{'text': '字幕', 'offset': 0, 'duration': 5000000}])]:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, '时间信息'):
+                self.run_video(name, [], events=events)
+            self.assertFalse((self.root / name / 'final.mp4').exists())
+
+    def test_subtitles_enabled_build_real_srt_from_provider_events(self):
+        import json
+        out = self.run_video('real-srt', [])
+        self.assertEqual((out / 'subtitle.srt').read_text(encoding='utf-8'), '1\n00:00:00,000 --> 00:00:01,000\n字幕测试\n')
+        self.assertEqual(json.loads((out / 'report.json').read_text(encoding='utf-8'))['subtitle_events'], 1)
 
     def test_geometry_tracks_subtitle_size_and_position(self):
         mask = media.render_subtitle_mask(360,640,14,'bottom','color','#ff0000',50)

@@ -1,6 +1,43 @@
 # 短视频工作台：桌面开发版
 
-本项目现有 Electron + Vue + Element Plus 桌面最小闭环，以及第一阶段媒体验证程序。当前为开发版，不是免安装发行包；依赖 FFmpeg/ffprobe 位于 PATH，配音需要网络。成片按所选比例输出高清画布，字幕尚需人工校对。
+本项目为 Electron + Vue + Element Plus 桌面开发版，媒体后台使用 Python、FFmpeg 与 Pillow。配音需要网络，字幕仍需人工校对。下文旧打包记录属于历史版本，不代表本次公共核心改造已完成安装包或 GUI 验证。
+
+## 核心升级阶段 1（2026-12-01）
+
+桌面入口保留，`desktop/core/` 提供不依赖 Electron 的工具定位、后台运行与任务服务。自动封面循环由该核心完成，FFmpeg 截取原片帧，Python/Pillow 渲染封面，无需启动 GUI 或浏览器。视频成功而封面部分失败/取消时保留成片并返回提示；重开任务不重新生成封面。现有 task.json、素材快照和平台编辑格式保持兼容。
+
+`tts_provider.py` 的默认实现为 Edge，试听和正式合成使用同一 Provider；字幕由媒体层生成。关闭字幕时不要求时间事件，开启字幕但时间事件缺失/无法覆盖稿件时明确失败。第三方服务、连接配置、凭据存储留待后续阶段。
+
+### FFmpeg 路径
+
+开发版可将 `runtime.example.json` 复制为 `runtime.local.json`，填入当前电脑 FFmpeg/ffprobe 的绝对路径。该本地文件不入 Git。定位顺序为调用方明确路径、`STUDIO_FFMPEG_PATH` / `STUDIO_FFPROBE_PATH`、本地配置、打包资源、PATH；显式路径无效时直接报错。不会把其他项目目录作为默认值。Python 后台接收同一绝对路径；单独调用旧 Python 命令时用环境变量或 PATH。
+
+```powershell
+$env:STUDIO_FFMPEG_PATH = 'C:\tools\ffmpeg\bin\ffmpeg.exe'
+$env:STUDIO_FFPROBE_PATH = 'C:\tools\ffmpeg\bin\ffprobe.exe'
+npm.cmd run build
+npm.cmd start
+```
+
+更新用户 PATH 后需要新开终端；已启动的 Codex/终端进程可能仍继承旧值。开发 Python 默认 `.venv/Scripts/python.exe`，也可用 `STUDIO_PYTHON_PATH` 或本地配置 `pythonPath` 指定绝对路径。若复用外部同版本 Python，`pythonModulePath` 可指向当前项目 `.venv/Lib/site-packages`，只为后台进程前置 PYTHONPATH，保持项目依赖版本；环境变量对应 `STUDIO_PYTHON_MODULE_PATH`。
+
+`npm start` 通过 `desktop/start.cjs` 委托原 Electron CLI，保留参数与退出处理。桌面运行时默认原 node_modules，可选 `STUDIO_ELECTRON_PATH` 或本地 `electronPath` 指向现有同版本的绝对 EXE 路径，兼容原 `ELECTRON_OVERRIDE_DIST_PATH`。这些机器路径不写入公共默认值。
+
+本机复制的原生 EXE 继承了工作区 Low/NW 标签，向“文档”写入会被 Windows 拒绝。当前本地配置使用应用在 `%LOCALAPPDATA%/short-video-desktop/runtime/` 的现有版本运行时缓存，以及本机现有 Python 3.12.10 + 项目原依赖。没有修改工作区权限/完整性标签、关闭防护或使用管理员业务进程。需要更换机器时重新按实际环境配置，不复制这些绝对路径。故障证据见项目 `docs/tasks/runtime-permissions-result.md`。
+
+Windows 后台使用系统自带 PowerShell/.NET 的短生命周期包装器，将本次后台及其后代纳入独立 Job，取消或父进程退出时清理。不会安装组件或启动可见窗口；每次后台调用约增加半秒至一秒启动开销。要求 Windows 10+，当前仅在本机开发环境验证，受组织策略限制的 PowerShell/动态编译环境尚未验证。
+
+### 离线回归
+
+在本工程目录执行（Python 测试先配置上述工具环境变量）：
+
+```powershell
+node.exe --test tests/*.test.cjs
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py' -v
+npm.cmd run build
+```
+
+测试用合成视频和受控配音验证真实 FFmpeg/Pillow 产物，不连接 Edge 网络或真实用户素材库。普通 Node 入口的实际产物记录在项目根 `tests/.cache/stage1/headless-result.json`；该入口是集成测试，四输入 CLI 与 Skill 将在阶段 5 实施。执行环境若限制 Python asyncio 或终止自己的进程树，需为隔离测试授予相应执行权限，不应修改业务事件循环规避限制。
 
 ## 启动桌面开发版
 
@@ -78,12 +115,12 @@ python media_prototype.py --video "原片.mp4" --text "口播稿.txt" --output "
 
 本版本为未签名的开发打包，尚不是安装器。已验证打包 EXE 窗口启动、打包后的配音后台、合成视频与解码；尚未在另一台无开发环境的电脑验证。
 
-重新打包需要 Windows x64、已安装 Node 依赖、项目 `.venv`、PyInstaller 6.19.0 以及 PATH 中的 FFmpeg/ffprobe：
+重新打包需要 Windows x64、已安装 Node 依赖、项目 `.venv`、PyInstaller 6.19.0 以及可定位的 FFmpeg/ffprobe；脚本复用上述定位器，可显式指定与本地 FFmpeg 构建对应的许可证：
 
 ```powershell
 uv pip install --python .venv\Scripts\python.exe pyinstaller==6.19.0
-powershell -ExecutionPolicy Bypass -File .\打包本地应用.ps1
+powershell -ExecutionPolicy Bypass -File .\打包本地应用.ps1 -FFmpegLicensePath 'C:\tools\ffmpeg\LICENSE'
 ```
 
-脚本会重建 `output/packaging` 和 `output/packaged-app-utf8-ratio` 中的打包产物。FFmpeg 许可文件随包放在 `resources/ffmpeg/LICENSE`；分发前请核查所用 FFmpeg 构建及其依赖的许可证。
+脚本会重建 `output/packaging` 和 `output/packaged-app-utf8-ratio` 中的打包产物。未给许可证参数时兼容查找工具发布目录中的 LICENSE，找不到则停止，不下载或补造。FFmpeg 许可文件随包放在 `resources/ffmpeg/LICENSE`。当前环境没有 PyInstaller，本次未安装依赖、未重新冻结后台或构建安装包。
 

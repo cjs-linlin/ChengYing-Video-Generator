@@ -293,24 +293,20 @@ async function loadTask(id) {
   warning.value = data.warning || (!voices.value.some(v => v.id === voice.value) ? '原配音音色暂不可用，请选择其他音色后重试。' : '');
   platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
   if (data.result) {
-    activePlatform.value = selectedPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(false);
+    activePlatform.value = selectedPlatforms.value[0] || 'xiaohongshu'; await initPlatforms();
     if (legacyPlatforms) { resultPlatforms.value = platformOptions.filter(item => platformData.value[item.id]?.coverUrl).map(item => item.id); selectedPlatforms.value = [...resultPlatforms.value]; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); } }
   }
   page.value = data.result ? 'result' : 'create'; nextTick(() => window.scrollTo(0, 0));
 }
 async function cancelJob() { cancelPending.value = true; try { await window.studio.cancel(); status.value = '正在取消任务…'; } finally { cancelPending.value = false; } }
-async function initPlatforms(automatic) {
+async function initPlatforms() {
   platformNotice.value = ''; const response = await window.studio.loadPlatforms();
   if (response.error) { platformNotice.value = `平台素材未准备好：${response.error}`; return; }
   platformData.value = response.data;
   for (const row of Object.values(platformData.value)) if (!row.title_position) Object.assign(row, coverSettings(row));
-  if (automatic) {
-    platformBusy.value = true;
-    const failures = [];
-    try { for (const key of selectedPlatforms.value) { const row = platformData.value[key]; if (!row.coverUrl) { status.value = `正在生成${platformOptions.find(x=>x.id===key).name}封面…`; const settings = coverSettings(row); const saved = await window.studio.savePlatform(key, settings); if (saved.error) failures.push(`${platformOptions.find(x=>x.id===key).name}：${saved.error}`); else { Object.assign(row, settings); row.coverUrl = saved.coverUrl; } } } }
-    finally { platformBusy.value = false; }
-    platformNotice.value = failures.length ? `成片已生成，部分平台封面失败：${failures.join('；')}` : selectedPlatforms.value.length ? '已生成所选平台封面，可继续修改。' : '';
-  }
+  const notices = result.value?.coverWarnings || [];
+  const savedCount = selectedPlatforms.value.filter(key => platformData.value[key]?.coverUrl).length;
+  platformNotice.value = notices.length ? `成片已生成，${notices.join('；')}` : savedCount ? `已加载 ${savedCount} 个平台封面，可继续修改。` : '';
   savedPlatformStates.value = Object.fromEntries(Object.entries(platformData.value).map(([key, row]) => [key, coverSnapshot(row)])); platformAssetDirty.value = {};
   if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); }
 }
@@ -361,7 +357,7 @@ async function generate() {
   if (selectedPlatforms.value.length && maskMode.value === 'custom' && !maskImage.value) { error.value = '请先上传蒙版图片，或选择白色蒙版。'; return; }
   if (subtitle.value && subtitleMask.value && !subtitleLegacyMask.value && subtitleMaskMode.value === 'image' && !subtitleMaskImage.value) { error.value = '请先选择字幕蒙版图片。'; return; }
   busy.value = true; status.value = '正在准备任务…';
-  try { const response = await window.studio.start({ script: script.value, voice: voice.value, rate: rate.value, subtitle: subtitle.value, music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value, subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value, subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value }, videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value] }); if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。'; else if (response.error) error.value = response.error; else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(true); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); } }
+  try { const response = await window.studio.start({ script: script.value, voice: voice.value, rate: rate.value, subtitle: subtitle.value, music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value, subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value, subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value }, videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value] }); if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。'; else if (response.error) error.value = response.error; else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); } }
   catch (e) { error.value = e.message; }
   finally { busy.value = false; }
 }

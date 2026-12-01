@@ -47,3 +47,7 @@ output/
 releases/
 tests/复制文件清单.json
 
+# 本机运行工具位置及独立凭据
+runtime.local.json
+secrets.json
+

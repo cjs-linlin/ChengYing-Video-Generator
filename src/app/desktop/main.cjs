@@ -1,5 +1,4 @@
 const { app, BrowserWindow, dialog, ipcMain, protocol, net, shell, nativeImage } = require('electron');
-const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs/promises');
 const { createReadStream } = require('node:fs');
 const { Readable } = require('node:stream');
@@ -11,6 +10,9 @@ const { pathToFileURL } = require('node:url');
 const { createLibrary } = require('./material-library.cjs');
 const { validId: validTaskId, trashTask } = require('./task-safety.cjs');
 const { exportName, createUniqueExportDirectory } = require('./export-name.cjs');
+const { createRuntimeLocator } = require('./core/runtime-locator.cjs');
+const { runBackend, abortError } = require('./core/backend-runner.cjs');
+const { createTaskService, taskAsset } = require('./core/task-service.cjs');
 // Preserve the development version's logo and mask settings in the packaged build.
 app.setPath('userData', path.join(app.getPath('appData'), 'short-video-desktop'));
 const library = createLibrary(app.getPath('userData'));
@@ -19,27 +21,37 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'studio-media', privileges: { st
 const files = new Map();
 const videoSourceTokens = new Set();
 const pendingVideoPreviews = new Map();
-let selectedVideo = null, selectedMusic = null, lastFolder = null, running = false, worker = null, cancelRequested = false, platformBusy = false;
+let selectedVideo = null, selectedMusic = null, lastFolder = null, running = false, platformBusy = false;
 let selectedLogo = null, selectedMask = null, selectedFont = null, selectedSubtitleMask = null;
 let librarySelectedMusic = null;
 const platformDrafts = new Map();
 const coverFonts = { 'Microsoft YaHei': ['微软雅黑', 'msyh.ttc'], SimHei: ['黑体', 'simhei.ttf'], SimSun: ['宋体', 'simsun.ttc'], KaiTi: ['楷体', 'simkai.ttf'], FangSong: ['仿宋', 'simfang.ttf'], LiSu: ['隶书', 'SIMLI.TTF'], YouYuan: ['幼圆', 'SIMYOU.TTF'], STCaiyun: ['华文彩云', 'STCAIYUN.TTF'], STHupo: ['华文琥珀', 'STHUPO.TTF'], STLiti: ['华文隶书', 'STLITI.TTF'], STXinwei: ['华文新魏', 'STXINWEI.TTF'], STXingkai: ['华文行楷', 'STXINGKA.TTF'] };
 const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 const taskRoot = () => path.join(app.getPath('documents'), '短视频工作台', '任务');
+const runtime = createRuntimeLocator({ appRoot: path.join(__dirname, '..'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
+const taskService = createTaskService({ taskRoot: taskRoot(), userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
+let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
+const ownedControllers = new Set(), ownedWork = new Set();
+function ownedBackend(spec, options = {}) {
+  if (quitting) return Promise.reject(abortError());
+  const controller = new AbortController(), relay = () => controller.abort();
+  options.signal?.addEventListener('abort', relay, { once: true });
+  if (options.signal?.aborted) controller.abort();
+  ownedControllers.add(controller);
+  const work = runBackend(spec, { ...options, signal: controller.signal }).finally(() => {
+    ownedControllers.delete(controller); ownedWork.delete(work); options.signal?.removeEventListener('abort', relay);
+  });
+  ownedWork.add(work); return work;
+}
+async function stopOwnedWork() {
+  activeJobController?.abort(); platformController?.abort();
+  for (const controller of ownedControllers) controller.abort();
+  await Promise.allSettled([activeJob, activePlatform, ...ownedWork].filter(Boolean));
+}
+
 const pendingThumbnails = new Map();
 let thumbnailQueue = Promise.resolve();
-async function acquireTaskLock(id) {
-  if (!validTaskId(id)) throw new Error('任务编号无效。');
-  const dir = path.join(app.getPath('userData'), 'task-locks'); await fs.mkdir(dir, {recursive:true});
-  const lock = path.join(dir, id);
-  try { await fs.mkdir(lock); } catch (err) { if (['EEXIST','EPERM','EACCES'].includes(err.code)) throw new Error('该任务正在由其他工作台处理，请等待完成后重试。'); throw err; }
-  return () => fs.rmdir(lock);
-}
-async function saveTask(folder, data) {
-  const temp = path.join(folder, 'task.json.tmp');
-  await fs.writeFile(temp, JSON.stringify(data, null, 2), 'utf8');
-  await fs.rename(temp, path.join(folder, 'task.json'));
-}
+async function acquireTaskLock(id) { return taskService.lockTask(id); }
 async function readTask(id) {
   if (!validTaskId(id)) throw new Error('任务编号无效');
   const folder = path.join(taskRoot(), id);
@@ -47,52 +59,14 @@ async function readTask(id) {
   if (data.id !== id) throw new Error('任务记录无效');
   return { folder, data };
 }
-async function snapshotAsset(folder, name, source) {
-  if (!source) return null;
-  const stat = await fs.stat(source).catch(() => null);
-  if (!stat?.isFile()) throw new Error(`任务素材不可用：${name}，请重新选择。`);
-  const relative = path.join('任务素材', `${name}${path.extname(source).toLowerCase()}`);
-  await fs.mkdir(path.join(folder, '任务素材'), { recursive: true });
-  await fs.copyFile(source, path.join(folder, relative));
-  return relative;
-}
-function taskAsset(folder, relative) {
-  if (typeof relative !== 'string' || !/^任务素材[\\/](logo|mask|font|music|subtitle-mask)\.[a-z0-9]+$/i.test(relative)) return null;
-  return path.join(folder, relative);
-}
-function stopWorker() {
-  cancelRequested = true;
-  if (worker && worker.pid && worker.exitCode === null) {
-    if (process.platform === 'win32') execFile('taskkill', ['/pid', String(worker.pid), '/t', '/f'], { windowsHide: true }, () => {});
-    else worker.kill('SIGTERM');
-  }
-}
+function stopWorker() { activeJobController?.abort(); }
 const fallbackVoices = ['zh-CN-XiaoxiaoNeural', 'zh-CN-XiaoyiNeural', 'zh-CN-YunxiNeural', 'zh-CN-YunyangNeural'].map(id => ({ id, gender: '', locale: 'zh-CN' }));
 let availableVoices = fallbackVoices;
 const projectSongs = 'D:\\vscode\\02项目\\MoneyPrinterTurbo\\resource\\songs';
 function mediaUrl(file) { const id = randomUUID(); files.set(id, file); return `studio-media://local/${id}`; }
 function sourceVideoUrl(file) { const url = mediaUrl(file); videoSourceTokens.add(new URL(url).pathname.slice(1)); return url; }
-function backendCommand(kind, args) {
-  const env = { ...process.env, PYTHONUTF8: '1' };
-  if (app.isPackaged) {
-    const bin = path.join(process.resourcesPath, 'ffmpeg');
-    env.PATH = `${bin}${path.delimiter}${env.PATH || ''}`;
-    return { command: path.join(process.resourcesPath, 'backend', 'studio-backend.exe'), args: [kind, ...args], env };
-  }
-  const scripts = { media: 'media_prototype.py', voice: 'voice_service.py', platform: 'platform_assets.py', font: 'font_service.py' };
-  return { command: path.join(__dirname, '..', '.venv', 'Scripts', 'python.exe'), args: [path.join(__dirname, '..', scripts[kind]), ...args], env };
-}
-function voiceProcess(args) {
-  return new Promise((resolve, reject) => {
-    const backend = backendCommand('voice', args);
-    const process = spawn(backend.command, backend.args, { windowsHide: true, env: backend.env });
-    let stdout = '', stderr = '';
-    process.stdout.on('data', c => { stdout += c.toString('utf8'); });
-    process.stderr.on('data', c => { stderr += c.toString('utf8'); });
-    process.on('error', reject);
-    process.on('close', code => code === 0 ? resolve(stdout) : reject(new Error(stderr.trim() || '配音服务不可用')));
-  });
-}
+function backendCommand(kind, args) { return runtime.backend(kind, args); }
+function voiceProcess(args) { return ownedBackend(backendCommand('voice', args)); }
 function makeWindow() {
   const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, backgroundColor: '#f6f2eb', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.loadFile(path.join(__dirname, '../dist/index.html'));
@@ -143,14 +117,7 @@ app.whenReady().then(() => {
       if (logo) args.push('--logo', logo); if (mask) args.push('--mask', mask); if (font) args.push('--font-file', font);
       const backend = backendCommand('platform', args);
       const row = {cover_text:title, frame_seconds:0, mask_mode:settings.maskMode, mask_opacity:settings.maskOpacity, logo_position:settings.logoPosition, logo_size:settings.logoSize, title_position:settings.titlePosition, title_color:settings.titleColor, title_align:settings.titleAlign, title_font:settings.titleFont, title_size:settings.titleSize, title_weight:settings.titleWeight, title_outline:settings.titleOutline, title_effect:settings.titleEffect};
-      await new Promise((resolve, reject) => {
-        const child = spawn(backend.command, backend.args, {windowsHide:true,env:backend.env});
-        let stderr=''; const timer=setTimeout(()=>child.kill(),60000);
-        child.stderr.on('data', chunk => { stderr=(stderr+chunk.toString('utf8')).slice(-4000); });
-        child.on('error', error=>{clearTimeout(timer);reject(error)});
-        child.on('close', code=>{clearTimeout(timer);code===0 ? resolve() : reject(new Error(stderr.trim() || '预览生成失败'));});
-        child.stdin.on('error',()=>{}); child.stdin.end(JSON.stringify({platform:request.platform,data:row}));
-      });
+      await ownedBackend(backend, { input: { platform: request.platform, data: row }, timeoutMs: 60000 });
       const bytes = await fs.readFile(path.join(temp,'平台素材',platformNames[request.platform],'封面.jpg'));
       return { url:`data:image/jpeg;base64,${bytes.toString('base64')}` };
     } catch (error) { return { error:`封面预览失败：${error.message}` }; }
@@ -241,12 +208,7 @@ app.whenReady().then(() => {
     if (result.canceled || !result.filePaths[0]) return { cancelled: true };
     const source = result.filePaths[0], stat = await fs.stat(source);
     if (!stat.isFile() || stat.size < 12 || stat.size > 20 * 1024 * 1024) throw new Error('字体文件大小无效。');
-    await new Promise((resolve, reject) => {
-      const backend = backendCommand('font', ['--font', source]);
-      const child = spawn(backend.command, backend.args, { windowsHide: true, env: backend.env });
-      let stderr = ''; child.stderr.on('data', chunk => { stderr += chunk.toString('utf8'); });
-      child.on('error', reject); child.on('close', code => code === 0 ? resolve() : reject(new Error(stderr.trim() || '字体无法使用')));
-    });
+    await ownedBackend(backendCommand('font', ['--font', source]));
     const item = await library.importFont({ name: path.basename(source), extension: path.extname(source).slice(1).toLowerCase(), bytes: await fs.readFile(source) });
     const { file, ...safe } = item; return safe;
   }));
@@ -314,8 +276,8 @@ app.whenReady().then(() => {
           if (!await fs.stat(target).then(x => x.isFile() && x.size > 0).catch(() => false)) {
             const temp = path.join(dir, `${randomUUID()}.mp4`);
             try {
-              const ffmpeg = app.isPackaged ? path.join(process.resourcesPath, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg') : 'ffmpeg';
-              await new Promise((resolve, reject) => execFile(ffmpeg, ['-nostdin','-v','error','-i',source,'-map','0:v:0','-map','0:a:0?','-vf',"scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',temp], {windowsHide:true,timeout:300000}, error => error ? reject(error) : resolve()));
+              const ffmpeg = runtime.tool('ffmpeg');
+              await ownedBackend({ command: ffmpeg, args: ['-nostdin','-v','error','-i',source,'-map','0:v:0','-map','0:a:0?','-vf',"scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',temp] }, { timeoutMs: 300000 });
               await fs.rename(temp, target);
             } finally { await fs.rm(temp, {force:true}).catch(() => {}); }
           }
@@ -415,12 +377,7 @@ app.whenReady().then(() => {
       if (stat.size < 12 || stat.size > 20 * 1024 * 1024) throw new Error('字体文件大小无效，请选择不超过 20 MB 的 TTF 或 OTF 文件');
       const bytes = await fs.readFile(source), header = bytes.subarray(0, 4).toString('hex');
       if (!['00010000', '4f54544f', '74727565'].includes(header)) throw new Error('字体格式不受支持，请选择 TTF 或 OTF 文件');
-      await new Promise((resolve, reject) => {
-        const backend = backendCommand('font', ['--font', source]);
-        const child = spawn(backend.command, backend.args, { windowsHide: true, env: backend.env });
-        let stderr = ''; child.stderr.on('data', chunk => { stderr += chunk.toString('utf8'); });
-        child.on('error', reject); child.on('close', code => code === 0 ? resolve() : reject(new Error(stderr.trim() || '字体无法使用')));
-      });
+      await ownedBackend(backendCommand('font', ['--font', source]));
       const dir = path.join(app.getPath('userData'), 'cover-fonts'); await fs.mkdir(dir, { recursive: true });
       const ext = path.extname(source).toLowerCase(), file = `${randomUUID()}${ext}`, target = path.join(dir, file);
       await fs.writeFile(target, bytes);
@@ -464,66 +421,23 @@ app.whenReady().then(() => {
     } catch (error) { return { error: error.message }; }
   });
   ipcMain.handle('start-job', async (event, job) => {
-    if (running || platformBusy) return { error: '已有任务正在处理' };
+    if (running || platformBusy || quitting) return { error: '已有任务正在处理或工作台正在退出' };
     if (!selectedVideo || typeof job?.script !== 'string' || !job.script.trim() || job.script.length > 30000) return { error: '请选择视频并输入不超过 30000 字的口播稿' };
-    if (typeof job.coverTitle !== 'string' || job.coverTitle.length > 40 || !Array.isArray(job.platforms) || job.platforms.some(x => !Object.hasOwn(platformNames, x)) || (job.platforms.length && !job.coverTitle.trim())) return { error: '请选择平台并填写不超过 40 字的封面标题。' };
-    if (!['9:16', '16:9', '4:3', '1:1', '3:4'].includes(job.videoAspect)) return { error: '视频画面比例无效，请重新选择。' };
-    if (!availableVoices.some(v => v.id === job.voice) || !Number.isFinite(job.rate) || job.rate < .75 || job.rate > 1.5 || typeof job.subtitle !== 'boolean' || typeof job.subtitleMask !== 'boolean' || typeof job.music !== 'boolean' || !Number.isFinite(job.volume) || job.volume < 0 || job.volume > .5 || !Number.isFinite(job.musicSpeed) || job.musicSpeed < .5 || job.musicSpeed > 4 || (job.music && !selectedMusic) || !['Microsoft YaHei','SimHei','SimSun'].includes(job.subtitleFont) || ![12,14,17,20,24,28,32].includes(job.subtitleSize) || !['white','yellow'].includes(job.subtitleColor) || !['low','bottom','raised','higher'].includes(job.subtitlePosition)) return { error: '生成参数无效' };
-    const maskStyle = job.subtitleMaskStyle;
-    if (maskStyle != null && (typeof maskStyle !== 'object' || !['color','image'].includes(maskStyle.mode) || typeof maskStyle.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(maskStyle.color) || !Number.isFinite(maskStyle.opacity) || maskStyle.opacity < 0 || maskStyle.opacity > 100 || (job.subtitle && job.subtitleMask && maskStyle.mode === 'image' && !selectedSubtitleMask))) return { error: '字幕蒙版设置无效或图片未选择。' };
-    running = true;
-    cancelRequested = false;
-    let folder, record;
+    if (!availableVoices.some(v => v.id === job.voice)) return { error: '生成参数无效：音色暂不可用。' };
+    const controller = new AbortController(); activeJobController = controller; running = true;
     try {
-      const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`;
-      folder = path.join(taskRoot(), id);
-      await fs.mkdir(folder, { recursive: true });
-      const scriptFile = path.join(folder, '口播稿.txt'); await fs.writeFile(scriptFile, job.script, 'utf8');
-      record = { id, created: new Date().toISOString(), status: 'running', ownerPid: process.pid, inputVideo: selectedVideo, inputMusic: job.music ? selectedMusic : null, settings: { ...job, script: undefined }, name: job.script.trim().slice(0, 32) };
-      await saveTask(folder, record);
-      const hasCover = job.platforms.length > 0;
-      const assets = {
-        logo: await snapshotAsset(folder, 'logo', hasCover ? selectedLogo : null),
-        mask: await snapshotAsset(folder, 'mask', hasCover && (!job.coverStyle || job.coverStyle.mask_mode === 'custom') ? selectedMask : null),
-        font: await snapshotAsset(folder, 'font', hasCover && (!job.coverStyle || job.coverStyle.title_font === 'custom') ? selectedFont : null),
-        music: await snapshotAsset(folder, 'music', job.music ? selectedMusic : null),
-        subtitleMask: await snapshotAsset(folder, 'subtitle-mask', job.subtitle && job.subtitleMask && maskStyle?.mode === 'image' ? selectedSubtitleMask : null)
-      };
-      const taskMusic = assets.music ? taskAsset(folder, assets.music) : null;
-      record.inputMusic = taskMusic; record.assets = assets;
-      await saveTask(folder, record);
-      const output = path.join(folder, '成片');
-      const args = ['--video', selectedVideo, '--text', scriptFile, '--output', output, '--voice', job.voice, '--rate', String(job.rate), '--aspect', job.videoAspect];
-      if (!job.subtitle) args.push('--no-subtitle');
-      if (!job.subtitleMask) args.push('--no-subtitle-mask');
-      if (maskStyle) {
-        args.push('--subtitle-mask-mode', maskStyle.mode, '--subtitle-mask-color', maskStyle.color, '--subtitle-mask-opacity', String(maskStyle.opacity));
-        if (assets.subtitleMask) args.push('--subtitle-mask-image', taskAsset(folder, assets.subtitleMask));
-      }
-      args.push('--subtitle-font', job.subtitleFont, '--subtitle-size', String(job.subtitleSize), '--subtitle-color', job.subtitleColor, '--subtitle-position', job.subtitlePosition);
-      if (job.music) args.push('--bgm', taskMusic, '--bgm-volume', String(job.volume), '--bgm-speed', String(job.musicSpeed));
-      if (cancelRequested) throw new Error('任务已取消');
-      const backend = backendCommand('media', args);
-      await fs.access(backend.command).catch(() => { throw new Error('未找到本地处理组件，请检查安装或按 README 安装开发依赖。'); });
-      const result = await new Promise((resolve, reject) => {
-        let stdout = '', stderr = '';
-        worker = spawn(backend.command, backend.args, { windowsHide: true, env: backend.env });
-        worker.stdout.on('data', chunk => { stdout += chunk.toString('utf8'); });
-        worker.stderr.on('data', chunk => { const msg = chunk.toString('utf8'); stderr += msg; event.sender.send('progress', msg); });
-        worker.on('error', reject);
-        worker.on('close', code => { worker = null; cancelRequested ? reject(new Error('任务已取消')) : code === 0 ? resolve(stdout) : reject(new Error(stderr.trim() || `处理失败（${code}）`)); });
-      });
-      const report = JSON.parse(result); lastFolder = folder; platformDrafts.clear();
-      if (assets.logo) selectedLogo = taskAsset(folder, assets.logo);
-      if (assets.mask) selectedMask = taskAsset(folder, assets.mask);
-      if (assets.font) selectedFont = taskAsset(folder, assets.font);
-      if (assets.subtitleMask) selectedSubtitleMask = taskAsset(folder, assets.subtitleMask);
-      record.status = 'completed'; record.report = report; await saveTask(folder, record);
-      return { id, report, video: mediaUrl(path.join(output, 'final.mp4')), folder };
-    } catch (err) {
-      if (record && folder) { record.status = cancelRequested ? 'cancelled' : 'failed'; record.error = err.message; try { await saveTask(folder, record); } catch {} }
-      return { error: err.message, cancelled: cancelRequested };
-    } finally { running = false; }
+      const request = { sourceVideo: selectedVideo, sourceMusic: selectedMusic, script: job.script,
+        settings: JSON.parse(JSON.stringify(job)), assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask } };
+      activeJob = taskService.runTask(request, { signal: controller.signal, onProgress: msg => event.sender.send('progress', msg) });
+      const result = await activeJob;
+      lastFolder = result.folder; platformDrafts.clear();
+      if (result.assets.logo) selectedLogo = taskAsset(result.folder, result.assets.logo);
+      if (result.assets.mask) selectedMask = taskAsset(result.folder, result.assets.mask);
+      if (result.assets.font) selectedFont = taskAsset(result.folder, result.assets.font);
+      if (result.assets.subtitleMask) selectedSubtitleMask = taskAsset(result.folder, result.assets.subtitleMask);
+      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled };
+    } catch (error) { return { error: error.message, cancelled: controller.signal.aborted || error.name === 'AbortError' }; }
+    finally { running = false; activeJob = null; activeJobController = null; }
   });
   ipcMain.handle('cancel-job', () => { if (!running) return false; stopWorker(); return true; });
   ipcMain.handle('list-tasks', async () => {
@@ -558,8 +472,8 @@ app.whenReady().then(() => {
           if (!await fs.stat(target).then(s => s.isFile() && s.size > 0).catch(() => false)) {
             const temp = path.join(dir, `${randomUUID()}.jpg`);
             try {
-              const ffmpeg = app.isPackaged ? path.join(process.resourcesPath, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg') : 'ffmpeg';
-              await new Promise((resolve, reject) => execFile(ffmpeg, ['-nostdin','-v','error','-ss','0','-i',source,'-frames:v','1','-vf','scale=480:270:force_original_aspect_ratio=decrease','-q:v','4',temp], {windowsHide:true,timeout:15000}, error => error ? reject(error) : resolve()));
+              const ffmpeg = runtime.tool('ffmpeg');
+              await ownedBackend({ command: ffmpeg, args: ['-nostdin','-v','error','-ss','0','-i',source,'-frames:v','1','-vf','scale=480:270:force_original_aspect_ratio=decrease','-q:v','4',temp] }, { timeoutMs: 15000 });
               await fs.rename(temp,target);
             } catch { continue; } finally { await fs.rm(temp,{force:true}).catch(()=>{}); }
           }
@@ -607,7 +521,7 @@ app.whenReady().then(() => {
       const video = selectedVideo ? { name: path.basename(selectedVideo), url: sourceVideoUrl(selectedVideo) } : null;
       const music = selectedMusic ? { name: path.basename(selectedMusic), url: mediaUrl(selectedMusic) } : null;
       const finalPath = path.join(folder, '成片', 'final.mp4');
-      const result = data.status === 'completed' && data.report && await fs.stat(finalPath).then(x => x.isFile()).catch(() => false) ? { report: data.report, video: mediaUrl(finalPath), folder } : null;
+      const result = data.status === 'completed' && data.report && await fs.stat(finalPath).then(x => x.isFile()).catch(() => false) ? { report: data.report, video: mediaUrl(finalPath), folder, coverWarnings: data.coverWarnings || [], coverCancelled: !!data.coverCancelled } : null;
       const missingAssets = data.assets ? ['logo', 'mask', 'font', 'subtitleMask'].filter(key => data.assets[key] && !({ logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask })[key]) : [];
       return { id: data.id, script, video, music, settings: data.settings, result, status: data.status, taskAssets, warning: [!videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
     } catch (err) { return { error: `无法打开任务：${err.message}` }; }
@@ -673,49 +587,20 @@ app.whenReady().then(() => {
     } catch (err) { return { error: err.message }; }
   });
   ipcMain.handle('save-platform', async (_event, key, row) => {
-    if (platformBusy || running) return { error: '正在处理任务，请稍候。' };
+    if (platformBusy || running || quitting) return { error: '正在处理任务，请稍候。' };
     if (!lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效的成片和平台。' };
-    if (!row || typeof row !== 'object' || !Number.isFinite(row.frame_seconds) || row.frame_seconds < 0 || typeof row.cover_text !== 'string' || !row.cover_text.trim() || row.cover_text.length > 40 || !Number.isFinite(row.mask_opacity) || row.mask_opacity < 0 || row.mask_opacity > 100 || !['white','custom'].includes(row.mask_mode) || (row.mask_mode === 'custom' && !selectedMask) || !['left','center','right'].includes(row.logo_position) || !Number.isInteger(row.logo_size) || row.logo_size < 5 || row.logo_size > 50 || !['top','middle','bottom'].includes(row.title_position) || typeof row.title_color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(row.title_color) || !['left','center','right'].includes(row.title_align) || !(Object.hasOwn(coverFonts, row.title_font) || (row.title_font === 'custom' && selectedFont)) || !Number.isInteger(row.title_size) || row.title_size < 48 || row.title_size > 240 || !['normal','bold'].includes(row.title_weight) || typeof row.title_outline !== 'boolean' || !['plain','shadow','stereo','double','gradient'].includes(row.title_effect)) return { error: '请检查标题字体、颜色、蒙版或位置设置。' };
-    platformBusy = true;
-    let release;
+    const controller = new AbortController(); platformController = controller; platformBusy = true;
+    const folder = lastFolder, sources = { logo: selectedLogo, mask: selectedMask, font: selectedFont };
     try {
-      const folder = lastFolder;
-      const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
-      release = await acquireTaskLock(record.id);
-      if (!await fs.stat(path.join(folder,'task.json')).then(x => x.isFile()).catch(() => false)) throw new Error('任务已不存在，请返回任务列表刷新。');
-      const video = record.inputVideo;
-      if (!video || !await fs.stat(video).then(x => x.isFile()).catch(() => false)) throw new Error('原视频不可用，无法选帧。请恢复原视频后重试。');
-      const final = path.join(folder, '成片', 'final.mp4');
-      if (!await fs.stat(final).then(x => x.isFile()).catch(() => false)) throw new Error('没有找到成片，请先生成视频。');
-      const assetDir = path.join(folder, '平台素材', platformNames[key], '配置素材');
-      const refs = {};
-      async function snapshotPlatformAsset(kind, source) {
-        if (!source) { refs[kind] = null; return null; }
-        if (!await fs.stat(source).then(x => x.isFile()).catch(() => false)) throw new Error(`封面${kind}素材缺失，请重新选择。`);
-        const ext = path.extname(source).toLowerCase();
-        if (!(kind === 'font' ? ['.ttf','.otf'] : ['.png']).includes(ext)) throw new Error('封面素材格式无效。');
-        await fs.mkdir(assetDir, { recursive: true });
-        const name = `${randomUUID()}${ext}`, dest = path.join(assetDir, name);
-        await fs.copyFile(source, dest); refs[kind] = name; return dest;
-      }
-      const logoFile = await snapshotPlatformAsset('logo', selectedLogo);
-      const maskFile = await snapshotPlatformAsset('mask', row.mask_mode === 'custom' ? selectedMask : null);
-      const fontFile = await snapshotPlatformAsset('font', row.title_font === 'custom' ? selectedFont : null);
-      await new Promise((resolve, reject) => {
-        const args = ['--video', video, '--folder', folder];
-        if (logoFile) args.push('--logo', logoFile);
-        if (maskFile) args.push('--mask', maskFile);
-        if (fontFile) args.push('--font-file', fontFile);
-        const backend = backendCommand('platform', args);
-        const child = spawn(backend.command, backend.args, { windowsHide: true, env: backend.env });
-        let stderr = ''; child.stderr.on('data', chunk => { stderr += chunk.toString('utf8'); });
-        child.on('error', reject); child.on('close', code => code === 0 ? resolve() : reject(new Error(stderr.trim() || '平台素材生成失败')));
-        const data = { cover_text: row.cover_text, frame_seconds: row.frame_seconds, mask_mode: row.mask_mode, mask_opacity: row.mask_opacity, logo_position: row.logo_position, logo_size: row.logo_size, title_position: row.title_position, title_color: row.title_color, title_align: row.title_align, title_font: row.title_font, title_size: row.title_size, title_weight: row.title_weight, title_outline: row.title_outline, title_effect: row.title_effect, asset_snapshot: refs };
-        child.stdin.on('error', () => {}); child.stdin.end(JSON.stringify({ platform: key, data }));
-      });
-      platformDrafts.delete(key);
-      return { coverUrl: mediaUrl(path.join(folder, '平台素材', platformNames[key], '封面.jpg')) };
-    } catch (err) { return { error: err.message }; } finally { if (release) await release().catch(() => {}); platformBusy = false; }
+      const settings = JSON.parse(JSON.stringify(row));
+      activePlatform = (async () => {
+        const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
+        return taskService.savePlatform({ taskId: record.id, platform: key, row: settings, assets: sources }, { signal: controller.signal });
+      })();
+      const saved = await activePlatform; platformDrafts.delete(key);
+      return { coverUrl: mediaUrl(saved.coverPath) };
+    } catch (error) { return { error: error.message }; }
+    finally { platformBusy = false; activePlatform = null; platformController = null; }
   });
   ipcMain.handle('open-folder', () => lastFolder ? shell.openPath(lastFolder) : null);
   async function openExportFolder(folder) {
@@ -804,4 +689,13 @@ app.whenReady().then(() => {
   });
   makeWindow();
 });
-app.on('window-all-closed', () => { if (running) stopWorker(); if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', event => {
+  if (!quitting && (activeJob || activePlatform || ownedWork.size)) {
+    event.preventDefault(); quitting = true; stopOwnedWork().finally(() => app.quit());
+  }
+});
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    if (!quitting) { quitting = true; stopOwnedWork().finally(() => app.quit()); }
+  } else { stopOwnedWork(); }
+});

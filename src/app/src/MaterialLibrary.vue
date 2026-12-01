@@ -4,9 +4,16 @@ import { voiceLabel } from './voice-label.js';
 import { ElMessageBox } from 'element-plus';
 import { Plus, VideoPlay, Microphone, Headset } from '@element-plus/icons-vue';
 import LibraryConfigFields from './LibraryConfigFields.vue';
+import ConfigRow from './library/ConfigRow.vue';
+import LibraryCard from './library/LibraryCard.vue';
+import HomeIconButton from './home/HomeIconButton.vue';
+import HomePagination from './home/HomePagination.vue';
+import StudioIcon from './StudioIcon.vue';
+import './library/library-theme.css';
 import TtsConnectionsDialog from './TtsConnectionsDialog.vue';
 const props=defineProps({voices:{type:Array,default:()=>[]},fonts:{type:Array,default:()=>[]},projectMusic:{type:Array,default:()=>[]},externalError:{type:String,default:''},coverTitle:{type:String,default:''},hasCoverVideo:Boolean,previewVideoUrl:{type:String,default:''},disabled:Boolean});
 const emit=defineEmits(['changed','use','use-template','dirty']);
+const libraryMessages={confirm:(text,title,options)=>ElMessageBox.confirm(text,title,{...options,customClass:'library-floating'}),prompt:(text,title,options)=>ElMessageBox.prompt(text,title,{...options,customClass:'library-floating'})};
 const clone=value=>JSON.parse(JSON.stringify(value));
 const defaults={
  voice:{voice:'zh-CN-XiaoxiaoNeural',rate:1},
@@ -18,7 +25,7 @@ const newTemplate=()=>({...clone(defaults),videoAspect:'9:16'});
 const tabs=[{id:'template',label:'成套模板'},{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面'},{id:'images',label:'图片素材'}];
 const sections=[{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面样式'},{id:'aspect',label:'视频比例'}];
 const types={template:'成套模板',voice:'配音配置',subtitle:'字幕样式',music:'背景音乐',cover:'封面样式'};
-const type=ref('voice'),section=ref('voice'),data=ref({configs:[],images:[],fonts:[],templates:[],defaultTemplateId:null,warnings:[]});
+const type=ref('template'),section=ref('voice'),data=ref({configs:[],images:[],fonts:[],templates:[],defaultTemplateId:null,warnings:[]});
 const loading=ref(false),saving=ref(false),mutating=ref(false),assetBusy=ref(false),musicBusy=ref(false),editing=ref(false),editId=ref(null),editRevision=ref(null),name=ref('');
 const draft=reactive({}),templateSettings=reactive(newTemplate()),selectedPreset=ref(''),imageFilter=ref('all'),notice=ref(''),error=ref(''),previewWarning=ref(''),baseline=ref('');
 const selectedMusic=ref(false),musicPreview=ref(''),voicePreview=ref(''),previewBusy=ref(false),voiceAudio=ref(null),musicAudio=ref(null),editorVersion=ref(0);
@@ -32,6 +39,29 @@ const locked=computed(()=>props.disabled||saving.value||mutating.value||assetBus
 const current=computed(()=>isTemplate.value?data.value.templates:data.value.configs.filter(item=>item.type===type.value));
 const presetOptions=computed(()=>data.value.configs.filter(item=>item.type===activeSection.value));
 const images=computed(()=>data.value.images.filter(item=>imageFilter.value==='all'||item.category===imageFilter.value));
+const currentPage=ref(1),listAudio=ref(null),listAudioUrl=ref(''),listAuditionBusy=ref(false),auditioningId=ref(''),imagePreview=ref(null);
+let listAuditionRequest=0;
+const listItems=computed(()=>type.value==='images'?images.value:current.value);
+const pageCount=computed(()=>Math.max(1,Math.ceil(listItems.value.length/8)));
+const visibleItems=computed(()=>listItems.value.slice((currentPage.value-1)*8,currentPage.value*8));
+const gridRows=computed(()=>Math.min(2,Math.max(1,Math.ceil(visibleItems.value.length/4))));
+watch(pageCount,count=>{currentPage.value=Math.min(currentPage.value,count);},{flush:'sync'});
+watch([type,imageFilter],()=>{currentPage.value=1;});
+watch([type,currentPage,imageFilter],invalidateListAudio);
+function invalidateListAudio(){listAuditionRequest++;listAuditionBusy.value=false;auditioningId.value='';listAudioUrl.value='';listAudio.value?.pause();}
+function selectItem(item){if(locked.value)return;if(type.value==='images'){if(!item.missing)imagePreview.value=item;}else if(isTemplate.value)useTemplate(item);else if(!item.unavailableReason&&!item.missingAssets?.length)emit('use',item);}
+function listUnavailable(item){return type.value==='images'?item.missing:isTemplate.value?templateUnavailable(item):!!(item.unavailableReason||item.missingAssets?.length);}
+function listStatus(item){return type.value==='images'?(item.missing?'文件缺失':''):isTemplate.value?(templateUnavailable(item)?templateIssue(item):''):item.unavailableReason|| (item.missingAssets?.length?'素材缺失':'');}
+function listSummary(item){return type.value==='images'?(item.category==='ip'?'IP 图片':'背景图'):isTemplate.value?bundleSummary(item):cardSummary(item);}
+function listAuditionDisabled(item,kind){const settings=isTemplate.value?item.settings?.[kind]:item.settings;return locked.value||listUnavailable(item)||(kind==='voice'?settings?.provider==='connection':!settings?.enabled||!item.previewUrl);}
+async function auditionListItem(item,kind){
+ if(listAuditionDisabled(item,kind))return;invalidateListAudio();stopAudio();const request=++listAuditionRequest;listAuditionBusy.value=true;auditioningId.value=item.id;error.value='';
+ const settings=isTemplate.value?item.settings[kind]:item.settings;
+ const valid=()=>!disposed&&!editing.value&&request===listAuditionRequest;
+ try{let url=item.previewUrl;if(kind==='voice'){const result=await window.studio.previewVoice(settings.voice,settings.rate);if(!valid())return;if(result.error)throw new Error(result.error);url=result.url;}if(!url)throw new Error('试听文件不可用');listAudioUrl.value=url;await nextTick();if(!valid())return;listAudio.value.volume=kind==='music'?Math.max(0,Math.min(1,settings.volume)):1;listAudio.value.playbackRate=kind==='music'?settings.speed:1;listAudio.value.preservesPitch=true;await listAudio.value.play();}
+ catch(e){if(valid()){error.value='试听失败：'+e.message;auditioningId.value='';}}
+ finally{if(valid())listAuditionBusy.value=false;}
+}
 const backgroundImages=computed(()=>data.value.images.filter(item=>item.category==='background'));
 const ipImages=computed(()=>data.value.images.filter(item=>item.category==='ip'));
 const cover=computed(()=>isTemplate.value?templateSettings.cover:type.value==='cover'?draft:defaults.cover);
@@ -46,13 +76,13 @@ const serializedEditor=()=>JSON.stringify({name:name.value,settings:isTemplate.v
 const dirty=computed(()=>editing.value&&serializedEditor()!==baseline.value);
 watch(dirty,value=>emit('dirty',value));
 function alive(version){return !disposed&&editing.value&&version===editorVersion.value;}
-function stopAudio(){for(const player of [voiceAudio.value,musicAudio.value])if(player){player.pause();try{player.currentTime=0;}catch{}}}
+function stopAudio(){for(const player of [voiceAudio.value,musicAudio.value,listAudio.value])if(player){player.pause();try{player.currentTime=0;}catch{}}}
 function positionPreviewFrame(event){const player=event.target;try{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.min(.05,player.duration/2);}catch{}}
-function invalidateEditor(){editorVersion.value++;voiceRequest++;musicRequest++;fontRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
+function invalidateEditor(){invalidateListAudio();editorVersion.value++;voiceRequest++;musicRequest++;fontRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
 function finishEdit(){editing.value=false;invalidateEditor();baseline.value='';emit('dirty',false);}
 async function confirmLeave(){
  if(locked.value)return false;if(!dirty.value)return true;const version=editorVersion.value;
- try{await ElMessageBox.confirm('当前编辑有未保存的修改，离开后将放弃。','未保存的修改',{type:'warning',confirmButtonText:'放弃修改',cancelButtonText:'继续编辑'});return !disposed&&version===editorVersion.value&&!locked.value;}catch{return false;}
+ try{await libraryMessages.confirm('当前编辑有未保存的修改，离开后将放弃。','未保存的修改',{type:'warning',confirmButtonText:'放弃修改',cancelButtonText:'继续编辑'});return !disposed&&version===editorVersion.value&&!locked.value;}catch{return false;}
 }
 async function cancelEdit(){if(await confirmLeave())finishEdit();}
 async function reloadTemplate(){
@@ -63,8 +93,8 @@ async function reloadTemplate(){
 }
 defineExpose({confirmLeave,refresh,dirty});
 async function refresh(){
- const request=++listRequest;loading.value=true;
- try{const result=await window.studio.libraryList();if(disposed||request!==listRequest)return false;if(result.error)throw new Error(result.error);data.value={...result,configs:result.configs||[],images:result.images||[],fonts:result.fonts||[],templates:result.templates||[],defaultTemplateId:result.defaultTemplateId||null,warnings:result.warnings||[]};return true;}
+ invalidateListAudio();const request=++listRequest,previousError=error.value;loading.value=true;
+ try{const result=await window.studio.libraryList();if(disposed||request!==listRequest)return false;if(result.error)throw new Error(result.error);data.value={...result,configs:result.configs||[],images:result.images||[],fonts:result.fonts||[],templates:result.templates||[],defaultTemplateId:result.defaultTemplateId||null,warnings:result.warnings||[]};if(error.value===previousError)error.value='';return true;}
  catch(e){if(!disposed&&request===listRequest)error.value=e.message;return false;}
  finally{if(!disposed&&request===listRequest)loading.value=false;}
 }
@@ -101,7 +131,7 @@ async function save(asNew=false){
  if(locked.value||!editing.value)return;if(!name.value.trim()){error.value='请输入'+(isTemplate.value?'模板':'配置')+'名称。';return;}
  const version=editorVersion.value,bundle=isTemplate.value;saving.value=true;error.value='';let saveName=name.value.trim();
  try{
-  if(asNew&&editId.value){const answer=await ElMessageBox.prompt('请输入新的名称。',bundle?'另存为成套模板':'另存为新配置',{inputValue:saveName+' 副本',confirmButtonText:'另存',cancelButtonText:'取消',inputValidator:value=>!!value?.trim()||'请输入名称'});if(!alive(version))return;saveName=answer.value.trim();}
+  if(asNew&&editId.value){const answer=await libraryMessages.prompt('请输入新的名称。',bundle?'另存为成套模板':'另存为新配置',{inputValue:saveName+' 副本',confirmButtonText:'另存',cancelButtonText:'取消',inputValidator:value=>!!value?.trim()||'请输入名称'});if(!alive(version))return;saveName=answer.value.trim();}
   const payload={name:saveName,settings:normalizedSettings()};if(!asNew&&editId.value){payload.id=editId.value;if(bundle)payload.expectedRevision=editRevision.value;}if(!bundle)payload.type=type.value;
   const result=bundle?await window.studio.librarySaveTemplate(payload):await window.studio.librarySaveConfig(payload);if(!alive(version))return;if(result.error)throw new Error(result.error);const item=bundle?result.item:result;
   if(bundle)emit('changed');else emit('changed',item.id);await refresh();if(!alive(version))return;finishEdit();notice.value='“'+item.name+'”已保存。';
@@ -114,7 +144,7 @@ function useTemplate(item){if(!locked.value&&!templateUnavailable(item))emit('us
 async function remove(item){
  if(locked.value)return;const bundle=isTemplate.value,version=editorVersion.value;mutating.value=true;error.value='';
  try{
-  await ElMessageBox.confirm('删除“'+item.name+'”？'+(bundle&&data.value.defaultTemplateId===item.id?'同时取消默认模板。':'')+'当前草稿和历史任务不受影响。',bundle?'删除成套模板':'删除配置',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});if(disposed||version!==editorVersion.value)return;
+  await libraryMessages.confirm('删除“'+item.name+'”？'+(bundle&&data.value.defaultTemplateId===item.id?'同时取消默认模板。':'')+'当前草稿和历史任务不受影响。',bundle?'删除成套模板':'删除配置',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});if(disposed||version!==editorVersion.value)return;
   const result=bundle?await window.studio.libraryDeleteTemplate({id:item.id,expectedRevision:item.revision}):await window.studio.libraryDeleteConfig(item.id);if(disposed||version!==editorVersion.value)return;if(result.error)throw new Error(result.error);
   emit('changed');await refresh();if(disposed||version!==editorVersion.value)return;if(editing.value&&editId.value===item.id)finishEdit();notice.value=bundle?'成套模板已删除。':'配置已删除。';
  }catch(e){if(!disposed&&version===editorVersion.value&&e!=='cancel'&&e!=='close')error.value=e.message||String(e);}
@@ -133,8 +163,8 @@ function cardSummary(item){
  if(item.type==='music')return settings.enabled?(settings.sourcePath?.split(/[\\/]/).pop()||'音乐')+' · '+settings.speed+' 倍':'不使用背景音乐';
  return '标题'+({top:'上方',middle:'居中',bottom:'下方'})[settings.titlePosition]+' · '+(settings.maskMode==='custom'?'图片蒙版':'纯白蒙版');
 }
-function cardStyle(item){if(item.type==='subtitle')return{color:item.settings.color==='yellow'?'#f2d365':'#fff',fontFamily:item.settings.font};if(item.type==='cover')return{color:item.settings.titleColor,fontWeight:item.settings.titleWeight,background:'#d8d8cf'};return{};}
-function bundleSummary(item){const settings=item.settings;return voiceName(settings.voice)+' · '+(settings.subtitle.enabled?'字幕开启':'字幕关闭')+' · '+(settings.music.enabled?'含背景音乐':'无背景音乐')+' · '+settings.videoAspect;}
+function cardStyle(item){if(item.type==='subtitle')return{color:item.settings.color==='yellow'?'#f2d365':'#fff',fontFamily:item.settings.font};if(item.type==='cover')return{color:item.settings.titleColor,fontWeight:item.settings.titleWeight,background:'var(--v12-surface-secondary)'};return{};}
+function bundleSummary(item){const settings=item.settings||{};return voiceName(settings.voice)+' · '+(settings.music?.enabled?'含背景音乐':'无背景音乐')+' · '+(settings.videoAspect||'9:16');}
 
 async function importImage(category){
  if(locked.value)return;const version=editorVersion.value;assetBusy.value=true;error.value='';
@@ -147,12 +177,12 @@ async function uploadFor(category){
 }
 async function renameImage(item){
  if(locked.value)return;mutating.value=true;error.value='';
- try{const answer=await ElMessageBox.prompt('输入新的图片名称。','重命名',{inputValue:item.name,confirmButtonText:'保存',cancelButtonText:'取消',inputValidator:value=>!!value?.trim()||'请输入名称'});if(disposed)return;const result=await window.studio.libraryRenameImage(item.id,answer.value);if(disposed)return;if(result.error)throw new Error(result.error);emit('changed');await refresh();}
+ try{const answer=await libraryMessages.prompt('输入新的图片名称。','重命名',{inputValue:item.name,confirmButtonText:'保存',cancelButtonText:'取消',inputValidator:value=>!!value?.trim()||'请输入名称'});if(disposed)return;const result=await window.studio.libraryRenameImage(item.id,answer.value);if(disposed)return;if(result.error)throw new Error(result.error);emit('changed');await refresh();}
  catch(e){if(!disposed&&e!=='cancel'&&e!=='close')error.value=e.message||String(e);}finally{if(!disposed)mutating.value=false;}
 }
 async function removeImage(item){
  if(locked.value)return;mutating.value=true;error.value='';
- try{await ElMessageBox.confirm('删除“'+item.name+'”？引用中的图片不能删除，原始上传文件不受影响。','删除图片',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});if(disposed)return;const result=await window.studio.libraryDeleteImage(item.id);if(disposed)return;if(result.error)throw new Error(result.error);emit('changed');await refresh();if(!disposed)notice.value='图片已删除。';}
+ try{await libraryMessages.confirm('删除“'+item.name+'”？引用中的图片不能删除，原始上传文件不受影响。','删除图片',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});if(disposed)return;const result=await window.studio.libraryDeleteImage(item.id);if(disposed)return;if(result.error)throw new Error(result.error);emit('changed');await refresh();if(!disposed)notice.value='图片已删除。';}
  catch(e){if(!disposed&&e!=='cancel'&&e!=='close')error.value=e.message||String(e);}finally{if(!disposed)mutating.value=false;}
 }
 async function importFont(){
@@ -209,92 +239,98 @@ onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionLi
 </script>
 
 <template>
-  <div class="library">
-    <div class="library-heading">
-      <div><p class="kicker">YOUR CREATIVE LIBRARY</p><h1>{{ editing ? '编辑' + types[type] : '把喜欢的，留在这里' }}</h1><p>{{ editing ? (isTemplate ? '完整保存五项制作配置；当前草稿和历史任务不受影响。' : '配置单独保存，可在创建视频时选择。') : '管理成套模板、配音、字幕、音乐、封面和图片素材。' }}</p></div>
-      <el-button v-if="editing" :disabled="locked" @click="cancelEdit">返回素材库</el-button>
-      <div v-else-if="type!=='images'" class="heading-actions"><el-button :disabled="locked || loading" @click="refresh">刷新</el-button><el-button class="new-action" :disabled="locked || loading" @click="edit()"><el-icon><Plus /></el-icon>新建{{ types[type] }}</el-button></div>
-      <div v-else><el-button :disabled="locked" @click="importImage('background')">上传背景图</el-button><el-button class="new-action" :disabled="locked" @click="importImage('ip')">上传 IP 图片</el-button></div>
+  <div class="library" :class="{'library-editing':editing}" :aria-busy="loading">
+    <header class="library-heading">
+      <div class="library-title"><button v-if="editing" type="button" class="library-back" :disabled="locked" @click="cancelEdit"><StudioIcon name="arrowleft" :size="18"/>返回</button><h1>{{ editing ? '编辑'+types[type] : '素材库' }}</h1><span v-if="!editing" class="library-count">{{ listItems.length }}</span></div>
+      <div v-if="editing" class="heading-actions"><el-button :disabled="locked" @click="cancelEdit">取消</el-button><el-button v-if="isTemplate && editedTemplate" :disabled="locked || dirty || (data.defaultTemplateId!==editId && templateUnavailable(editedTemplate))" @click="setDefault(editedTemplate)">{{ data.defaultTemplateId===editId ? '取消默认' : '设为默认' }}</el-button><el-button :disabled="locked || !editId" @click="save(true)">另存为{{ isTemplate ? '新模板' : '新配置' }}</el-button><el-button type="primary" :disabled="locked" :loading="saving" @click="save(false)">保存{{ isTemplate ? '模板' : '配置' }}</el-button></div>
+      <div v-else class="heading-actions"><HomeIconButton icon="refresh" label="刷新素材库" :disabled="locked || loading" @click="refresh"/><template v-if="type==='images'"><el-button :disabled="locked" @click="importImage('background')">上传背景图</el-button><el-button type="primary" :disabled="locked" @click="importImage('ip')"><StudioIcon name="plus" :size="18"/>上传 IP 图片</el-button></template><el-button v-else type="primary" :disabled="locked || loading" @click="edit()"><StudioIcon name="plus" :size="18"/>新建{{ types[type] }}</el-button></div>
+    </header>
+    <div v-if="error || props.externalError || notice || data.warnings.length || connectionsWarning" class="library-feedback">
+      <el-alert v-if="error" :title="error" type="error" closable @close="error=''"/><el-alert v-if="props.externalError" :title="props.externalError" type="error" :closable="false"/>
+      <el-button v-if="error && editing && isTemplate && editId" class="reload-template" :disabled="locked" @click="reloadTemplate">重新读取已保存模板</el-button>
+      <el-alert v-if="notice" :title="notice" type="success" closable @close="notice=''"/><el-alert v-for="warning in data.warnings" :key="warning" :title="warning" type="warning" :closable="false"/>
+      <el-alert v-if="connectionsWarning && (type==='voice' || (isTemplate && activeSection==='voice'))" :title="'服务连接暂不可用：'+connectionsWarning" type="warning" :closable="false"/>
     </div>
-    <el-alert v-if="error" :title="error" type="error" closable @close="error=''"/><el-alert v-if="props.externalError" :title="props.externalError" type="error" :closable="false"/>
-    <el-button v-if="error && editing && isTemplate && editId" class="reload-template" :disabled="locked" @click="reloadTemplate">重新读取已保存模板</el-button>
-    <el-alert v-if="notice" :title="notice" type="success" closable @close="notice=''"/><el-alert v-for="warning in data.warnings" :key="warning" :title="warning" type="warning" :closable="false"/>
-    <el-alert v-if="connectionsWarning && (type==='voice' || (isTemplate && activeSection==='voice'))" :title="'服务连接暂不可用：'+connectionsWarning" type="warning" :closable="false"/>
     <template v-if="!editing">
-      <nav class="library-tabs" aria-label="素材分类"><button v-for="tab in tabs" :key="tab.id" :disabled="locked" :class="{active:type===tab.id}" @click="switchType(tab.id)">{{ tab.label }}</button></nav>
-      <div class="library-row"><div><h2>{{ tabs.find(item=>item.id===type)?.label }}</h2><p class="helper">{{ type==='images' ? '图片复制保存在本机；可按用途筛选。' : isTemplate ? '一次套用配音、字幕、背景音乐、封面样式和视频比例。默认仅用于新建空白任务。' : '每项配置独立保存，可随时修改或另存。' }}</p></div></div>
-      <div v-if="type==='images'" class="image-filters"><button v-for="filter in [{id:'all',label:'全部'},{id:'background',label:'背景图'},{id:'ip',label:'IP 图片'}]" :key="filter.id" :disabled="locked" :class="{active:imageFilter===filter.id}" @click="imageFilter=filter.id">{{ filter.label }}</button></div>
-      <div v-if="loading" class="empty-state">正在读取素材库…</div>
-      <template v-else-if="isTemplate">
-        <div v-if="!current.length" class="empty-state">还没有成套模板。新建后可完整保存五项制作配置。</div>
-        <div v-else class="library-grid template-grid"><article v-for="item in current" :key="item.id" class="library-card template-card" :data-template-id="item.id">
-          <div class="card-preview template-card-preview"><span class="aspect-mark">{{ item.settings.videoAspect }}</span><span>成套模板</span><span v-if="data.defaultTemplateId===item.id" class="default-mark">默认</span></div>
-          <div class="card-body"><strong class="item-name" :title="item.name">{{ item.name }}</strong><p class="template-summary">{{ bundleSummary(item) }}</p><p class="helper">配音 · 字幕 · 音乐 · 封面 · 比例 · 修订 {{ item.revision }}</p><p v-if="templateUnavailable(item)" class="missing" role="status">{{ templateIssue(item) }}</p>
-            <div class="card-actions"><el-button link type="primary" :disabled="locked || templateUnavailable(item)" @click="useTemplate(item)">选用</el-button><el-button link :disabled="locked" @click="edit(item)">编辑</el-button><el-button link type="danger" :disabled="locked" @click="remove(item)">删除</el-button></div>
-            <el-button class="default-action" link :disabled="locked || (data.defaultTemplateId!==item.id && templateUnavailable(item))" @click="setDefault(item)">{{ data.defaultTemplateId===item.id ? '取消默认' : '设为默认' }}</el-button>
-          </div>
-        </article></div>
-      </template>
-      <template v-else-if="type!=='images'">
-        <div v-if="!current.length" class="empty-state">还没有{{ types[type] }}。点击右上角新建。</div>
-        <div v-else class="library-grid"><article v-for="item in current" :key="item.id" class="library-card">
-          <div class="card-preview" :style="cardStyle(item)"><el-icon v-if="type==='voice'" aria-hidden="true"><Microphone /></el-icon><el-icon v-else-if="type==='music'" aria-hidden="true"><Headset /></el-icon><span>{{ type==='voice' ? '配音' : type==='subtitle' ? '这里是字幕预览' : type==='music' ? '背景音乐' : '封面标题' }}</span></div>
-          <div class="card-body"><strong class="item-name" :title="item.name">{{ item.name }}</strong><p class="helper">{{ cardSummary(item) }}</p><p v-if="item.unavailableReason" class="missing">{{ item.unavailableReason }}</p><div class="card-actions"><el-button link type="primary" :disabled="locked || !!item.unavailableReason" @click="emit('use',item)">选用</el-button><el-button link :disabled="locked" @click="edit(item)">编辑</el-button><el-button link type="danger" :disabled="locked" @click="remove(item)">删除</el-button></div></div>
-        </article></div>
-      </template>
-      <template v-else>
-        <div v-if="!images.length" class="empty-state">暂无图片，上传背景图或个人 IP 图片后会显示在这里。</div>
-        <div v-else class="library-grid image-grid"><article v-for="item in images" :key="item.id" class="library-card"><el-image v-if="!item.missing" class="image-thumb" :src="item.url" :preview-src-list="[item.url]" preview-teleported fit="cover"/><div v-else class="image-thumb missing">图片文件缺失</div><div class="card-body"><strong class="item-name" :title="item.name">{{ item.name }}</strong><p class="helper">{{ item.category==='ip' ? 'IP 图片' : '背景图' }}</p><div class="card-actions"><el-button link :disabled="locked" @click="renameImage(item)">重命名</el-button><el-button link type="danger" :disabled="locked" @click="removeImage(item)">删除</el-button></div></div></article></div>
-      </template>
+      <nav class="library-tabs" aria-label="素材分类"><button v-for="tab in tabs" :key="tab.id" type="button" :disabled="locked" :class="{active:type===tab.id}" :aria-pressed="type===tab.id" @click="switchType(tab.id)">{{ tab.label }}</button></nav>
+      <nav v-if="type==='images'" class="image-filters" aria-label="图片分类"><button v-for="filter in [{id:'all',label:'全部'},{id:'background',label:'背景图'},{id:'ip',label:'IP 图片'}]" :key="filter.id" type="button" :disabled="locked" :class="{active:imageFilter===filter.id}" :aria-pressed="imageFilter===filter.id" @click="imageFilter=filter.id">{{ filter.label }}</button></nav>
+      <div v-if="loading" class="library-empty" role="status"><StudioIcon name="refresh" :size="32"/><strong>正在读取素材库…</strong></div>
+      <div v-else-if="!listItems.length" class="library-empty"><StudioIcon :name="type==='images'?'image':'library'" :size="36"/><strong>{{ error ? '素材库暂不可用' : '还没有'+(type==='images'?'图片素材':types[type]) }}</strong></div>
+      <div v-else class="library-grid" role="list" :style="{'--library-grid-rows':gridRows}">
+        <LibraryCard :class="{'template-card':isTemplate}" v-for="item in visibleItems" :key="item.id" :data-item-id="item.id" :data-template-id="isTemplate?item.id:undefined" :title="item.name" :summary="listSummary(item)" :status="listStatus(item)" :unavailable="listUnavailable(item)">
+          <template #title><button type="button" class="card-select-title" :disabled="locked || listUnavailable(item)" :aria-label="(type==='images'?'预览图片：':'选用：')+item.name" @click="selectItem(item)">{{ item.name }}</button></template>
+          <template #preview>
+            <button type="button" class="card-select-preview" :class="['preview-'+type]" :style="cardStyle(item)" :disabled="locked || listUnavailable(item)" :aria-label="(type==='images'?'查看图片：':'套用配置：')+item.name" @click="selectItem(item)">
+              <template v-if="type==='images'"><img v-if="!item.missing" :src="item.url" :alt="item.name"/><StudioIcon v-else name="image" :size="32"/></template>
+              <template v-else-if="type==='subtitle'"><span class="card-subtitle" :style="{background:item.settings.maskEnabled?'#202124aa':'transparent'}">这里是字幕预览</span></template>
+              <template v-else-if="type==='cover'"><span class="card-cover-title" :style="{color:item.settings.titleColor,fontWeight:item.settings.titleWeight}">封面标题</span></template>
+              <template v-else><StudioIcon :name="type==='music'?'music':type==='voice'?'mic':'library'" :size="32"/><div class="sample-wave" aria-hidden="true"><i v-for="(height,index) in [20,40,28,52,34,60,42,24,48,64,34,52,28,44,60,36,20,40,56,32,48,26]" :key="index" :style="{height:height+'%'}"></i></div></template>
+            </button>
+            <span v-if="isTemplate" class="aspect-mark">{{ item.settings.videoAspect }}</span>
+            <HomeIconButton v-if="isTemplate" icon="star" :class="{'default-mark':data.defaultTemplateId===item.id}" class="default-toggle" :label="(data.defaultTemplateId===item.id?'取消默认模板：':'设为默认模板：')+item.name" :aria-pressed="data.defaultTemplateId===item.id" :disabled="locked || (data.defaultTemplateId!==item.id && templateUnavailable(item))" @click="setDefault(item)"/>
+          </template>
+          <template #actions>
+            <el-popover v-if="isTemplate" placement="top" trigger="click" :width="180" popper-class="library-floating">
+              <template #reference><HomeIconButton icon="volume" :label="'试听模板：'+item.name" :disabled="locked || listUnavailable(item)"/></template>
+              <div class="template-auditions"><button type="button" :disabled="listAuditionDisabled(item,'voice')" @click="auditionListItem(item,'voice')">配音试听</button><button type="button" :disabled="listAuditionDisabled(item,'music')" @click="auditionListItem(item,'music')">音乐试听</button></div>
+            </el-popover>
+            <HomeIconButton v-else-if="type==='voice' || type==='music'" icon="volume" :label="'试听：'+item.name" :disabled="listAuditionDisabled(item,type) || listAuditionBusy" @click="auditionListItem(item,type)"/>
+            <HomeIconButton v-else-if="type==='images'" icon="eye" :label="'预览：'+item.name" :disabled="locked || item.missing" @click="imagePreview=item"/>
+            <HomeIconButton icon="edit" :label="(type==='images'?'重命名：':'编辑：')+item.name" :disabled="locked" @click="type==='images'?renameImage(item):edit(item)"/>
+            <HomeIconButton icon="trash" :label="'删除：'+item.name" :disabled="locked" @click="type==='images'?removeImage(item):remove(item)"/>
+          </template>
+        </LibraryCard>
+      </div>
+      <div v-if="listAudioUrl" class="list-audio" role="status"><StudioIcon name="volume" :size="18"/><span>{{ listItems.find(item=>item.id===auditioningId)?.name }}</span><audio ref="listAudio" :src="listAudioUrl" controls @ended="auditioningId=''" @error="error='试听音频不可用'"/></div>
+      <HomePagination v-if="listItems.length" label="素材分页" :current="currentPage" :total="pageCount" :disabled="locked || loading" @change="currentPage=$event"/>
     </template>
     <section v-else class="editor has-preview" :class="{'template-editor':isTemplate}">
       <div class="editor-fields">
-        <label :for="isTemplate ? 'template-name' : 'config-name'">{{ isTemplate ? '模板名称' : '配置名称' }}</label><el-input :id="isTemplate ? 'template-name' : 'config-name'" v-model="name" :disabled="locked" maxlength="60" show-word-limit placeholder="例如：日常讲解"/>
-        <p v-if="isTemplate" class="helper template-version">{{ editId ? '修订 ' + editRevision + ' · 保存后生成新修订' : '新模板 · 保存完整五项配置' }}<span v-if="dirty"> · 尚未保存</span></p>
-        <nav v-if="isTemplate" class="template-sections" aria-label="模板配置分组"><button v-for="entry in sections" :key="entry.id" :class="{active:section===entry.id}" :disabled="locked" @click="changeSection(entry.id)">{{ entry.label }}</button></nav>
-        <div v-if="isTemplate && activeSection!=='aspect'" class="preset-copy"><label>从已有{{ types[activeSection] }}填入</label><el-select v-model="selectedPreset" :disabled="locked || !presetOptions.length" clearable placeholder="复制配置，不建立关联" @change="fillFromPreset"><el-option v-for="item in presetOptions" :key="item.id" :value="item.id" :label="item.name"/></el-select><p class="helper">填入后可单独调整，不会修改原配置。</p></div>
-        <LibraryConfigFields v-if="activeSection!=='aspect'" :key="activeSection" :model="activeDraft" :type="activeSection" :voices="props.voices" :connections="connections" :fonts="props.fonts" :imported-fonts="data.fonts" :background-images="backgroundImages" :ip-images="ipImages" :project-music="props.projectMusic" :selected-music="selectedMusic" :disabled="locked" @manage-connections="openConnections" @import-font="importFont" @upload="uploadFor" @pick-music="pickMusic" @pick-project-music="pickMusic"/>
-        <div v-else class="aspect-fields"><label>视频比例</label><el-select v-model="templateSettings.videoAspect" :disabled="locked"><el-option v-for="ratio in ['9:16','16:9','4:3','1:1','3:4']" :key="ratio" :value="ratio" :label="ratio"/></el-select><p class="helper">用于成片画幅；平台封面比例由所选平台决定。</p></div>
+        <div class="editor-form-scroll">
+          <ConfigRow :label="isTemplate?'模板名称':'配置名称'" :target="isTemplate?'template-name':'config-name'"><el-input :id="isTemplate?'template-name':'config-name'" v-model="name" :disabled="locked" maxlength="60" show-word-limit placeholder="配置名称"/></ConfigRow>
+          <nav v-if="isTemplate" class="template-sections" aria-label="模板配置分组"><button v-for="entry in sections" :key="entry.id" type="button" :class="{active:section===entry.id}" :aria-pressed="section===entry.id" :disabled="locked" @click="changeSection(entry.id)">{{ entry.label }}</button></nav>
+          <ConfigRow v-if="isTemplate && activeSection!=='aspect'" class="preset-copy" label="填入已有配置" help="复制完整配置后独立保存，不影响来源配置。"><el-select popper-class="library-floating" v-model="selectedPreset" :disabled="locked || !presetOptions.length" clearable placeholder="选择配置" @change="fillFromPreset"><el-option v-for="item in presetOptions" :key="item.id" :value="item.id" :label="item.name"/></el-select></ConfigRow>
+          <LibraryConfigFields v-if="activeSection!=='aspect'" :key="activeSection" :model="activeDraft" :type="activeSection" :voices="props.voices" :connections="connections" :fonts="props.fonts" :imported-fonts="data.fonts" :background-images="backgroundImages" :ip-images="ipImages" :project-music="props.projectMusic" :selected-music="selectedMusic" :disabled="locked" @manage-connections="openConnections" @import-font="importFont" @upload="uploadFor" @pick-music="pickMusic" @pick-project-music="pickMusic"/>
+          <ConfigRow v-else class="aspect-fields" label="视频比例"><el-select popper-class="library-floating" v-model="templateSettings.videoAspect" :disabled="locked"><el-option v-for="ratio in ['9:16','16:9','4:3','1:1','3:4']" :key="ratio" :value="ratio" :label="ratio"/></el-select></ConfigRow>
+        </div>
       </div>
       <div class="live-sample" :class="{'bundle-preview':isTemplate}">
         <el-alert v-if="previewWarning" :title="previewWarning" type="warning" :closable="false"/>
-        <div v-if="(isTemplate && ['subtitle','aspect'].includes(activeSection)) || type==='subtitle'" class="preview-block">
-          <div class="live-heading"><small>PREVIEW</small><strong>画幅与字幕 · {{ videoAspect }}</strong><p>{{ props.previewVideoUrl ? '使用当前原片预览字幕位置' : '未选择原视频，当前为样式示意' }}</p></div>
-          <div class="live-phone frame-preview" :style="{aspectRatio:videoAspect.replace(':',' / ')}"><video v-if="props.previewVideoUrl" :src="props.previewVideoUrl" muted preload="metadata" @loadedmetadata="positionPreviewFrame"/><span v-else class="frame-placeholder">画幅示意</span><div v-if="subtitle.enabled && subtitle.maskEnabled" class="sample-band" :style="subtitleBandStyle"></div><span v-if="subtitle.enabled" class="sample-subtitle" :style="{color:subtitle.color==='yellow'?'#ffff00':'#fff',fontFamily:subtitle.font,fontSize:Math.max(10,subtitle.size*.8)+'px',bottom:subtitleBottom}">这里是字幕预览</span></div>
-          <p class="helper">{{ subtitle.enabled ? '字幕位置示意，实际以视频合成为准。' : '字幕已关闭，成片不显示字幕。' }}</p>
+        <div class="live-heading"><strong>{{ activeSection==='voice'?'配音试听':activeSection==='music'?'音乐试听':'实时预览' }}</strong><span v-if="!['voice','music'].includes(activeSection)" class="preview-aspect">{{ activeSection==='cover' && coverPreviewPlatform==='xiaohongshu'?'3:4':videoAspect }}</span></div>
+        <div v-if="(isTemplate && ['subtitle','aspect'].includes(activeSection)) || type==='subtitle'" class="preview-block visual-preview">
+          <div class="live-phone frame-preview" :style="{aspectRatio:videoAspect.replace(':',' / ')}"><video v-if="props.previewVideoUrl" :src="props.previewVideoUrl" muted preload="metadata" @loadedmetadata="positionPreviewFrame"/><div v-else class="frame-placeholder"><StudioIcon name="video" :size="48"/><span>样式示意</span></div><div v-if="subtitle.enabled && subtitle.maskEnabled" class="sample-band" :style="subtitleBandStyle"></div><span v-if="subtitle.enabled" class="sample-subtitle" :style="{color:subtitle.color==='yellow'?'#ffff00':'#fff',fontFamily:subtitle.font,fontSize:Math.max(10,subtitle.size*.8)+'px',bottom:subtitleBottom}">这里是字幕预览</span></div>
         </div>
-        <div v-if="(isTemplate && activeSection==='cover') || type==='cover'" class="preview-block">
-          <div class="live-heading"><small>PREVIEW</small><strong>封面样式</strong><p>{{ props.hasCoverVideo ? '原视频首帧与实际封面渲染' : '未选择原视频，当前为样式示意' }}</p></div>
-          <div class="preview-platform"><button v-for="option in [{id:'xiaohongshu',name:'小红书 3:4'},{id:'douyin',name:'抖音 9:16'},{id:'shipinhao',name:'视频号 9:16'}]" :key="option.id" :disabled="locked" :class="{active:coverPreviewPlatform===option.id}" @click="coverPreviewPlatform=option.id">{{ option.name }}</button></div>
+        <div v-if="(isTemplate && activeSection==='cover') || type==='cover'" class="preview-block visual-preview">
+          <div class="preview-platform"><button v-for="option in [{id:'xiaohongshu',name:'小红书 3:4'},{id:'douyin',name:'抖音 9:16'},{id:'shipinhao',name:'视频号 9:16'}]" :key="option.id" type="button" :disabled="locked" :class="{active:coverPreviewPlatform===option.id}" :aria-pressed="coverPreviewPlatform===option.id" @click="coverPreviewPlatform=option.id">{{ option.name }}</button></div>
           <div class="live-phone" :style="{aspectRatio:coverPreviewPlatform==='xiaohongshu'?'3 / 4':'9 / 16'}">
-            <template v-if="props.hasCoverVideo"><img v-if="renderedCover" class="rendered-cover" :src="renderedCover" alt="按当前配置生成的封面预览"/><div v-else class="render-status" role="status">{{ coverRenderBusy ? '正在生成真实封面预览…' : coverRenderError || '预览不可用' }}</div></template>
+            <template v-if="props.hasCoverVideo"><img v-if="renderedCover" class="rendered-cover" :src="renderedCover" alt="按当前配置生成的封面预览"/><div v-else class="render-status" role="status">{{ coverRenderBusy ? '正在生成封面预览…' : coverRenderError || '预览不可用' }}</div></template>
             <template v-else><img v-if="cover.maskMode==='custom' && cover.maskImageId" class="sample-mask" :src="data.images.find(item=>item.id===cover.maskImageId)?.url" :style="{opacity:cover.maskOpacity/100}" alt=""/><div v-else class="sample-mask" :style="{background:'#fff',opacity:cover.maskOpacity/100}"></div><div class="sample-title" :style="sampleTitleStyle">{{ props.coverTitle || '封面标题预览' }}</div><img v-if="cover.ipImageId" class="sample-ip" :src="data.images.find(item=>item.id===cover.ipImageId)?.url" :style="{width:cover.logoSize+'%',left:cover.logoPosition==='left'?'5%':cover.logoPosition==='center'?'50%':'auto',right:cover.logoPosition==='right'?'5%':'auto',transform:cover.logoPosition==='center'?'translateX(-50%)':'none'}" alt=""/></template>
-          </div><p class="helper">封面比例按平台显示；不生成整段视频。</p>
+          </div>
         </div>
-        <div v-if="(isTemplate && activeSection==='voice') || type==='voice'" class="preview-block">
-          <div class="live-heading"><small>VOICE</small><strong>试听配音</strong><p>{{ voiceName(voice) }} · {{ voice.rate }} 倍</p></div>
-          <div class="sound-preview"><el-button round :disabled="locked || voiceUnavailable" :loading="previewBusy" @click="previewVoice"><el-icon><VideoPlay /></el-icon>试听音色</el-button><audio v-if="voicePreview" ref="voiceAudio" :src="voicePreview" controls/><span v-if="voiceUnavailable">该服务尚未接入，当前不能试听。</span><span v-else-if="!voicePreview">使用固定示例文字试听</span><span v-if="!voiceUnavailable && !props.voices.some(item=>item.id===voice.voice)">当前音色尚未在音色目录中确认</span></div>
+        <div v-if="(isTemplate && activeSection==='voice') || type==='voice'" class="preview-block sound-block">
+          <div class="sound-illustration" aria-hidden="true"><StudioIcon name="mic" :size="52"/><div class="sample-wave"><i v-for="(height,index) in [26,40,32,50,36,64,44,28,50,60,38,56,26,42,66,32,24,38,56,30]" :key="index" :style="{height:height+'%'}"></i></div></div><strong class="sound-title">{{ voiceName(voice) }}</strong><p class="sample-script">你好，这是配音试听。选择喜欢的声音，让你的短视频更有表现力。</p>
+          <div class="sound-preview"><el-button type="primary" :disabled="locked || voiceUnavailable" :loading="previewBusy" @click="previewVoice"><StudioIcon name="play" :size="16"/>试听音色</el-button><audio v-if="voicePreview" ref="voiceAudio" :src="voicePreview" controls/><span v-if="voiceUnavailable" class="preview-unavailable">第三方服务未接入</span></div>
         </div>
-        <div v-if="(isTemplate && activeSection==='music') || type==='music'" class="preview-block">
-          <div class="live-heading"><small>BGM</small><strong>试听背景音乐</strong><p>{{ music.enabled ? '音量 ' + Math.round(music.volume*100) + '% · ' + music.speed + ' 倍' : '背景音乐已关闭，不参与制作' }}</p></div>
-          <div class="sound-preview"><el-button round :disabled="locked || !musicPreview" @click="playMusic"><el-icon><VideoPlay /></el-icon>试听音乐</el-button><audio v-if="musicPreview" ref="musicAudio" :src="musicPreview" controls @loadedmetadata="syncMusic"/><span v-else>未选择音乐，可在背景音乐分组选择</span></div>
+        <div v-if="(isTemplate && activeSection==='music') || type==='music'" class="preview-block sound-block">
+          <div class="sound-illustration" aria-hidden="true"><StudioIcon name="music" :size="52"/><div class="sample-wave"><i v-for="(height,index) in [26,40,32,50,36,64,44,28,50,60,38,56,26,42,66,32,24,38,56,30]" :key="index" :style="{height:height+'%'}"></i></div></div><strong class="sound-title">{{ music.enabled?'背景音乐':'不使用背景音乐' }}</strong><p class="sample-script">{{ music.enabled?'音量 '+Math.round(music.volume*100)+'%':'' }}</p>
+          <div class="sound-preview"><el-button type="primary" :disabled="locked || !musicPreview" @click="playMusic"><StudioIcon name="play" :size="16"/>试听音乐</el-button><audio v-if="musicPreview" ref="musicAudio" :src="musicPreview" controls @loadedmetadata="syncMusic"/></div>
         </div>
-      </div>
-      <div class="editor-actions">
-        <div v-if="isTemplate && editedTemplate" class="template-edit-actions"><el-button :disabled="locked || dirty || (data.defaultTemplateId!==editId && templateUnavailable(editedTemplate))" @click="setDefault(editedTemplate)">{{ data.defaultTemplateId===editId ? '取消默认' : '设为默认' }}</el-button><el-button type="danger" plain :disabled="locked" @click="remove(editedTemplate)">删除模板</el-button><span v-if="dirty" class="helper">保存后可设为默认</span></div>
-        <el-button :disabled="locked" @click="cancelEdit">取消</el-button><el-button v-if="editId" :disabled="locked" @click="save(true)">另存为{{ isTemplate ? '新模板' : '新配置' }}</el-button><el-button type="primary" :disabled="locked" :loading="saving" @click="save(false)">保存{{ isTemplate ? '模板' : '配置' }}</el-button>
       </div>
     </section>
+    <el-dialog :model-value="!!imagePreview" @update:model-value="imagePreview=$event?imagePreview:null" :title="imagePreview?.name" width="min(720px,90vw)" append-to-body class="library-floating image-preview-dialog"><img v-if="imagePreview" :src="imagePreview.url" :alt="imagePreview.name"/></el-dialog>
     <TtsConnectionsDialog v-model="connectionsOpen" :disabled="props.disabled" @changed="connectionsChanged"/>
   </div>
 </template>
 
 <style scoped>
-.heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.heading-actions .el-button+.el-button{margin-left:0}.reload-template{margin:8px 0 12px}
-
-.new-action{background:#252625;color:#fff;border:0;border-radius:22px;padding:0 22px;min-height:36px}.new-action:hover{background:#3b3c38;color:#fff}.library-heading,.library-row{display:flex;justify-content:space-between;align-items:center;gap:12px}.library-heading{margin-bottom:14px}.library-heading h1{margin:3px 0;font-size:22px}.library-heading p{margin:0;color:#837c70;font-size:13px}.library-heading .kicker{font-size:10px;letter-spacing:.14em}.library-tabs,.image-filters,.template-sections{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 13px}.library-tabs button,.image-filters button,.template-sections button{border:0;background:transparent;border-radius:20px;padding:7px 14px;color:#625e56;cursor:pointer}.library-tabs .active,.image-filters .active,.template-sections .active{background:#242724;color:#fff}.library-row h2{font-size:17px;margin:0}.library-row .helper{margin:5px 0 10px}.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.library-card{background:#faf9f5;border-radius:12px;padding:8px;min-width:0}.card-preview{height:72px;background:#292d2a;border-radius:8px;color:#f4ede0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}.card-preview .el-icon{font-size:20px}.card-body{padding:8px 3px 2px;overflow-wrap:anywhere}.card-body .helper{margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card-actions{display:flex;flex-wrap:wrap;gap:12px}.card-actions .el-button+.el-button{margin-left:0}.image-thumb{width:100%;height:105px;border-radius:8px;background:#e6e3da;display:grid;place-items:center}.missing{font-size:12px;color:#8b5a4a}.item-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.empty-state{background:#efede6;border-radius:12px;padding:24px 18px;text-align:center;color:#817b70;font-size:13px}.helper{font-size:12px;color:#837c70;line-height:1.5}.editor{max-width:1140px;padding:0}.editor.has-preview{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(200px,1fr);gap:14px;align-items:start;background:transparent}.editor-fields{min-width:0;background:#faf9f5;border-radius:16px;padding:16px}.editor-fields>label{display:block;margin-bottom:5px}.has-preview>.live-sample{grid-column:2;grid-row:1}.has-preview>.editor-actions{grid-column:1 / -1;margin-top:0}.editor-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin-top:32px}.editor-actions .el-button+.el-button{margin-left:0}.live-sample{min-width:0;display:flex;flex-direction:column;align-items:center;gap:16px;background:#242524;padding:16px;border-radius:16px;min-height:310px;justify-content:center}.live-sample .helper{color:#b7b6a9;margin:0;font-size:11px}.live-heading{align-self:stretch;color:#f3f1e9}.live-heading small,.live-heading strong{display:block}.live-heading small{color:#aaa99e;letter-spacing:.12em;font-size:10px}.live-heading strong{margin-top:4px;font-size:16px}.live-heading p{margin:4px 0;font-size:11px;color:#aaa99e}.sound-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#343835;border-radius:14px;width:100%;min-height:120px;padding:12px;color:#bcbdb3;font-size:12px;box-sizing:border-box}.sound-preview audio{width:100%;max-width:100%;height:36px}.rendered-cover{display:block;width:100%;height:100%;object-fit:contain}.render-status{height:100%;display:grid;place-items:center;padding:12px;text-align:center;color:#c7c7bd;font-size:12px;overflow-wrap:anywhere}.preview-platform{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}.preview-platform button{border:0;border-radius:12px;padding:5px 8px;background:#3a3b37;color:#ccc;font-size:11px;cursor:pointer}.preview-platform button.active{background:#d18a68;color:white}.live-phone{container-type:inline-size;position:relative;overflow:hidden;width:min(100%,145px);aspect-ratio:9/16;border-radius:10px;background:#343936;align-self:center}.sample-mask{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sample-title{position:absolute;left:8%;right:8%;transform:translateY(-50%);overflow-wrap:anywhere;line-height:1.3}.sample-ip{position:absolute;bottom:4%;height:35%;object-fit:contain}.sample-band{position:absolute;left:0;right:0;background-size:cover;background-position:center}.sample-subtitle{position:absolute;left:5%;right:5%;text-align:center;padding:3px;text-shadow:1px 1px #000}.el-button .el-icon{font-size:16px;margin-right:5px}
-.template-grid{grid-template-columns:repeat(auto-fill,minmax(235px,1fr))}.template-card-preview{position:relative}.aspect-mark{padding:6px;border:1px solid #b7b6a9;border-radius:4px;font-size:11px}.default-mark{position:absolute;right:8px;top:8px;padding:3px 7px;border-radius:10px;background:#f3dfcc;color:#7e3e20;font-size:11px}.template-summary{font-size:12px;line-height:1.5;margin:8px 0;color:#625e56}.default-action{margin-top:8px}.template-sections{margin:16px 0 12px;padding:4px;background:#eeece5;border-radius:16px}.template-sections button{padding:7px 10px}.preset-copy{padding-bottom:12px;border-bottom:1px solid #e5ddd2}.preset-copy>label,.aspect-fields>label{display:block;font-size:12px;margin-bottom:5px}.preset-copy :deep(.el-select),.aspect-fields :deep(.el-select){width:100%}.preset-copy .helper{margin-bottom:0}.template-version{margin:8px 0}.aspect-fields{margin-top:16px}.preview-block{min-width:0;display:flex;flex-direction:column;gap:8px;width:100%}.bundle-preview{justify-content:flex-start}.bundle-preview .preview-block+.preview-block{border-top:1px solid #55534f;padding-top:14px}.bundle-preview .live-phone{width:min(100%,125px)}.frame-preview{width:min(100%,175px)}.frame-preview video{width:100%;height:100%;object-fit:contain;display:block}.frame-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#b7b6a9;font-size:12px}.template-edit-actions{margin-right:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.template-edit-actions .helper{margin:0}button:disabled{cursor:not-allowed;opacity:.55}
-@media(max-height:850px){.editor-fields{padding:12px 16px}.live-sample{min-height:270px}.library-heading{margin-bottom:10px}}
-@media(max-width:1000px){.editor.template-editor{grid-template-columns:1fr}.template-editor>.live-sample{grid-column:1;grid-row:auto}.template-editor>.editor-actions{grid-column:1}.bundle-preview{display:flex;align-items:center}.bundle-preview .preview-block+.preview-block{border-top:0;padding-top:0}.bundle-preview>.el-alert{grid-column:1 / -1}}
-@media(max-width:760px){.editor.has-preview{grid-template-columns:1fr}.has-preview>.live-sample{grid-column:1;grid-row:auto}.has-preview>.editor-actions{grid-column:1}.library-heading,.library-row{align-items:flex-start;flex-direction:column;gap:8px}.library-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.template-grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}.editor-actions{justify-content:flex-start}.template-edit-actions{flex-basis:100%}}
+.library{display:flex;flex-direction:column;gap:16px;flex:1;width:100%;height:100%;min-height:0;padding:24px;color:var(--v12-text-primary);font-size:14px}
+.library-heading{display:flex;flex:none;align-items:center;justify-content:space-between;gap:16px;min-height:64px;margin:0;padding:0;border:0;background:transparent}.library-title,.heading-actions{display:flex;align-items:center;gap:12px;min-width:0}.library-title h1{margin:0;font-size:26px;line-height:1.3;font-weight:700;letter-spacing:-.02em}.library-count{display:grid;place-items:center;min-width:27px;height:24px;padding:0 8px;border-radius:12px;background:var(--v12-primary-soft);font-size:12px}.library-back{display:flex;align-items:center;gap:6px;flex:none;padding:6px 0;border:0;background:transparent;color:var(--v12-text-secondary);font:inherit;cursor:pointer}.heading-actions{flex:none;gap:10px}.heading-actions .el-button+.el-button{margin:0}.library-feedback{flex:none;max-height:100px;overflow:auto}.library-feedback:empty{display:none}
+.library-tabs,.image-filters,.template-sections,.preview-platform{display:flex;flex:none;gap:4px;padding:4px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-button);background:var(--v12-surface-secondary)}.library-tabs button,.image-filters button,.template-sections button,.preview-platform button{flex:1;min-width:0;min-height:40px;padding:8px 12px;border:0;border-radius:var(--v12-radius-button);background:transparent;color:var(--v12-text-secondary);font:inherit;white-space:nowrap;cursor:pointer}.library-tabs .active,.image-filters .active,.template-sections .active,.preview-platform .active{background:var(--v12-primary-light);color:var(--v12-text-primary);font-weight:600}.image-filters{align-self:flex-start}.image-filters button{min-height:28px;padding:4px 14px}
+.library-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(var(--library-grid-rows),minmax(210px,1fr));gap:16px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}.library-empty{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:20px;min-height:180px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-regular);backdrop-filter:blur(24px)}.library-empty svg{color:var(--v12-text-secondary)}
+.card-select-preview{display:flex;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;min-height:0;padding:16px;border:0;background:var(--v12-surface-secondary);color:var(--v12-text-primary);cursor:pointer}.card-select-preview:disabled{cursor:default}.card-select-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.card-select-title{overflow:hidden;display:block;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}.card-select-title:disabled{color:var(--v12-text-secondary);cursor:default}.sample-wave{display:flex;align-items:center;justify-content:center;gap:3px;width:55%;height:64px;color:var(--v12-neutral-track)}.sample-wave i{flex:1;max-width:4px;min-width:2px;border-radius:3px;background:currentColor}.card-subtitle{padding:8px;color:inherit;font-size:18px}.preview-subtitle{background:linear-gradient(155deg,#a9bac4,#647781)}.preview-cover{background:linear-gradient(150deg,#e5eaf0,#c1c9d2)}.card-cover-title{font-size:26px}.aspect-mark{position:absolute;left:10px;top:10px;padding:3px 8px;border-radius:8px;background:var(--v12-glass-enhanced);color:var(--v12-text-secondary);font-size:11px}.default-toggle{position:absolute;right:8px;top:8px;background:var(--v12-glass-enhanced)}.default-mark{background:var(--v12-primary);color:var(--v12-text-primary)}.list-audio{display:flex;align-items:center;gap:12px;flex:none;min-height:40px}.list-audio>span{overflow:hidden;max-width:30%;text-overflow:ellipsis;white-space:nowrap}.list-audio audio{height:32px;max-width:60%}
+.editor.has-preview{display:flex;align-items:stretch;gap:24px;flex:1;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:transparent}.editor-fields,.live-sample{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;margin:0;padding:24px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-regular);backdrop-filter:blur(24px);box-shadow:0 8px 24px var(--v12-shadow-medium-color)}.editor-fields{flex:1.08;overflow:hidden}.editor-form-scroll{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 2px}.live-sample{gap:20px;overflow:hidden}.live-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.live-heading strong{font-size:20px}.preview-aspect{padding:4px 10px;border-radius:8px;background:var(--v12-primary-soft);font-size:12px}.template-sections{width:100%;padding:3px}.template-sections button{font-size:12px;padding:8px 4px;min-height:34px}.preview-block{display:flex;flex:1;flex-direction:column;align-items:center;min-width:0;min-height:0}.visual-preview{justify-content:center;gap:16px}.live-phone{position:relative;isolation:isolate;container-type:inline-size;flex:none;max-width:100%;width:auto;height:100%;max-height:640px;overflow:hidden;border-radius:var(--v12-radius-card);background:linear-gradient(160deg,#879fae,#526b7d 55%,#2b434c);box-shadow:0 8px 24px var(--v12-shadow-medium-color)}.live-phone video,.rendered-cover{width:100%;height:100%;object-fit:cover}.frame-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#ffffffa6}.frame-placeholder span{font-size:14px}.sample-band{position:absolute;left:0;right:0;background-size:cover;background-position:center}.sample-subtitle{position:absolute;left:4%;right:4%;text-align:center;white-space:nowrap}.sample-mask{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sample-title{position:absolute;left:4%;right:4%;transform:translateY(-50%);overflow-wrap:anywhere;line-height:1.2;white-space:pre-wrap}.sample-ip{position:absolute;bottom:3%;height:auto;max-height:26%;object-fit:contain}.preview-platform{width:100%}.preview-platform button{font-size:12px;padding:6px 4px;min-height:30px}.render-status{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--v12-text-primary);font-size:13px;text-align:center}
+.sound-block{justify-content:center;gap:24px}.sound-illustration{display:flex;align-items:center;justify-content:center;gap:24px;flex:1;width:100%;min-height:100px;max-height:340px;background:var(--v12-surface-secondary);border-radius:var(--v12-radius-card)}.sound-illustration .sample-wave{height:100px}.sound-title{font-size:18px;text-align:center}.sample-script{max-width:360px;margin:0;text-align:center;color:var(--v12-text-secondary);line-height:1.8}.sound-preview{display:flex;align-items:center;flex-direction:column;gap:14px;width:100%;margin-top:auto}.sound-preview .el-button{min-width:160px}.sound-preview audio{width:100%;height:44px}.preview-unavailable{color:var(--v12-warning-text);font-size:13px}
+button:focus-visible{outline:2px solid var(--v12-info);outline-offset:2px}button:disabled{cursor:default}.image-preview-dialog img{display:block;max-width:100%;max-height:70dvh;margin:auto;object-fit:contain}
+@media(max-width:1100px){.library{padding:16px;gap:12px}.library-heading{min-height:48px}.library-title h1{font-size:22px}.heading-actions{gap:6px}.heading-actions .el-button{padding-inline:10px}.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(224px,1fr)}.editor.has-preview{gap:12px}.editor-fields,.live-sample{padding:16px}.library-tabs button{padding-inline:4px;font-size:12px}.sample-wave{gap:2px}.live-heading strong{font-size:17px}}
+@media(max-width:940px){.library-editing .library-heading{flex-wrap:wrap}.library-editing .heading-actions{margin-left:auto}.editor-fields{flex:1.35}.live-sample{flex:.8}.template-sections{flex-wrap:wrap}.template-sections button{flex:1 0 28%}.sound-illustration .sample-wave{display:none}.sample-script{font-size:12px}.preview-platform{flex-wrap:wrap}.preview-platform button{flex:1 0 40%}}
 </style>

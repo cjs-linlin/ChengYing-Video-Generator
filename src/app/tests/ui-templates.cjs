@@ -3,24 +3,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { startElectronUiHarness } = require('./helpers/electron-ui-harness.cjs');
 
-async function clickButton(ui, text, options = {}) {
-  const selector=options.selector || 'button,[role="button"]';
-  await ui.waitFor(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).some(node=>node.textContent.replace(/\\s+/g,' ').trim()===${JSON.stringify(text)}&&!node.matches(':disabled')&&node.getClientRects().length)`, {message:'可操作控件：'+text});
-  return ui.clickByText(text,options);
+async function clickButton(ui,text,options={}) {
+  const selector=options.selector||'button,[role="button"]';
+  await ui.waitFor('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).some(node=>(node.textContent.replace(/\\s+/g," ").trim()==='+JSON.stringify(text)+'||node.getAttribute("aria-label")==='+JSON.stringify(text)+')&&!node.matches(":disabled")&&node.getClientRects().length)',{message:'可操作控件：'+text});
+  return ui.evaluate((selector,text)=>{const nodes=[...document.querySelectorAll(selector)].filter(n=>n.getClientRects().length&&!n.matches(':disabled'));const found=nodes.find(n=>n.textContent.replace(/\s+/g,' ').trim()===text||n.getAttribute('aria-label')===text);if(!found)throw Error('Control unavailable: '+text);found.scrollIntoView({block:'nearest'});found.click();return true;},selector,text);
 }
-
-async function selectOption(ui, selector, label) {
-  await ui.click(selector+' .el-select__wrapper');
-  await clickButton(ui, label, { selector: '.el-select-dropdown__item' });
-}
-async function cardAction(ui, name, action) {
-  await ui.waitFor(`Array.from(document.querySelectorAll('.library-card')).some(card=>card.querySelector('.item-name')?.textContent.trim()===${JSON.stringify(name)}&&Array.from(card.querySelectorAll('button')).some(node=>node.textContent.trim()===${JSON.stringify(action)}&&!node.disabled))`,{message:'模板卡片已加载：'+name+'/'+action});
-  return ui.evaluate((name, action) => {
-    const card = [...document.querySelectorAll('.library-card')].find(node => node.querySelector('.item-name')?.textContent.trim() === name);
-    const button = [...(card?.querySelectorAll('button') || [])].find(node => node.textContent.trim() === action);
-    if (!button || button.disabled) throw new Error('Card action unavailable: ' + name + '/' + action);
-    button.click(); return true;
-  }, name, action);
+async function selectOption(ui,selector,label){await ui.click(selector+' .el-select__wrapper');await clickButton(ui,label,{selector:'.el-select-dropdown__item'});}
+async function cardAction(ui,name,action){
+  const prefix={'设为默认':'设为默认模板：','取消默认':'取消默认模板：','选用':'选用：','编辑':'编辑：','删除':'删除：','重命名':'重命名：'}[action]||action+'：';
+  const label=prefix+name;
+  await ui.waitFor('Array.from(document.querySelectorAll(".library-card button")).some(n=>n.getAttribute("aria-label")==='+JSON.stringify(label)+'&&!n.disabled)',{message:'卡片图标：'+label});
+  return ui.evaluate(label=>{const n=[...document.querySelectorAll('.library-card button')].find(n=>n.getAttribute('aria-label')===label);n.click();return true;},label);
 }
 async function ready(ui) {
   await ui.waitFor(()=>!!document.querySelector('.task-home-actions .home-primary-button:not(:disabled)')||!!document.querySelector('#template-picker'));
@@ -81,7 +74,7 @@ async function main() {
     assert.equal(first.settings.voice.rate,1.05); assert.equal(first.settings.subtitle.color,'yellow'); assert.equal(first.settings.music.enabled,true); assert.equal(first.settings.cover.titleWeight,'bold');
     const persistedConfigs=items=>items.map(({previewUrl,...item})=>item);
     assert.deepEqual(persistedConfigs(list.configs),persistedConfigs(base.configs),'编辑模板不能修改来源预设');
-    await cardAction(ui,'日常整套','设为默认'); await ui.waitFor(()=>document.querySelector('.default-mark')?.textContent==='默认');
+    await cardAction(ui,'日常整套','设为默认'); await ui.waitFor(()=>document.querySelector('.default-mark')?.getAttribute('aria-pressed')==='true');
     report.screenshots.push(await ui.screenshot('template-list-default.png'));
     await backCreate(ui); assert.ok((await aspect(ui)).includes('9:16'),'设默认/返回创建页不能覆盖当前草稿');
     await clickButton(ui, '新建空白任务'); await ui.waitFor(()=>document.querySelector('.template-draft-notice')?.textContent.includes('日常整套'));
@@ -118,7 +111,7 @@ async function main() {
     await clickButton(ui, '素材库',{selector:'aside button'}); await clickButton(ui, '成套模板',{selector:'.library-tabs button'}); await cardAction(ui,'另存整套','编辑');
     await clickButton(ui, '字幕',{selector:'.template-sections button'});
     report.screenshots.push(await ui.screenshot('template-editor-small.png'));
-    report.smallLayout=await ui.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,body:document.body.scrollWidth,save:[...document.querySelectorAll('.editor-actions button')].find(n=>n.textContent.trim()==='保存模板')?.getBoundingClientRect().toJSON()}));
+    report.smallLayout=await ui.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,body:document.body.scrollWidth,save:[...document.querySelectorAll('.library-heading button')].find(n=>n.textContent.trim()==='保存模板')?.getBoundingClientRect().toJSON()}));
     assert.ok(report.smallLayout.scroll<=report.smallLayout.width+1,'840宽不应页面水平溢出');
     report.audit=await ui.assertIsolation(); assert.deepEqual(report.audit.errors,[]);
     const root=ui.root; report.exit=await ui.close(); assert.equal(report.exit.code,0);

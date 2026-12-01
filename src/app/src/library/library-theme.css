@@ -1,0 +1,23 @@
+/* V12 is scoped to the library route and its explicitly tagged overlays. */
+.app.library-mode .library,.library-floating {
+  --el-color-success:var(--v12-success);--el-color-warning:var(--v12-warning);--el-color-danger:var(--v12-error);--el-color-info:var(--v12-info);
+  --el-color-primary:var(--v12-primary);--el-color-primary-light-3:var(--v12-primary-light);--el-color-primary-light-5:var(--v12-primary-light);--el-color-primary-light-7:var(--v12-primary-soft);--el-color-primary-light-8:var(--v12-primary-soft);--el-color-primary-light-9:var(--v12-primary-soft);--el-color-primary-dark-2:var(--v12-primary-hover);
+  --el-text-color-primary:var(--v12-text-primary);--el-text-color-regular:var(--v12-text-primary);--el-text-color-secondary:var(--v12-text-secondary);--el-text-color-placeholder:var(--v12-text-muted);--el-border-color:var(--v12-border);--el-border-color-light:var(--v12-border);--el-fill-color-blank:var(--v12-surface-white);--el-fill-color-light:var(--v12-surface-secondary);--el-bg-color:var(--v12-surface-white);--el-border-radius-base:var(--v12-radius-control);--el-font-size-base:14px;
+}
+.app.library-mode .library .el-button,.library-floating .el-button{height:40px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-button);background:var(--v12-surface-secondary);color:var(--v12-text-primary);font-weight:500;box-shadow:none}
+.app.library-mode .library .el-button--primary,.library-floating .el-button--primary{border-color:var(--v12-primary);background:var(--v12-primary);color:var(--v12-text-primary)}
+.app.library-mode .library .el-button--primary:hover,.library-floating .el-button--primary:hover{border-color:var(--v12-primary-hover);background:var(--v12-primary-hover)}
+.app.library-mode .library .el-button--danger,.library-floating .el-button--danger{background:var(--v12-error-bg);border-color:var(--v12-error);color:var(--v12-error-text)}
+.app.library-mode .library .el-input__wrapper,.app.library-mode .library .el-select__wrapper,.library-floating .el-input__wrapper,.library-floating .el-select__wrapper{min-height:44px;padding:0 12px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-control);background:var(--v12-surface-secondary);box-shadow:none}
+.app.library-mode .library .el-input__wrapper.is-focus,.app.library-mode .library .el-select__wrapper.is-focused,.library-floating .el-input__wrapper.is-focus{border-color:var(--v12-primary-hover);box-shadow:0 0 0 1px var(--v12-primary-hover)}
+.app.library-mode .library .el-input__inner,.app.library-mode .library .el-select__selected-item{color:var(--v12-text-primary);font-size:14px}
+.app.library-mode .library .el-input__count-inner{background:transparent;color:var(--v12-text-muted)}
+.app.library-mode .library .el-switch{--el-switch-on-color:var(--v12-primary);--el-switch-off-color:var(--v12-neutral-track)}
+.app.library-mode .library .el-slider{--el-slider-main-bg-color:var(--v12-primary);--el-slider-runway-bg-color:var(--v12-neutral-track);--el-slider-button-size:16px;--el-slider-height:4px;margin-inline:8px}
+.app.library-mode .library .el-slider__button{border:2px solid var(--v12-text-muted);background:var(--v12-surface-white)}
+.app.library-mode .library .el-color-picker__trigger{width:44px;height:44px;border-color:var(--v12-border);border-radius:var(--v12-radius-control)}
+.app.library-mode .library .el-alert{padding:8px 12px;border-radius:var(--v12-radius-control)}
+.library-floating.el-message-box,.library-floating.el-dialog,.library-floating.el-popover,.library-floating.el-popper{border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-floating);backdrop-filter:blur(var(--v12-blur-glass));color:var(--v12-text-primary);box-shadow:0 8px 24px var(--v12-shadow-medium-color)}
+.library-floating .el-message-box__title,.library-floating .el-dialog__title{color:var(--v12-text-primary)}
+.library-floating .el-select-dropdown__item.is-selected{color:var(--v12-text-primary);background:var(--v12-primary-light)}
+.template-auditions{display:flex;flex-direction:column;gap:4px}.template-auditions button{min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--v12-text-primary);font:inherit;cursor:pointer}.template-auditions button:hover:not(:disabled){background:var(--v12-primary-light)}.template-auditions button:disabled{color:var(--v12-text-muted);cursor:default}

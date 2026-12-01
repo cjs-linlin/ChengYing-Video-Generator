@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-02",
+  "base": "fc7b002",
+  "main": "fc7b0023469fadb22c902034d89f6689a6a15d6b",
+  "branch": "feat/ui-stage2-library",
+  "mainMergedBeforeStage2": true,
+  "cleanWorktreeConfirmedBeforeStage2": true,
+  "protectedPaths": [
+    "src/app/desktop",
+    "src/app/*.py",
+    "src/app/src/creation-page.css",
+    "src/app/src/result-page.css",
+    "src/app/package.json",
+    "src/app/package-lock.json"
+  ],
+  "protectedFilesChanged": [],
+  "laterPageTemplatesAndAppStylesIdentical": true,
+  "legacyThemeOnlyExcludesNewLibraryRoute": true,
+  "changedTrackedAppFiles": [
+    "src/app/src/App.vue",
+    "src/app/src/LibraryConfigFields.vue",
+    "src/app/src/MaterialLibrary.vue",
+    "src/app/src/StudioIcon.vue",
+    "src/app/src/TtsConnectionsDialog.vue",
+    "src/app/src/desktop-home.css",
+    "src/app/src/home/HomePagination.vue",
+    "src/app/src/studio-theme.css",
+    "src/app/tests/ui-templates.cjs"
+  ],
+  "sourceHashes": {
+    "src/app/src/App.vue": "3be82801f07375eb5e0d529729373758ada356775ba3d4ae63dc0d5fc1e732a5",
+    "src/app/src/LibraryConfigFields.vue": "935d5db908dd65888366b1e6a4b1d3749427bf9ea4ee59d328d80a5871004504",
+    "src/app/src/MaterialLibrary.vue": "0f23ca51bb001d81ffb03f717b227c7bc92a4bd80bce30eb171efbae5c53910f",
+    "src/app/src/StudioIcon.vue": "1321112071af8156695020d7113db0a21be67177d6b4f37c35ee9db226a8e65d",
+    "src/app/src/TtsConnectionsDialog.vue": "be2eadf7681f992ef0b3f7523f053bcaefd228eaf8fb558b89d15724f6461b7e",
+    "src/app/src/desktop-home.css": "25d18e1a16c5721ae08aa744adb8211e0dc2c4c894bd6a6168fd2eb179d5feaa",
+    "src/app/src/home/HomePagination.vue": "382effeaf7e204bae710a2bc8be4a8c4f6218b112aa6700f8135435a503b61d4",
+    "src/app/src/studio-theme.css": "f251c524e74b2a429261c3cd6c0f6ae8e273365b70a88030706636d2864d7ef6",
+    "src/app/tests/ui-templates.cjs": "833aad8adfe4ff6f262ee76a43824bc3116f917cac871763293f3fdff88feb23"
+  }
+}

@@ -2,13 +2,13 @@
 import { computed } from 'vue';
 import StudioIcon from '../StudioIcon.vue';
 import { pageEntries } from './task-presentation.mjs';
-const props = defineProps({ current: Number, total: Number, disabled: Boolean });
+const props = defineProps({ current: Number, total: Number, disabled: Boolean, label:{type:String,default:'任务分页'} });
 defineEmits(['change']);
 const entries = computed(() => pageEntries(props.current, props.total));
 </script>
 
 <template>
-  <nav class="home-pagination" aria-label="任务分页">
+  <nav class="home-pagination" :aria-label="label">
     <button type="button" aria-label="上一页" :disabled="disabled || current <= 1" @click="$emit('change', current - 1)"><StudioIcon name="arrowleft" :size="16"/></button>
     <template v-for="entry in entries" :key="entry">
       <span v-if="typeof entry === 'string'" class="home-page-gap" aria-hidden="true">…</span>

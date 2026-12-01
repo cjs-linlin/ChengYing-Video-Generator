@@ -29,6 +29,9 @@ defineProps({
     <path v-else-if="name === 'plus'" d="M12 5v14M5 12h14"/>
     <g v-else-if="name === 'refresh'"><path d="M20 4v6h-6M4 20v-6h6M5.4 8a7.5 7.5 0 0 1 12.4-3L20 10M4 14l2.2 5A7.5 7.5 0 0 0 18.6 16"/></g>
     <g v-else-if="name === 'eye'"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+    <path v-else-if="name === 'star'" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
+    <g v-else-if="name === 'volume'"><path d="M4 9h4l5-4v14l-5-4H4V9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g>
+    <g v-else-if="name === 'upload'"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></g>
     <g v-else-if="name === 'logo'">
       <circle cx="12" cy="12" r="1.2" />
       <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" />

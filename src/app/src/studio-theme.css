@@ -34,23 +34,23 @@
   background-position:center;
 }
 .studio-header,.app .content { color:var(--color-text); }
-.app .content .heading h1,.app .library-heading h1 { font-size:var(--font-title); line-height:1.35; letter-spacing:-.025em; }
-.app .content .heading p,.app .library-heading p { font-size:var(--font-body); line-height:1.6; color:var(--color-muted); }
+.app .content .heading h1,.app:not(.library-mode) .library-heading h1 { font-size:var(--font-title); line-height:1.35; letter-spacing:-.025em; }
+.app .content .heading p,.app:not(.library-mode) .library-heading p { font-size:var(--font-body); line-height:1.6; color:var(--color-muted); }
 .app .helper { font-size:var(--font-small); color:var(--color-muted); }
-.app .library { font-size:var(--font-body); }
-.app .library .library-heading .kicker { display:none; }
-.app .library .library-heading h1 { margin:0 0 8px; }
-.app .library .library-tabs { display:flex; gap:8px; padding:6px; border:1px solid var(--color-border); background:#f0e9df80; border-radius:16px; }
-.app .library .library-tabs button { font-size:var(--font-body); border-radius:12px; padding:10px 20px; color:var(--color-muted); }
-.app .library .library-tabs button.active { color:var(--color-accent); background:var(--color-surface); }
-.app .library .library-card { border:1px solid var(--color-border); background:#fffdf9bf; border-radius:var(--radius-card); padding:14px; }
-.app .library .card-preview { border-radius:12px; }
-.app .library .item-name { font-size:var(--font-label); }
-.app .library .card-actions .el-button { font-size:var(--font-small); }
-.app .library .editor-fields { background:#fffdf9bf; border:1px solid var(--color-border); border-radius:var(--radius-card); }
-.app .library .form-grid label { font-size:var(--font-small); }
-.app .library .live-sample { background:var(--color-preview); color:#fff; border-radius:var(--radius-card); }
-.app .library .live-sample .helper { color:#d5cec4; }
+.app:not(.library-mode) .library { font-size:var(--font-body); }
+.app:not(.library-mode) .library .library-heading .kicker { display:none; }
+.app:not(.library-mode) .library .library-heading h1 { margin:0 0 8px; }
+.app:not(.library-mode) .library .library-tabs { display:flex; gap:8px; padding:6px; border:1px solid var(--color-border); background:#f0e9df80; border-radius:16px; }
+.app:not(.library-mode) .library .library-tabs button { font-size:var(--font-body); border-radius:12px; padding:10px 20px; color:var(--color-muted); }
+.app:not(.library-mode) .library .library-tabs button.active { color:var(--color-accent); background:var(--color-surface); }
+.app:not(.library-mode) .library .library-card { border:1px solid var(--color-border); background:#fffdf9bf; border-radius:var(--radius-card); padding:14px; }
+.app:not(.library-mode) .library .card-preview { border-radius:12px; }
+.app:not(.library-mode) .library .item-name { font-size:var(--font-label); }
+.app:not(.library-mode) .library .card-actions .el-button { font-size:var(--font-small); }
+.app:not(.library-mode) .library .editor-fields { background:#fffdf9bf; border:1px solid var(--color-border); border-radius:var(--radius-card); }
+.app:not(.library-mode) .library .form-grid label { font-size:var(--font-small); }
+.app:not(.library-mode) .library .live-sample { background:var(--color-preview); color:#fff; border-radius:var(--radius-card); }
+.app:not(.library-mode) .library .live-sample .helper { color:#d5cec4; }
 .app .tasks-grid { gap:20px; }
 .app .task-card { padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-card); background:#fffdf9bf; }
 .app .task-name { font-size:var(--font-label); }

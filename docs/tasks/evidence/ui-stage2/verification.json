@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-02",
+  "baseline": "fc7b0023469fadb22c902034d89f6689a6a15d6b",
+  "branch": "feat/ui-stage2-library",
+  "build": {
+    "passed": true,
+    "assets": [
+      "index-DzV_WTvM.css",
+      "index-D5vEBHrm.js"
+    ],
+    "seconds": 16.86,
+    "warning": "既有整包大于500kB提示，未扩范围拆包"
+  },
+  "unit": {
+    "passed": 52,
+    "total": 52
+  },
+  "desktopLibrary": {
+    "groups": 7,
+    "passed": true,
+    "report": "library-report.json"
+  },
+  "legacyUI": [
+    "PASS ui-smoke.cjs",
+    "PASS ui-templates.cjs",
+    "PASS ui-tts.cjs"
+  ],
+  "homeCLI": {
+    "passed": true,
+    "report": "home-regression-report.json"
+  },
+  "isolation": {
+    "hidden": true,
+    "audioMuted": true,
+    "outsideWrites": 0,
+    "consoleErrors": 0,
+    "networkRequests": 0
+  },
+  "notes": [
+    "使用生产Electron/Vue/IPC及隔离样例数据，配音采用受控离线文件；未验证真实Edge网络和人工听感。",
+    "测试125%/150%是实际Electron页面缩放，未改系统DPI。",
+    "首页脚本不导出main，组合调用出错后按正常node tests/ui-home.cjs入口单独运行通过。"
+  ]
+}

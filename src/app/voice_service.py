@@ -1,7 +1,8 @@
-"""Small Edge TTS adapter for listing and previewing voices."""
+"""TTS provider entry point for listing voices and the shared fixed preview."""
 import argparse
 import asyncio
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -11,19 +12,21 @@ from tts_provider import get_provider
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['list', 'preview'])
+    parser.add_argument('--provider', default='edge')
     parser.add_argument('--voice', default='')
     parser.add_argument('--rate', type=float, default=1.0)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    provider = get_provider()
+    provider = get_provider(args.provider)
     if args.action == 'list':
+        provider.require_capability('voice_list')
         data = await asyncio.wait_for(provider.list_voices(), timeout=20)
         print(json.dumps(data, ensure_ascii=False))
     else:
-        if not re.fullmatch(r'zh-(?:CN|HK|TW)-[A-Za-z0-9-]+Neural', args.voice) or not 0.75 <= args.rate <= 1.5 or not args.output:
+        if (not args.voice.strip() or not math.isfinite(args.rate) or not 0.75 <= args.rate <= 1.5 or not args.output
+                or provider.id == 'edge' and not re.fullmatch(r'zh-(?:CN|HK|TW)-[A-Za-z0-9-]+Neural', args.voice)):
             raise ValueError('无效的音色或语速')
-        text = '你好，这是配音试听。选择喜欢的声音，让你的短视频更有表现力。'
-        await asyncio.wait_for(provider.synthesize(text, args.voice, args.rate, args.output, need_timings=False), timeout=45)
+        await asyncio.wait_for(provider.preview(args.voice, args.rate, args.output), timeout=45)
 
 
 if __name__ == '__main__':

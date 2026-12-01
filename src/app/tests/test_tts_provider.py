@@ -50,6 +50,19 @@ class TtsProviderTests(unittest.TestCase):
         self.assertEqual(result.events, [])
         self.assertEqual(output.read_bytes(), b'preview')
 
+    def test_cancellation_propagates_and_closes_audio_file(self):
+        class Stream:
+            async def stream(self):
+                yield {'type': 'audio', 'data': b'partial'}
+                raise asyncio.CancelledError()
+
+        output = self.root / 'cancelled.mp3'
+        with patch.object(tts_provider.edge_tts, 'Communicate', return_value=Stream()):
+            with self.assertRaises(asyncio.CancelledError):
+                asyncio.run(tts_provider.get_provider().preview('zh-CN-XiaoxiaoNeural', 1.0, output))
+        self.assertEqual(output.read_bytes(), b'partial')
+        output.unlink()  # Windows rejects this if the cancelled stream left it open.
+
     def test_voice_list_preserves_desktop_shape_and_chinese_filter(self):
         voices = [{'ShortName': 'zh-CN-XiaoxiaoNeural', 'Gender': 'Female', 'Locale': 'zh-CN'},
                   {'ShortName': 'en-US-TestNeural', 'Gender': 'Male', 'Locale': 'en-US'}]
@@ -57,11 +70,15 @@ class TtsProviderTests(unittest.TestCase):
             self.assertEqual(asyncio.run(tts_provider.get_provider().list_voices()), [{'id': 'zh-CN-XiaoxiaoNeural', 'gender': 'Female', 'locale': 'zh-CN'}])
 
     def test_unknown_provider_is_explicitly_rejected(self):
-        with self.assertRaisesRegex(ValueError, 'unknown'):
+        with self.assertRaises(tts_provider.ProviderUnavailable) as rejected:
             tts_provider.get_provider('unknown')
+        self.assertEqual(rejected.exception.code, 'PROVIDER_UNAVAILABLE')
 
     def test_voice_cli_list_and_preview_use_default_provider(self):
-        class Provider:
+        class Provider(tts_provider.TtsProvider):
+            id = 'edge'
+            capabilities = tts_provider.ProviderCapabilities(voice_list=True)
+
             async def list_voices(self):
                 return [{'id': 'controlled', 'gender': 'Female', 'locale': 'zh-CN'}]
 

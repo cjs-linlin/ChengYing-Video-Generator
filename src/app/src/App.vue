@@ -1,20 +1,34 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import MaterialLibrary from './MaterialLibrary.vue';
+import TaskHome from './home/TaskHome.vue';
+import StudioSidebar from './home/StudioSidebar.vue';
+import { useTaskList } from './home/useTaskList.mjs';
+import 'virtual:studio-v12-tokens.css';
+import './desktop-home.css';
 import { voiceLabel } from './voice-label.js';
 import creationMascot from './assets/creation-mascot-orange.png';
 import StudioIcon from './StudioIcon.vue';
 import { ElMessageBox } from 'element-plus';
 import { VideoCamera, List, Collection, UploadFilled, VideoPlay, ArrowRight, ArrowLeft, Delete, Refresh, Picture, MagicStick } from '@element-plus/icons-vue';
 const script = ref(''), video = ref(null), music = ref(null), volume = ref(0.1), voice = ref('zh-CN-XiaoxiaoNeural'), rate = ref(1), subtitle = ref(true);
+const ttsProfile = ref({ provider: 'edge' });
 const videoAspect = ref('9:16');
 const subtitleFont = ref('Microsoft YaHei'), subtitleSize = ref(14), subtitleColor = ref('white'), subtitlePosition = ref('bottom'), subtitleMask = ref(true);
 const subtitleMaskMode = ref('color'), subtitleMaskColor = ref('#000000'), subtitleMaskOpacity = ref(50), subtitleMaskImage = ref(null), subtitleMaskImageId = ref(''), subtitleLegacyMask = ref(false);
 const subtitleExample = computed(() => (script.value.trim().split(/[。！？!?\n]/).find(Boolean) || '这里是字幕预览效果').trim().slice(0, 30));
 const previewStyle = computed(() => ({ fontFamily: `"${subtitleFont.value}", sans-serif`, fontSize: `${subtitleSize.value / 384 * 100}cqh`, color: subtitleColor.value === 'yellow' ? '#ffff00' : '#fff', bottom: `${({ low: 12, bottom: 25, raised: 45, higher: 65 }[subtitlePosition.value] / 384) * 100}%` }));
 const subtitleBandStyle = computed(() => ({ height:`${(subtitleSize.value * 2.2 + 8) / 384 * 100}%`, bottom:`${({low:12,bottom:25,raised:45,higher:65}[subtitlePosition.value] / 384) * 100}%`, opacity:subtitleMaskOpacity.value / 100, backgroundColor:subtitleMaskMode.value === 'color' ? subtitleMaskColor.value : 'transparent', backgroundImage:subtitleMaskMode.value === 'image' && subtitleMaskImage.value ? `url("${subtitleMaskImage.value.url}")` : 'none' }));
-const page = ref('create'), tasks = ref([]), warning = ref(''), cancelPending = ref(false);
+const page = ref('tasks'), warning = ref(''), cancelPending = ref(false), hasDraftSession = ref(false);
+const homeDeletingId = ref('');
+const taskList = useTaskList(window.studio, computed(() => page.value === 'tasks'));
+const { tasks, loading: tasksLoading, listError: tasksError, currentPage: taskPage, pageCount: taskPageCount, visibleTasks } = taskList;
 const busy = ref(false), status = ref(''), error = ref(''), result = ref(null);
+const initializingDraft = ref(true), templateApplying = ref(false), configApplying = ref(false), taskLoading = ref(false), draftEpoch = ref(0);
+const templates = ref([]), defaultTemplateId = ref(null), templatePicker = ref(''), appliedTemplateRef = ref(null), templateNotice = ref(''), libraryView = ref(null);
+const draftLocked = computed(() => busy.value || platformBusy.value || initializingDraft.value || templateApplying.value || configApplying.value || taskLoading.value);
+let uiRevision = 0, previewFontRevision = 0, voicePreviewRequest = 0;
+const previewFontFamily = ref('PersonalCoverFont');
 const manualSettingsOpen = ref(false), coverStyleOpen = ref(false), currentTaskId = ref(''), resultSourceVideo = ref(null), resultPlatforms = ref([]), savedPlatformStates = ref({}), platformAssetDirty = ref({});
 const platformOptions = [{ id:'xiaohongshu', name:'小红书' }, { id:'douyin', name:'抖音' }, { id:'shipinhao', name:'视频号' }];
 const sourcePlayer = ref(null);
@@ -38,17 +52,18 @@ async function removeSourceVideo() {
   catch (e) { error.value = e.message; }
 }
 function configSummary(type) {
-  if (type === 'voice') return `${voiceLabel(voice.value)} · ${rate.value === 1 ? '标准语速' : rate.value.toFixed(2) + ' 倍速'}`;
+  if (type === 'voice') return ttsProfile.value.provider === 'edge' ? `${voiceLabel(voice.value)} · ${rate.value === 1 ? '标准语速' : rate.value.toFixed(2) + ' 倍速'}` : '第三方配音 · 未接入';
   if (type === 'subtitle') return subtitle.value ? `${subtitleColor.value === 'yellow' ? '黄字' : '极简白字'} · ${subtitleMask.value ? '底部蒙版' : '无底色'}` : '不显示字幕';
   if (type === 'music') return music.value ? '已选择音乐 · ' + Math.round(volume.value * 100) + '% 音量' : '无背景音乐';
   return `${titleAlign.value === 'left' ? '左对齐' : titleAlign.value === 'right' ? '右对齐' : '简约标题'} · ${titleWeight.value === 'bold' ? '大字突出' : '居中排版'}`;
 }
 async function listenToVoice() {
-  await previewVoice();
-  if (!voicePreview.value) return;
+  const request = await previewVoice();
+  if (!request || request.id !== voicePreviewRequest || request.revision !== uiRevision || !voicePreview.value) return;
   await nextTick();
-  try { await voiceAuditionPlayer.value.play(); voiceAuditionPlaying.value = true; }
-  catch { error.value = '试听音频无法播放，请稍后重试。'; }
+  if (request.id !== voicePreviewRequest || request.revision !== uiRevision) return;
+  try { await voiceAuditionPlayer.value.play(); if (request.id === voicePreviewRequest && request.revision === uiRevision) voiceAuditionPlaying.value = true; }
+  catch { if (request.id === voicePreviewRequest && request.revision === uiRevision) error.value = '试听音频无法播放，请稍后重试。'; }
 }
 watch(video, () => { sourceDuration.value = 0; sourcePlaying.value = false; });
 
@@ -58,17 +73,20 @@ const exportDirectory = ref('');
 const coverTitle = ref(''), logo = ref(null), maskImage = ref(null), maskMode = ref('white'), maskOpacity = ref(50), logoPosition = ref('right'), logoSize = ref(22), titlePosition = ref('middle'), titleAlign = ref('center'), titleColor = ref('#161616'), titleFont = ref('Microsoft YaHei'), titleSize = ref(84), titleWeight = ref('normal'), titleOutline = ref(true), titleEffect = ref('plain');
 const coverFonts = ref([]), customFont = ref(null);
 let loadedFontFace = null;
-async function installPreviewFont(item, select = false) {
+async function installPreviewFont(item, select = false, templatePreview = false) {
+  const revision = ++previewFontRevision, draftRevision = uiRevision;
   if (!item) return;
   if (item.error) { error.value = item.error; return; }
   try {
     const bytes = new Uint8Array(item.bytes);
-    const face = new FontFace('PersonalCoverFont', bytes);
+    const face = new FontFace(`PersonalCoverFont_${revision}`, bytes);
     await face.load();
+    if (revision !== previewFontRevision || draftRevision !== uiRevision) return;
     if (loadedFontFace) document.fonts.delete(loadedFontFace);
-    document.fonts.add(face); loadedFontFace = face; customFont.value = { name: item.name };
+    document.fonts.add(face); loadedFontFace = face; previewFontFamily.value = face.family;
+    if (!templatePreview) customFont.value = { name: item.name };
     if (select) titleFont.value = 'custom';
-  } catch { error.value = '字体无法预览，请选择有效的 TTF 或 OTF 字体文件。'; }
+  } catch { if (revision === previewFontRevision && draftRevision === uiRevision) { if (templatePreview) templateNotice.value += ' 配置已应用，字体预览不可用；生成仍使用指定字体。'; else error.value = '字体无法预览，请选择有效的 TTF 或 OTF 字体文件。'; } }
 }
 async function selectCoverFont() { const font = await window.studio.selectCoverFont(); await installPreviewFont(font, true); if (font && !font.error) markAssetDirty(); }
 const liveTitleStyle = computed(() => {
@@ -78,7 +96,7 @@ const liveTitleStyle = computed(() => {
   const shadows = { plain: 'none', shadow: `${off} ${off} 1px rgba(0,0,0,.6)`, stereo: `${off} ${off} #1e2326`, double: `-${off} 0 #00b7ca, ${off} 0 #ef4a6a` };
   const channels = [1,3,5].map(i => parseInt(rgb.slice(i, i + 2), 16));
   const light = '#' + channels.map(c => Math.round(c * .45 + 255 * .55).toString(16).padStart(2, '0')).join('');
-  return { top: ({top:20, middle:50, bottom:70})[titlePosition.value] + '%', color: rgb, textAlign: titleAlign.value, fontFamily: `"${titleFont.value === 'custom' ? 'PersonalCoverFont' : titleFont.value}", sans-serif`, fontSize: `${titleSize.value / 1080 * 100}cqw`, fontWeight: titleWeight.value === 'bold' ? '700' : '400', WebkitTextStroke: titleOutline.value ? `0.4px ${dark ? '#fff' : '#000'}` : '0', textShadow: shadows[titleEffect.value] || 'none', backgroundImage: titleEffect.value === 'gradient' ? `linear-gradient(90deg, ${rgb}, ${light})` : 'none', WebkitBackgroundClip: titleEffect.value === 'gradient' ? 'text' : 'border-box', WebkitTextFillColor: titleEffect.value === 'gradient' ? 'transparent' : rgb };
+  return { top: ({top:20, middle:50, bottom:70})[titlePosition.value] + '%', color: rgb, textAlign: titleAlign.value, fontFamily: `"${titleFont.value === 'custom' ? previewFontFamily.value : titleFont.value}", sans-serif`, fontSize: `${titleSize.value / 1080 * 100}cqw`, fontWeight: titleWeight.value === 'bold' ? '700' : '400', WebkitTextStroke: titleOutline.value ? `0.4px ${dark ? '#fff' : '#000'}` : '0', textShadow: shadows[titleEffect.value] || 'none', backgroundImage: titleEffect.value === 'gradient' ? `linear-gradient(90deg, ${rgb}, ${light})` : 'none', WebkitBackgroundClip: titleEffect.value === 'gradient' ? 'text' : 'border-box', WebkitTextFillColor: titleEffect.value === 'gradient' ? 'transparent' : rgb };
 });
 const liveLogoStyle = computed(() => ({ width: `${logoSize.value}%`, left: logoPosition.value === 'left' ? '4.5%' : logoPosition.value === 'center' ? '50%' : 'auto', right: logoPosition.value === 'right' ? '4.5%' : 'auto', transform: logoPosition.value === 'center' ? 'translateX(-50%)' : 'none', objectPosition: `${logoPosition.value} bottom` }));
 function coverSettings(row) { return { ...row, mask_mode: maskMode.value, mask_opacity: maskOpacity.value, logo_position: logoPosition.value, logo_size: logoSize.value, title_position: titlePosition.value, title_color: titleColor.value, title_align: titleAlign.value, title_font: titleFont.value, title_size: titleSize.value, title_weight: titleWeight.value, title_outline: titleOutline.value, title_effect: titleEffect.value }; }
@@ -94,6 +112,8 @@ function platformDirty(key) {
 }
 function markAssetDirty() { if (page.value === 'cover-edit') platformAssetDirty.value[activePlatform.value] = true; }
 async function navigateTo(target) {
+  if (draftLocked.value) return;
+  if (page.value === 'library' && target !== 'library' && libraryView.value?.confirmLeave && !await libraryView.value.confirmLeave()) return;
   if ((page.value === 'cover-edit' || page.value === 'result') && Object.keys(platformData.value).some(platformDirty) && ['create','tasks','library'].includes(target)) {
     try { await ElMessageBox.confirm('当前平台有未保存的封面调整。离开后草稿可能在打开其他任务或重新生成时丢失，确定继续吗？', '未保存的调整', { type:'warning', confirmButtonText:'继续离开', cancelButtonText:'留在当前页' }); }
     catch { return; }
@@ -155,36 +175,101 @@ async function refreshLibrary() {
   if (result.error) { error.value = `素材库读取失败：${result.error}`; return; }
   libraryConfigs.value = result.configs;
   libraryImages.value = result.images;
+  templates.value = result.templates || []; defaultTemplateId.value = result.defaultTemplateId || null;
   for (const key of Object.keys(chosenConfigs.value)) if (!result.configs.some(x => x.id === chosenConfigs.value[key])) chosenConfigs.value[key] = '';
 }
+function stopDraftAuditions() {
+  voicePreviewRequest++; previewLoading.value = false;
+  voiceAuditionPlayer.value?.pause(); musicPlayer.value?.pause();
+  voiceAuditionPlaying.value = false; voicePreview.value = '';
+}
+function commitTemplateResponse(response, fresh = false) {
+  const s = response.settings, a = response.assets;
+  stopDraftAuditions(); previewFontRevision++; previewFontFamily.value = 'sans-serif';
+  if (fresh) {
+    script.value = ''; video.value = null; coverTitle.value = ''; currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null;
+    selectedPlatforms.value = platformOptions.map(item => item.id); resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
+    activePlatform.value = 'xiaohongshu'; warning.value = ''; status.value = ''; sourceDuration.value = 0; previewNotice.value = ''; platformNotice.value = '';
+  }
+  voice.value = s.voice.voice; rate.value = s.voice.rate;
+  ttsProfile.value = s.voice.provider === 'connection' ? { provider:'connection', connectionId:s.voice.connectionId } : { provider:'edge' };
+  subtitle.value = s.subtitle.enabled; subtitleFont.value = s.subtitle.font; subtitleSize.value = s.subtitle.size; subtitleColor.value = s.subtitle.color;
+  subtitlePosition.value = s.subtitle.position; subtitleMask.value = s.subtitle.maskEnabled; subtitleMaskMode.value = s.subtitle.maskMode;
+  subtitleMaskColor.value = s.subtitle.maskColor; subtitleMaskOpacity.value = s.subtitle.maskOpacity; subtitleMaskImageId.value = s.subtitle.maskImageId || '';
+  subtitleMaskImage.value = a.subtitleMask; subtitleLegacyMask.value = false;
+  music.value = a.music; volume.value = s.music.volume; musicSpeed.value = s.music.speed; selectedTrack.value = '';
+  maskImage.value = a.mask; logo.value = a.logo; customFont.value = a.font ? { name: a.font.name } : null;
+  maskMode.value = s.cover.maskMode; maskOpacity.value = s.cover.maskOpacity; logoPosition.value = s.cover.logoPosition; logoSize.value = s.cover.logoSize;
+  titlePosition.value = s.cover.titlePosition; titleAlign.value = s.cover.titleAlign; titleColor.value = s.cover.titleColor; titleFont.value = s.cover.titleFont;
+  titleSize.value = s.cover.titleSize; titleWeight.value = s.cover.titleWeight; titleOutline.value = s.cover.titleOutline; titleEffect.value = s.cover.titleEffect;
+  videoAspect.value = s.videoAspect; draftEpoch.value = response.draftEpoch; appliedTemplateRef.value = response.templateRef;
+  chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' }; templatePicker.value = '';
+  templateNotice.value = [response.templateRef ? `已套用“${response.templateRef.name}” · r${response.templateRef.revision}，五项制作配置已同步。` : '', response.warning].filter(Boolean).join(' ');
+  if (a.font) void installPreviewFont(a.font, false, true);
+}
+async function applyTemplate(request) {
+  if (draftLocked.value || !request) return;
+  const revision = ++uiRevision; templateApplying.value = true; error.value = '';
+  try {
+    const response = await window.studio.libraryUseTemplate({ ...request, draftEpoch: draftEpoch.value });
+    if (revision !== uiRevision) return;
+    if (response.error) throw new Error(response.error);
+    commitTemplateResponse(response); hasDraftSession.value = true; page.value = 'create';
+  } catch (e) { if (revision === uiRevision) error.value = `模板未套用：${e.message}`; }
+  finally { if (revision === uiRevision) templateApplying.value = false; templatePicker.value = ''; }
+}
+function chooseTemplate(id) { const item = templates.value.find(item => item.id === id); if (item) return applyTemplate({ id, expectedRevision: item.revision }); }
+async function newBlankTask(initial = false) {
+  if (!initial && draftLocked.value) return;
+  const fromHome = page.value === 'tasks';
+  if (!initial && ((fromHome && hasDraftSession.value) || script.value || video.value || result.value || coverTitle.value || currentTaskId.value)) {
+    try { await ElMessageBox.confirm('将清空当前稿件、原片选择和临时制作配置，已保存的任务不变。', '新建空白任务', { customClass:fromHome ? 'stage1-dialog' : '', confirmButtonText:'新建', cancelButtonText:fromHome ? '继续编辑' : '保留当前内容', distinguishCancelAndClose:true, type:'warning' }); }
+    catch (action) { if (fromHome && action === 'cancel') page.value = result.value ? 'result' : 'create'; return; }
+  }
+  const revision = ++uiRevision; templateApplying.value = true; error.value = '';
+  try {
+    const response = await window.studio.newDraft({ expectedDraftEpoch: draftEpoch.value });
+    if (revision !== uiRevision) return;
+    if (response.error) throw new Error(response.error);
+    commitTemplateResponse(response, true); hasDraftSession.value = true; page.value = 'create';
+  } catch (e) { if (revision === uiRevision) error.value = `无法初始化空白任务：${e.message}`; }
+  finally { if (revision === uiRevision) templateApplying.value = false; }
+}
 async function applyLibraryConfig(item, navigate = true) {
+  if (draftLocked.value) return false;
   if (!item) return;
-  error.value = '';
+  const revision = ++uiRevision; configApplying.value = true; stopDraftAuditions(); error.value = '';
   try {
     if (item.missingAssets?.length) throw new Error(`配置缺少${item.missingAssets.join('、')}，请在素材库中重新选择。`);
     const s = item.settings;
     if (item.type === 'voice') {
+      if (s.provider && s.provider !== 'edge') throw new Error('第三方配音服务尚未接入，当前不能选用。请先选用 Edge TTS。');
       if (voiceLoading.value) await loadVoices();
+      if (revision !== uiRevision) return false;
       if (!voices.value.some(v => v.id === s.voice)) throw new Error('该音色暂不可用，请联网刷新音色或编辑配置。');
-      voice.value = s.voice; rate.value = s.rate;
+      voice.value = s.voice; rate.value = s.rate; ttsProfile.value = { provider:'edge' };
     } else if (item.type === 'subtitle') {
       const image = await window.studio.libraryUseSubtitleMask(s.maskMode === 'image' ? s.maskImageId : null);
+      if (revision !== uiRevision) return false;
       if (image.error) throw new Error(image.error);
       subtitle.value = s.enabled; subtitleFont.value = s.font; subtitleSize.value = s.size; subtitleColor.value = s.color; subtitlePosition.value = s.position; subtitleMask.value = s.maskEnabled;
       subtitleMaskMode.value = s.maskMode; subtitleMaskColor.value = s.maskColor; subtitleMaskOpacity.value = s.maskOpacity; subtitleMaskImageId.value = s.maskImageId || ''; subtitleMaskImage.value = s.maskMode === 'image' ? image : null; subtitleLegacyMask.value = false;
     } else if (item.type === 'music') {
-      if (s.enabled) { const selected = await window.studio.libraryUseMusic(item.id); if (selected.error) throw new Error(selected.error); music.value = selected; }
+      if (s.enabled) { const selected = await window.studio.libraryUseMusic(item.id); if (revision !== uiRevision) return false; if (selected.error) throw new Error(selected.error); music.value = selected; }
       else music.value = null;
       selectedTrack.value = ''; volume.value = s.volume; musicSpeed.value = s.speed;
     } else if (item.type === 'cover') {
       const applied = await window.studio.libraryUseCover(item.id); if (applied.error) throw new Error(applied.error);
-      if (applied.font) await installPreviewFont(applied.font); else customFont.value = null;
+      if (revision !== uiRevision) return false;
+      previewFontRevision++; previewFontFamily.value = 'sans-serif'; customFont.value = applied.font ? { name: applied.font.name } : null;
       maskImage.value = applied.mask; logo.value = applied.logo; maskMode.value = s.maskMode; maskOpacity.value = s.maskOpacity;
       logoPosition.value = s.logoPosition; logoSize.value = s.logoSize; titlePosition.value = s.titlePosition; titleAlign.value = s.titleAlign;
       titleColor.value = s.titleColor; titleFont.value = s.titleFont; titleSize.value = s.titleSize; titleWeight.value = s.titleWeight; titleOutline.value = s.titleOutline; titleEffect.value = s.titleEffect;
+      if (applied.font) void installPreviewFont(applied.font, false, true);
     }
-    chosenConfigs.value[item.type] = item.id; if (navigate) page.value = 'create'; return true;
-  } catch (e) { chosenConfigs.value[item.type] = ''; error.value = e.message; return false; }
+    chosenConfigs.value[item.type] = item.id; hasDraftSession.value = true; if (navigate) page.value = 'create'; return true;
+  } catch (e) { if (revision === uiRevision) { chosenConfigs.value[item.type] = ''; error.value = e.message; } return false; }
+  finally { if (revision === uiRevision) configApplying.value = false; }
 }
 async function libraryChanged(id) {
   await refreshLibrary();
@@ -198,23 +283,43 @@ function loadVoices() {
   if (voiceLoadPromise) return voiceLoadPromise;
   voiceLoading.value = true;
   voiceLoadPromise = (async () => {
-    try { const result = await window.studio.listVoices(); voices.value = result.voices; voiceLive.value = result.live; if (!voices.value.some(v => v.id === voice.value)) voice.value = voices.value[0]?.id || ''; }
+    try { const result = await window.studio.listVoices(); voices.value = result.voices; voiceLive.value = result.live; }
     catch { voiceLive.value = false; }
     finally { voiceLoading.value = false; voiceLoadPromise = null; }
   })();
   return voiceLoadPromise;
 }
-onMounted(async () => { await Promise.all([window.studio.getExportDirectory().then(x => { exportDirectory.value = x.directory || ''; }), window.studio.listMusic().then(items => { projectMusic.value = items; }), window.studio.getLogo().then(item => { logo.value = item; }), window.studio.getMask().then(item => { maskImage.value = item; if (item) maskMode.value = 'custom'; }), window.studio.listCoverFonts().then(items => { coverFonts.value = items; }), window.studio.getCoverFont().then(item => installPreviewFont(item)), loadVoices(), refreshLibrary()]); });
+onMounted(async () => {
+  void showTasks();
+  void loadVoices();
+  try {
+    await Promise.allSettled([window.studio.getExportDirectory().then(x => { exportDirectory.value = x.directory || ''; }), window.studio.listMusic().then(items => { projectMusic.value = items; }), window.studio.listCoverFonts().then(items => { coverFonts.value = items; }), refreshLibrary()]);
+    const state = await window.studio.getDraftState(); draftEpoch.value = state.draftEpoch;
+  } catch (e) { error.value = `工作台初始化失败：${e.message}`; }
+  finally { initializingDraft.value = false; }
+});
 let taskMonitor;
 onMounted(() => { taskMonitor = setInterval(async () => {
   if (!currentTaskId.value || !['result','cover-edit'].includes(page.value) || busy.value || platformBusy.value) return;
   const id = currentTaskId.value;
   try { if (await window.studio.taskExists(id) === false && currentTaskId.value === id) { result.value = null; resultSourceVideo.value = null; currentTaskId.value = ''; platformData.value = {}; resultPlatforms.value = []; page.value = 'tasks'; await showTasks(); error.value = '该任务已不存在或已被删除，请刷新任务列表。'; } } catch {}
 }, 3000); });
-onUnmounted(() => clearInterval(taskMonitor));
+onUnmounted(() => { clearInterval(taskMonitor); uiRevision++; previewFontRevision++; stopDraftAuditions(); });
 watch([musicSpeed, music], async () => { await nextTick(); if (musicPlayer.value) { musicPlayer.value.preservesPitch = true; musicPlayer.value.playbackRate = musicSpeed.value; } });
-watch([voice, rate], () => { voicePreview.value = ''; });
-async function previewVoice() { error.value = ''; voicePreview.value = ''; previewLoading.value = true; const requestedVoice = voice.value, requestedRate = rate.value; try { const response = await window.studio.previewVoice(requestedVoice, requestedRate); if (response.error) error.value = response.error; else if (voice.value === requestedVoice && rate.value === requestedRate) voicePreview.value = response.url; } catch (e) { error.value = e.message; } finally { previewLoading.value = false; } }
+watch([voice, rate, ttsProfile], stopDraftAuditions, { flush: 'sync' });
+async function previewVoice() {
+  error.value = ''; voicePreview.value = ''; previewLoading.value = true;
+  const id = ++voicePreviewRequest, revision = uiRevision, requestedVoice = voice.value, requestedRate = rate.value;
+  const current = () => id === voicePreviewRequest && revision === uiRevision && voice.value === requestedVoice && rate.value === requestedRate;
+  try {
+    const response = await window.studio.previewVoice(requestedVoice, requestedRate, { ...ttsProfile.value });
+    if (!current()) return null;
+    if (response.error) error.value = response.error;
+    else { voicePreview.value = response.url; return { id, revision }; }
+  } catch (e) { if (current()) error.value = e.message; }
+  finally { if (current()) previewLoading.value = false; }
+  return null;
+}
 window.studio?.onProgress(message => { status.value = message.trim(); });
 async function selectVideo() { const selected = await window.studio.selectVideo(); if (selected?.error) error.value = selected.error; else if (selected) { video.value = selected; previewNotice.value = ''; } }
 async function prepareVideoPreview(item) {
@@ -241,35 +346,35 @@ async function uploadSubtitleMask() { const item = await window.studio.libraryIm
 async function clearMask() { const response = await window.studio.clearMask(); if (response.error) error.value = response.error; else { maskImage.value = null; maskMode.value = 'white'; markAssetDirty(); } }
 async function chooseProjectMusic(name) { if (!name) { music.value = null; return; } const selected = await window.studio.selectProjectMusic(name); if (selected) music.value = selected; else { music.value = null; selectedTrack.value = ''; error.value = '无法读取选中的项目音乐。'; } }
 function openFolder() { window.studio.openFolder(); }
-let taskListVersion = 0;
 async function showTasks() {
-  const version = ++taskListVersion;
   error.value = ''; page.value = 'tasks';
-  try {
-    const rows = await window.studio.listTasks(); if (version !== taskListVersion) return;
-    tasks.value = rows.map(item => ({ ...item, thumbnail:'', thumbnailState:'loading' }));
-    for (const item of tasks.value) {
-      window.studio.taskThumbnail(item.id).then(result => {
-        if (version !== taskListVersion || !tasks.value.includes(item)) return;
-        item.thumbnail = result.url || ''; item.thumbnailState = result.url ? 'ready' : 'unavailable'; item.thumbnailSource = result.source;
-      }).catch(() => { if (version === taskListVersion) item.thumbnailState = 'unavailable'; });
-    }
-  } catch (e) { error.value = `任务列表读取失败：${e.message}`; }
+  await taskList.refresh();
 }
 async function removeTask(task) {
-  try { await ElMessageBox.confirm(`“${task.name || '未命名任务'}”将连同该任务文件夹内的成片、封面、任务记录和口播稿副本一起移入系统回收站。原始视频、任务文件夹外的原始稿件、共享素材以及另存或导出的文件不会删除。`, '删除任务及生成文件', { type:'warning', confirmButtonText:'移入回收站', cancelButtonText:'取消', confirmButtonClass:'el-button--danger' }); }
+  if (draftLocked.value || homeDeletingId.value || task.status === 'running') return;
+  try { await ElMessageBox.confirm('“'+(task.name || '未命名任务')+'”将连同该任务文件夹内的成片、封面、任务记录和口播稿副本一起移入系统回收站。原始视频、任务文件夹外的原始稿件、共享素材以及另存或导出的文件不会删除。', '删除任务及生成文件', { type:'warning', confirmButtonText:'移入回收站', cancelButtonText:'取消', confirmButtonClass:'el-button--danger', customClass:'stage1-dialog' }); }
   catch { return; }
-  const response = await window.studio.deleteTask(task.id);
-  if (response.error) { error.value = response.error; return; }
-  tasks.value = tasks.value.filter(item => item.id !== task.id);
-  if (currentTaskId.value === task.id) { currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null; resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; }
+  homeDeletingId.value = task.id;
+  try {
+    const response = await window.studio.deleteTask(task.id);
+    if (response.error) throw new Error(response.error);
+    taskList.removeLocal(task.id);
+    if (currentTaskId.value === task.id) { currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null; resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; }
+  } catch (e) { error.value = '删除任务失败：'+e.message; }
+  finally { homeDeletingId.value = ''; }
 }
 async function loadTask(id) {
+  if (draftLocked.value) return;
+  const revision = ++uiRevision; taskLoading.value = true; previewFontRevision++; stopDraftAuditions();
   error.value = ''; warning.value = '';
+  try {
   const data = await window.studio.loadTask(id);
+  if (revision !== uiRevision) return;
   if (data.error) { error.value = data.error; return; }
-  script.value = data.script; video.value = data.video; resultSourceVideo.value = data.result ? data.video : null; music.value = data.music; selectedTrack.value = ''; result.value = data.result; currentTaskId.value = data.id || id;
+  draftEpoch.value = data.draftEpoch ?? draftEpoch.value; appliedTemplateRef.value = data.templateRef || null; templatePicker.value = ''; templateNotice.value = '';
+  script.value = data.script; video.value = data.video; resultSourceVideo.value = data.result ? data.video : null; music.value = data.music; selectedTrack.value = ''; result.value = data.result; currentTaskId.value = data.id || id; hasDraftSession.value = true;
   const s = data.settings || {};
+  ttsProfile.value = s.tts ?? { provider:'edge' };
   chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' };
   if (data.taskAssets) { logo.value = data.taskAssets.logo; maskImage.value = data.taskAssets.mask; customFont.value = null; if (data.taskAssets.font) await installPreviewFont(data.taskAssets.font); }
   if (s.coverStyle && typeof s.coverStyle === 'object') {
@@ -290,13 +395,15 @@ async function loadTask(id) {
   subtitleFont.value = s.subtitleFont || 'Microsoft YaHei'; subtitleSize.value = s.subtitleSize ?? 14;
   subtitleColor.value = s.subtitleColor || 'white'; subtitlePosition.value = ['low', 'bottom', 'raised', 'higher'].includes(s.subtitlePosition) ? s.subtitlePosition : 'bottom'; subtitleMask.value = s.subtitleMask ?? true;
   subtitleLegacyMask.value = !s.subtitleMaskStyle; subtitleMaskMode.value = s.subtitleMaskStyle?.mode || 'color'; subtitleMaskColor.value = s.subtitleMaskStyle?.color || '#000000'; subtitleMaskOpacity.value = s.subtitleMaskStyle?.opacity ?? 50; subtitleMaskImageId.value = ''; subtitleMaskImage.value = data.taskAssets?.subtitleMask || null;
-  warning.value = data.warning || (!voices.value.some(v => v.id === voice.value) ? '原配音音色暂不可用，请选择其他音色后重试。' : '');
+  warning.value = ttsProfile.value.provider !== 'edge' ? '该任务的配音服务尚未接入，请先选用 Edge 配音预设后重试。' : data.warning || (!voices.value.some(v => v.id === voice.value) ? '原配音音色暂不可用，请选择其他音色后重试。' : '');
   platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
   if (data.result) {
     activePlatform.value = selectedPlatforms.value[0] || 'xiaohongshu'; await initPlatforms();
     if (legacyPlatforms) { resultPlatforms.value = platformOptions.filter(item => platformData.value[item.id]?.coverUrl).map(item => item.id); selectedPlatforms.value = [...resultPlatforms.value]; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); } }
   }
   page.value = data.result ? 'result' : 'create'; nextTick(() => window.scrollTo(0, 0));
+  } catch (e) { error.value = `无法打开任务：${e.message}`; }
+  finally { if (revision === uiRevision) taskLoading.value = false; }
 }
 async function cancelJob() { cancelPending.value = true; try { await window.studio.cancel(); status.value = '正在取消任务…'; } finally { cancelPending.value = false; } }
 async function initPlatforms() {
@@ -351,13 +458,25 @@ async function exportDeliverables() {
 }
 async function exportAll() { const response = await window.studio.exportAll(); if (response.ok) platformNotice.value = `已导出 ${response.platforms.join('、')}：${response.folder}${response.openError ? `；无法自动打开文件夹：${response.openError}` : ''}`; else if (response.error) platformNotice.value = response.error; }
 async function generate() {
+  if (draftLocked.value) return;
   error.value = ''; warning.value = ''; platformNotice.value = '';
   if (!script.value.trim() || !video.value) { error.value = '请填写口播稿并选择一段视频。'; return; }
   if (selectedPlatforms.value.length && !coverTitle.value.trim()) { error.value = '请填写封面标题，或取消选择平台后只生成视频。'; return; }
   if (selectedPlatforms.value.length && maskMode.value === 'custom' && !maskImage.value) { error.value = '请先上传蒙版图片，或选择白色蒙版。'; return; }
   if (subtitle.value && subtitleMask.value && !subtitleLegacyMask.value && subtitleMaskMode.value === 'image' && !subtitleMaskImage.value) { error.value = '请先选择字幕蒙版图片。'; return; }
   busy.value = true; status.value = '正在准备任务…';
-  try { const response = await window.studio.start({ script: script.value, voice: voice.value, rate: rate.value, subtitle: subtitle.value, music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value, subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value, subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value }, videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value] }); if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。'; else if (response.error) error.value = response.error; else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); } }
+  try {
+    const response = await window.studio.start({
+      script: script.value, voice: voice.value, rate: rate.value, tts: { ...ttsProfile.value }, subtitle: subtitle.value,
+      music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value,
+      subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value,
+      subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value },
+      videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value]
+    });
+    if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。';
+    else if (response.error) error.value = response.error;
+    else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); }
+  }
   catch (e) { error.value = e.message; }
   finally { busy.value = false; }
 }
@@ -427,8 +546,8 @@ async function playFinishedFullscreen() {
 
 </script>
 <template>
-  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result' }"><aside><div class="brand"><span><StudioIcon name="logo"/></span><div><strong>视频生产</strong><small>VIDEO STUDIO</small></div></div><button class="nav" :class="{active:page==='create'}" @click="navigateTo('create')" :disabled="busy"><StudioIcon name="video"/><span>创建视频</span></button><button class="nav" :class="{active:['tasks','result','cover-edit'].includes(page)}" @click="navigateTo('tasks')" :disabled="busy"><StudioIcon name="tasks"/><span>我的任务</span></button><button class="nav" :class="{active:page==='library'}" @click="navigateTo('library')" :disabled="busy"><StudioIcon name="library"/><span>素材库</span></button><div class="side-note">安心创作<br>本地制作，内容由你掌控</div></aside>
-  <main><header class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div class="content"><div v-if="page === 'tasks'"><div class="heading"><div><p class="eyebrow">YOUR PROJECTS</p><h1>我的任务</h1><p>打开已有任务，查看成片或恢复设置后重试。</p></div><el-button @click="showTasks"><el-icon><Refresh /></el-icon>刷新</el-button></div><el-alert v-if="error" :title="error" type="error" :closable="false"/><section v-if="!tasks.length" class="helper">暂无可恢复的任务。此功能上线前的任务未保存完整参数，不会显示在列表里。</section><div class="tasks-grid"><article v-for="task in tasks" :key="task.id" class="task-card"><div class="task-thumbnail"><img v-if="task.thumbnail" :src="task.thumbnail" :alt="`${task.thumbnailSource}截图`"/><div v-else class="task-placeholder"><el-icon aria-hidden="true"><Picture /></el-icon><span>{{ task.thumbnailState === 'loading' ? '正在加载截图' : '暂无可用视频截图' }}</span></div><span class="task-status">{{ ({running:'生成中',completed:'已完成',failed:'失败',cancelled:'已取消',interrupted:'已中断'})[task.status] || '状态未知' }}</span></div><div class="task-card-body"><strong class="task-name" :title="task.name || '未命名任务'">{{ task.name || '未命名任务' }}</strong><p class="helper">{{ Number.isNaN(Date.parse(task.created)) ? '时间未知' : new Date(task.created).toLocaleString() }}</p><div class="task-card-actions"><el-button link type="danger" :disabled="busy || task.status === 'running'" :aria-label="`删除任务：${task.name || '未命名任务'}`" @click="removeTask(task)"><el-icon><Delete /></el-icon>删除</el-button><el-button link type="primary" :disabled="busy || task.status === 'running'" @click="loadTask(task.id)">{{ task.status === 'completed' ? '查看成品' : '恢复并重试' }}<el-icon><ArrowRight /></el-icon></el-button></div></div></article></div></div><MaterialLibrary v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="page === 'result' && result" class="deliverable result-page">
+  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result', 'home-mode': page === 'tasks' }"><StudioSidebar :page="page" :disabled="draftLocked || !!homeDeletingId" @navigate="navigateTo"/>
+  <main :class="{ 'stage1-home-main': page === 'tasks' }"><header v-if="page !== 'tasks'" class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div :class="page === 'tasks' ? 'stage1-home-content' : 'content'"><TaskHome v-if="page === 'tasks'" :tasks="visibleTasks" :total="tasks.length" :current-page="taskPage" :page-count="taskPageCount" :loading="tasksLoading" :disabled="draftLocked || !!homeDeletingId" :error="error || tasksError" :deleting-id="homeDeletingId" @refresh="showTasks" @create="newBlankTask()" @open="loadTask" @delete="removeTask" @page="taskList.setPage" @thumbnail-error="taskList.markThumbnailUnavailable"/><MaterialLibrary ref="libraryView" :disabled="draftLocked" :preview-video-url="video?.url || ''" @use-template="applyTemplate" v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="page === 'result' && result" class="deliverable result-page">
   <div class="result-page-heading">
     <div class="result-page-title"><h1>成品管理</h1><p>视频已生成，可检查成片、管理各平台封面并导出。</p></div>
     <div class="result-heading-actions">
@@ -500,49 +619,55 @@ async function playFinishedFullscreen() {
         <section class="creation-card materials-card">
           <div class="section-title"><span>01</span><h2>准备素材</h2><p>输入口播稿并上传视频素材</p></div>
           <div class="materials">
-            <div class="script-field"><label for="creation-script">口播稿 <em>*</em></label><el-input id="creation-script" v-model="script" type="textarea" :rows="3" maxlength="30000" show-word-limit placeholder="在这里输入你的口播稿……" :disabled="busy"/><p class="material-notice"><StudioIcon name="info"/>配音时文字会发送到 Edge TTS，需要网络连接。</p></div>
+            <div class="script-field"><label for="creation-script">口播稿 <em>*</em></label><el-input id="creation-script" v-model="script" type="textarea" :rows="3" maxlength="30000" show-word-limit placeholder="在这里输入你的口播稿……" :disabled="draftLocked"/><p class="material-notice"><StudioIcon name="info"/>配音时文字会发送到 Edge TTS，需要网络连接。</p></div>
             <div class="source-field"><label>原始视频</label>
               <div v-if="video" class="source-file">
-                <button class="source-thumb" aria-label="播放原始视频" @click="toggleSourcePreview" :disabled="busy"><video :key="video.url" :src="video.url" muted preload="metadata" @loadedmetadata="setVideoMetadata" @error="prepareVideoPreview(video)"></video><StudioIcon name="play"/><span>{{ sourceDurationLabel }}</span></button>
+                <button class="source-thumb" aria-label="播放原始视频" @click="toggleSourcePreview" :disabled="draftLocked"><video :key="video.url" :src="video.url" muted preload="metadata" @loadedmetadata="setVideoMetadata" @error="prepareVideoPreview(video)"></video><StudioIcon name="play"/><span>{{ sourceDurationLabel }}</span></button>
                 <div class="source-details"><strong :title="video.name">{{ video.name }}</strong><span>{{ sourceFileDetails }}</span><span class="source-ready"><i><StudioIcon name="check"/></i>已选择</span></div>
-                <div class="source-actions"><button @click="selectVideo" :disabled="busy"><StudioIcon name="swap"/>更换</button><button @click="removeSourceVideo" :disabled="busy" aria-label="移除原始视频"><StudioIcon name="trash"/></button></div>
+                <div class="source-actions"><button @click="selectVideo" :disabled="draftLocked"><StudioIcon name="swap"/>更换</button><button @click="removeSourceVideo" :disabled="draftLocked" aria-label="移除原始视频"><StudioIcon name="trash"/></button></div>
               </div>
-              <button v-else class="source-upload" @click="selectVideo" :disabled="busy"><StudioIcon name="video"/><span>选择一段本地视频</span><small>支持 MP4、MOV、MKV、AVI</small></button>
+              <button v-else class="source-upload" @click="selectVideo" :disabled="draftLocked"><StudioIcon name="video"/><span>选择一段本地视频</span><small>支持 MP4、MOV、MKV、AVI</small></button>
               <p v-if="previewNotice" class="source-notice" role="status">{{ previewNotice }}</p>
             </div>
           </div>
         </section>
         <section class="creation-card configuration-card">
           <div class="section-title"><span>02</span><h2>制作配置</h2><p>设置配音、字幕、音乐和封面风格</p></div>
+          <div class="template-picker-row">
+            <div><label for="template-picker">成套模板</label><el-select id="template-picker" v-model="templatePicker" placeholder="选择后套用五项配置" :disabled="draftLocked" @change="chooseTemplate"><el-option v-for="item in templates" :key="item.id" :value="item.id" :label="item.name + (item.id === defaultTemplateId ? '（默认）' : '') + (item.unavailableReason ? '（配音未接入）' : (item.missingAssets?.length || item.invalidAssets?.length) ? '（素材不可用）' : '')" :disabled="!!(item.missingAssets?.length || item.invalidAssets?.length || item.unavailableReason)"/></el-select></div>
+            <el-button :disabled="draftLocked" @click="newBlankTask(false)">新建空白任务</el-button>
+          </div>
+          <p class="template-draft-help">套用只替换制作配置，稿件、视频和发布内容保留。默认模板仅用于新的空白任务。</p>
+          <p v-if="initializingDraft || templateApplying || templateNotice" class="template-draft-notice" role="status">{{ initializingDraft ? '正在准备空白任务…' : templateApplying ? '正在套用完整配置…' : templateNotice }}</p>
           <div class="config-selects">
             <div v-for="entry in configEntries" :key="entry.id" class="config-field" :class="'config-' + entry.id">
               <StudioIcon :name="entry.icon" class="config-icon"/>
-              <div class="config-copy"><label :for="'config-' + entry.id">{{ entry.label }}</label><el-select :id="'config-' + entry.id" v-model="chosenConfigs[entry.id]" :aria-label="entry.label" :placeholder="configSummary(entry.id)" :disabled="busy" @change="selectConfig(entry.id, $event)"><el-option v-for="item in libraryConfigs.filter(x=>x.type===entry.id)" :key="item.id" :label="item.name + (item.missingAssets?.length ? '（素材缺失）' : '')" :value="item.id"/></el-select></div>
-              <button v-if="entry.id === 'voice'" class="voice-listen" @click="listenToVoice" :disabled="busy || previewLoading || voiceLoading"><StudioIcon name="play"/>{{ previewLoading ? '加载' : '试听' }}</button>
+              <div class="config-copy"><label :for="'config-' + entry.id">{{ entry.label }}</label><el-select :id="'config-' + entry.id" v-model="chosenConfigs[entry.id]" :aria-label="entry.label" :placeholder="configSummary(entry.id)" :disabled="draftLocked" @change="selectConfig(entry.id, $event)"><el-option v-for="item in libraryConfigs.filter(x=>x.type===entry.id)" :key="item.id" :label="item.name + (item.unavailableReason ? '（未接入）' : item.missingAssets?.length ? '（素材缺失）' : '')" :disabled="!!item.unavailableReason" :value="item.id"/></el-select></div>
+              <button v-if="entry.id === 'voice'" class="voice-listen" @click="listenToVoice" :disabled="draftLocked || previewLoading || voiceLoading"><StudioIcon name="play"/>{{ previewLoading ? '加载' : '试听' }}</button>
             </div>
           </div>
-          <div class="config-actions"><button class="library-link" @click="navigateTo('library')" :disabled="busy">管理素材库<StudioIcon name="chevron"/></button><span></span><button @click="manualSettingsOpen=true" :disabled="busy"><StudioIcon name="subtitle"/>临时调整声音与字幕</button><span></span><button @click="coverStyleOpen=true" :disabled="busy"><StudioIcon name="image"/>临时调整封面样式</button></div>
+          <div class="config-actions"><button class="library-link" @click="navigateTo('library')" :disabled="draftLocked">管理素材库<StudioIcon name="chevron"/></button><span></span><button @click="manualSettingsOpen=true" :disabled="draftLocked"><StudioIcon name="subtitle"/>临时调整声音与字幕</button><span></span><button @click="coverStyleOpen=true" :disabled="draftLocked"><StudioIcon name="image"/>临时调整封面样式</button></div>
           <audio ref="voiceAuditionPlayer" class="voice-audition" :src="voicePreview || undefined" @ended="voiceAuditionPlaying = false"></audio>
         </section>
         <section class="creation-card publishing-card">
           <div class="section-title"><span>03</span><h2>发布平台与参数</h2><p>选择发布平台并设置视频参数</p></div>
-          <div class="platform-setting"><label>发布平台</label><el-checkbox-group class="platform-pills" v-model="selectedPlatforms" :disabled="busy || platformBusy"><el-checkbox v-for="item in creationPlatformOptions" :key="item.id" :value="item.id"><StudioIcon :name="item.id"/><span>{{ item.name }}</span><StudioIcon v-if="selectedPlatforms.includes(item.id)" name="check" class="platform-check"/></el-checkbox></el-checkbox-group></div>
-          <div class="publish-parameters"><div class="aspect-setting"><label for="creation-aspect">视频比例</label><el-select id="creation-aspect" v-model="videoAspect" :disabled="busy"><template #prefix><StudioIcon name="phone"/></template><el-option label="竖屏 9:16" value="9:16"/><el-option label="横屏 16:9" value="16:9"/><el-option label="横屏 4:3" value="4:3"/><el-option label="方形 1:1" value="1:1"/><el-option label="竖屏 3:4" value="3:4"/></el-select></div><span class="parameter-divider"></span><div class="task-cover-title"><label for="creation-cover">封面标题</label><el-input id="creation-cover" v-model="coverTitle" maxlength="40" show-word-limit :placeholder="selectedPlatforms.length ? '输入封面上的标题（必填）' : '未选平台时可留空'" :disabled="busy || platformBusy"/></div></div>
+          <div class="platform-setting"><label>发布平台</label><el-checkbox-group class="platform-pills" v-model="selectedPlatforms" :disabled="draftLocked || platformBusy"><el-checkbox v-for="item in creationPlatformOptions" :key="item.id" :value="item.id"><StudioIcon :name="item.id"/><span>{{ item.name }}</span><StudioIcon v-if="selectedPlatforms.includes(item.id)" name="check" class="platform-check"/></el-checkbox></el-checkbox-group></div>
+          <div class="publish-parameters"><div class="aspect-setting"><label for="creation-aspect">视频比例</label><el-select id="creation-aspect" v-model="videoAspect" :disabled="draftLocked"><template #prefix><StudioIcon name="phone"/></template><el-option label="竖屏 9:16" value="9:16"/><el-option label="横屏 16:9" value="16:9"/><el-option label="横屏 4:3" value="4:3"/><el-option label="方形 1:1" value="1:1"/><el-option label="竖屏 3:4" value="3:4"/></el-select></div><span class="parameter-divider"></span><div class="task-cover-title"><label for="creation-cover">封面标题</label><el-input id="creation-cover" v-model="coverTitle" maxlength="40" show-word-limit :placeholder="selectedPlatforms.length ? '输入封面上的标题（必填）' : '未选平台时可留空'" :disabled="draftLocked || platformBusy"/></div></div>
         </section>
       </div>
       <div class="create-side">
-        <div class="side-preview"><h2>视频预览</h2><p>当前为原始素材预览，生成后将应用配音、字幕等配置。</p><div class="preview-device" :class="{ 'has-video': !!video }" :style="{ '--preview-aspect': videoAspect.replace(':', ' / ') }"><video v-if="video" ref="sourcePlayer" :key="video.url" :src="video.url" controls playsinline preload="metadata" @loadedmetadata="setVideoMetadata" @play="sourcePlaying=true" @pause="sourcePlaying=false" @ended="sourcePlaying=false" @error="prepareVideoPreview(video)"></video><button v-if="video && !sourcePlaying" class="preview-play" @click="toggleSourcePreview" aria-label="播放视频"><StudioIcon name="play"/></button><button v-else-if="!video" class="preview-empty" @click="selectVideo" :disabled="busy"><StudioIcon name="play"/><span>选择视频后预览</span><small>原始画面完整保留</small></button></div></div>
-        <div class="side-create"><button class="generate-button" :disabled="busy" @click="generate"><StudioIcon name="sparkles"/><span>{{ busy ? '正在生成视频' : '开始生成视频' }}</span><StudioIcon name="chevron"/></button><button v-if="busy && !platformBusy" class="cancel-button" @click="cancelJob" :disabled="cancelPending">{{ cancelPending ? '正在取消…' : '取消任务' }}</button></div>
+        <div class="side-preview"><h2>视频预览</h2><p>当前为原始素材预览，生成后将应用配音、字幕等配置。</p><div class="preview-device" :class="{ 'has-video': !!video }" :style="{ '--preview-aspect': videoAspect.replace(':', ' / ') }"><video v-if="video" ref="sourcePlayer" :key="video.url" :src="video.url" controls playsinline preload="metadata" @loadedmetadata="setVideoMetadata" @play="sourcePlaying=true" @pause="sourcePlaying=false" @ended="sourcePlaying=false" @error="prepareVideoPreview(video)"></video><button v-if="video && !sourcePlaying" class="preview-play" @click="toggleSourcePreview" aria-label="播放视频"><StudioIcon name="play"/></button><button v-else-if="!video" class="preview-empty" @click="selectVideo" :disabled="draftLocked"><StudioIcon name="play"/><span>选择视频后预览</span><small>原始画面完整保留</small></button></div></div>
+        <div class="side-create"><button class="generate-button" :disabled="draftLocked" @click="generate"><StudioIcon name="sparkles"/><span>{{ busy ? '正在生成视频' : '开始生成视频' }}</span><StudioIcon name="chevron"/></button><button v-if="busy && !platformBusy" class="cancel-button" @click="cancelJob" :disabled="cancelPending">{{ cancelPending ? '正在取消…' : '取消任务' }}</button></div>
       </div>
     </div>
     <div v-if="error || warning || busy" class="creation-feedback" :class="{ 'is-error': !!error }" role="status"><StudioIcon :name="error ? 'info' : 'sparkles'"/><span>{{ error || warning || status }}</span><button v-if="!busy" aria-label="关闭提示" @click="error='';warning=''">×</button></div>
   </div>
   </div>    <el-dialog v-model="manualSettingsOpen" title="临时调整声音、字幕与音乐" width="min(920px, 94vw)" append-to-body>
-    <details class="advanced"><summary>声音与字幕 · 手动调整</summary>    <section><div class="section-title"><span>03</span><h2>声音与字幕</h2><p>可先使用默认设置</p></div><div class="settings"><div><label>配音音色 <small>{{ voiceLoading ? '获取中…' : voiceLive ? `${voices.length} 个中文音色` : '暂用基础音色' }}</small></label><el-select v-model="voice" :disabled="busy || voiceLoading"><el-option v-for="v in voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select><el-button style="margin-top:10px" @click="previewVoice" :loading="previewLoading" :disabled="busy || voiceLoading || !voice">试听音色</el-button> <el-button v-if="!voiceLive" link @click="loadVoices">重新获取</el-button></div><div><label>口播语速 <small>{{ rate.toFixed(2) }} 倍</small></label><el-slider v-model="rate" :min="0.75" :max="1.5" :step="0.05" :disabled="busy"/></div><div><label>字幕</label><div class="switch"><el-switch v-model="subtitle" :disabled="busy"/> <span>{{ subtitle ? '开启字幕' : '关闭字幕' }}</span></div></div></div><p v-if="!voiceLive" class="helper">无法联网获取完整音色列表，暂显示基础音色；试听及配音仍需要网络。</p><audio v-if="voicePreview" :src="voicePreview" controls autoplay style="max-width:100%;height:36px;margin-top:12px"></audio><div class="info">根据实际配音时长自动调整画面速度。试听使用固定示例文字。</div></section></details>
-    <details class="advanced"><summary>字幕样式 · 手动调整</summary>    <section v-if="subtitle"><div class="section-title"><span>04</span><h2>字幕样式</h2><p>调整后可在右侧预览</p></div><div class="subtitle-layout"><div><div class="subtitle-settings"><div><label>字体</label><el-select v-model="subtitleFont" :disabled="busy"><el-option label="微软雅黑" value="Microsoft YaHei"/><el-option label="黑体" value="SimHei"/><el-option label="宋体" value="SimSun"/></el-select></div><div><label>字号</label><el-select v-model="subtitleSize" :disabled="busy"><el-option label="小" :value="12"/><el-option label="标准" :value="14"/><el-option label="大" :value="17"/><el-option label="特大" :value="20"/><el-option label="超大" :value="24"/><el-option label="超大 +" :value="28"/><el-option label="超大 ++" :value="32"/></el-select></div><div><label>颜色</label><el-select v-model="subtitleColor" :disabled="busy"><el-option label="白色" value="white"/><el-option label="黄色" value="yellow"/></el-select></div><div><label>位置</label><el-select v-model="subtitlePosition" :disabled="busy"><el-option label="底部 · 更低" value="low"/><el-option label="底部 · 标准" value="bottom"/><el-option label="底部 · 稍高" value="raised"/><el-option label="底部 · 更高" value="higher"/></el-select></div><div><label>字幕蒙版</label><div class="switch"><el-switch v-model="subtitleMask" :disabled="busy"/><span>{{ subtitleMask ? (subtitleLegacyMask ? '旧任务字幕框' : '开启') : '关闭' }}</span></div></div><template v-if="subtitleMask"><div><label>蒙版类型</label><el-select v-model="subtitleMaskMode" :disabled="busy" @change="subtitleLegacyMask = false"><el-option label="纯色" value="color"/><el-option label="背景图片" value="image"/></el-select></div><div v-if="subtitleMaskMode==='color'"><label>颜色</label><el-color-picker v-model="subtitleMaskColor" color-format="hex" :disabled="busy" @change="subtitleMaskColor = $event || '#000000'; subtitleLegacyMask = false"/></div><div v-else><label>背景图片</label><el-select v-model="subtitleMaskImageId" placeholder="选择素材库背景图" :disabled="busy" @change="selectSubtitleMask"><el-option v-for="item in libraryImages.filter(x=>x.category==='background')" :key="item.id" :label="item.name" :value="item.id" :disabled="item.missing"/></el-select><el-button @click="uploadSubtitleMask" :disabled="busy">上传图片</el-button><p class="helper">{{ subtitleMaskImage?.name || '尚未选择图片' }}</p></div><div><label>不透明度 · {{ subtitleMaskOpacity }}%</label><el-slider v-model="subtitleMaskOpacity" :min="0" :max="100" :disabled="busy" @input="subtitleLegacyMask = false"/></div></template></div><p class="helper">蒙版是字幕位置的全宽横带，视频全程显示；图片居中填满并裁切，自身透明度与所选不透明度相乘。旧任务保留原字幕框，调整蒙版设置后改用横带。</p></div><div class="subtitle-preview-wrap"><label>字幕预览 <small>{{ videoAspect }} 黑边填充示意</small></label><div class="subtitle-preview" :style="{ aspectRatio: videoAspect.replace(':', ' / ') }"><video v-if="video" :key="video.url" :src="video.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="subtitle-placeholder">选择视频后<br>在这里预览画面</div><div v-if="subtitleMask && !subtitleLegacyMask" class="subtitle-band" :style="subtitleBandStyle"></div><div class="preview-text" :style="previewStyle"><span :class="{ 'preview-mask': subtitleMask && subtitleLegacyMask }">{{ subtitleExample }}</span></div></div><p class="helper">示例文字取自口播稿首句；预览与成片可能略有差异。</p></div></div></section></details>
-    <details class="advanced"><summary>背景音乐 · 手动调整</summary>    <section><div class="section-title"><span>05</span><h2>背景音乐</h2><p>可选，音乐不足时将循环</p></div><div class="settings"><div><label>项目音乐</label><el-select v-model="selectedTrack" placeholder="不使用项目音乐" :disabled="busy || !projectMusic.length" clearable @change="chooseProjectMusic"><el-option v-for="track in projectMusic" :key="track" :label="track" :value="track"/></el-select><p class="helper">{{ projectMusic.length ? '来自本机 MoneyPrinterTurbo，逐曲授权尚未核实。' : '未找到本机项目音乐，可选择本地音乐。' }}</p></div><div><label>本地音乐</label><el-button @click="selectMusic" :disabled="busy">选择本地音乐</el-button> <el-button v-if="music" link @click="music = null; selectedTrack = ''" :disabled="busy">移除</el-button><p class="helper filename" :title="music?.name || '默认不使用背景音乐'">{{ music?.name || '默认不使用背景音乐' }}</p></div><div><label>音乐音量 <small>{{ Math.round(volume * 100) }}%</small></label><el-slider v-model="volume" :min="0" :max="0.5" :step="0.01" :disabled="busy || !music"/></div><div><label>音乐速度 <small>{{ musicSpeed.toFixed(2) }} 倍</small></label><el-slider v-model="musicSpeed" :min="0.5" :max="4" :step="0.05" :disabled="busy || !music"/></div></div><audio v-if="music" ref="musicPlayer" :src="music.url" controls style="max-width:100%;height:36px"></audio><p class="helper">试听使用所选速度；合成时只改变背景音乐速度，不影响配音。项目音乐授权需另行确认。</p></section></details>
+    <details class="advanced"><summary>声音与字幕 · 手动调整</summary>    <section><div class="section-title"><span>03</span><h2>声音与字幕</h2><p>可先使用默认设置</p></div><div class="settings"><div><label>配音音色 <small>{{ voiceLoading ? '获取中…' : voiceLive ? `${voices.length} 个中文音色` : '暂用基础音色' }}</small></label><el-select v-model="voice" :disabled="draftLocked || voiceLoading"><el-option v-for="v in voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select><el-button style="margin-top:10px" @click="previewVoice" :loading="previewLoading" :disabled="draftLocked || voiceLoading || !voice">试听音色</el-button> <el-button v-if="!voiceLive" link @click="loadVoices">重新获取</el-button></div><div><label>口播语速 <small>{{ rate.toFixed(2) }} 倍</small></label><el-slider v-model="rate" :min="0.75" :max="1.5" :step="0.05" :disabled="draftLocked"/></div><div><label>字幕</label><div class="switch"><el-switch v-model="subtitle" :disabled="draftLocked"/> <span>{{ subtitle ? '开启字幕' : '关闭字幕' }}</span></div></div></div><p v-if="!voiceLive" class="helper">无法联网获取完整音色列表，暂显示基础音色；试听及配音仍需要网络。</p><audio v-if="voicePreview" :src="voicePreview" controls autoplay style="max-width:100%;height:36px;margin-top:12px"></audio><div class="info">根据实际配音时长自动调整画面速度。试听使用固定示例文字。</div></section></details>
+    <details class="advanced"><summary>字幕样式 · 手动调整</summary>    <section v-if="subtitle"><div class="section-title"><span>04</span><h2>字幕样式</h2><p>调整后可在右侧预览</p></div><div class="subtitle-layout"><div><div class="subtitle-settings"><div><label>字体</label><el-select v-model="subtitleFont" :disabled="draftLocked"><el-option label="微软雅黑" value="Microsoft YaHei"/><el-option label="黑体" value="SimHei"/><el-option label="宋体" value="SimSun"/></el-select></div><div><label>字号</label><el-select v-model="subtitleSize" :disabled="draftLocked"><el-option label="小" :value="12"/><el-option label="标准" :value="14"/><el-option label="大" :value="17"/><el-option label="特大" :value="20"/><el-option label="超大" :value="24"/><el-option label="超大 +" :value="28"/><el-option label="超大 ++" :value="32"/></el-select></div><div><label>颜色</label><el-select v-model="subtitleColor" :disabled="draftLocked"><el-option label="白色" value="white"/><el-option label="黄色" value="yellow"/></el-select></div><div><label>位置</label><el-select v-model="subtitlePosition" :disabled="draftLocked"><el-option label="底部 · 更低" value="low"/><el-option label="底部 · 标准" value="bottom"/><el-option label="底部 · 稍高" value="raised"/><el-option label="底部 · 更高" value="higher"/></el-select></div><div><label>字幕蒙版</label><div class="switch"><el-switch v-model="subtitleMask" :disabled="draftLocked"/><span>{{ subtitleMask ? (subtitleLegacyMask ? '旧任务字幕框' : '开启') : '关闭' }}</span></div></div><template v-if="subtitleMask"><div><label>蒙版类型</label><el-select v-model="subtitleMaskMode" :disabled="draftLocked" @change="subtitleLegacyMask = false"><el-option label="纯色" value="color"/><el-option label="背景图片" value="image"/></el-select></div><div v-if="subtitleMaskMode==='color'"><label>颜色</label><el-color-picker v-model="subtitleMaskColor" color-format="hex" :disabled="draftLocked" @change="subtitleMaskColor = $event || '#000000'; subtitleLegacyMask = false"/></div><div v-else><label>背景图片</label><el-select v-model="subtitleMaskImageId" placeholder="选择素材库背景图" :disabled="draftLocked" @change="selectSubtitleMask"><el-option v-for="item in libraryImages.filter(x=>x.category==='background')" :key="item.id" :label="item.name" :value="item.id" :disabled="item.missing"/></el-select><el-button @click="uploadSubtitleMask" :disabled="draftLocked">上传图片</el-button><p class="helper">{{ subtitleMaskImage?.name || '尚未选择图片' }}</p></div><div><label>不透明度 · {{ subtitleMaskOpacity }}%</label><el-slider v-model="subtitleMaskOpacity" :min="0" :max="100" :disabled="draftLocked" @input="subtitleLegacyMask = false"/></div></template></div><p class="helper">蒙版是字幕位置的全宽横带，视频全程显示；图片居中填满并裁切，自身透明度与所选不透明度相乘。旧任务保留原字幕框，调整蒙版设置后改用横带。</p></div><div class="subtitle-preview-wrap"><label>字幕预览 <small>{{ videoAspect }} 黑边填充示意</small></label><div class="subtitle-preview" :style="{ aspectRatio: videoAspect.replace(':', ' / ') }"><video v-if="video" :key="video.url" :src="video.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="subtitle-placeholder">选择视频后<br>在这里预览画面</div><div v-if="subtitleMask && !subtitleLegacyMask" class="subtitle-band" :style="subtitleBandStyle"></div><div class="preview-text" :style="previewStyle"><span :class="{ 'preview-mask': subtitleMask && subtitleLegacyMask }">{{ subtitleExample }}</span></div></div><p class="helper">示例文字取自口播稿首句；预览与成片可能略有差异。</p></div></div></section></details>
+    <details class="advanced"><summary>背景音乐 · 手动调整</summary>    <section><div class="section-title"><span>05</span><h2>背景音乐</h2><p>可选，音乐不足时将循环</p></div><div class="settings"><div><label>项目音乐</label><el-select v-model="selectedTrack" placeholder="不使用项目音乐" :disabled="draftLocked || !projectMusic.length" clearable @change="chooseProjectMusic"><el-option v-for="track in projectMusic" :key="track" :label="track" :value="track"/></el-select><p class="helper">{{ projectMusic.length ? '来自本机 MoneyPrinterTurbo，逐曲授权尚未核实。' : '未找到本机项目音乐，可选择本地音乐。' }}</p></div><div><label>本地音乐</label><el-button @click="selectMusic" :disabled="draftLocked">选择本地音乐</el-button> <el-button v-if="music" link @click="music = null; selectedTrack = ''" :disabled="draftLocked">移除</el-button><p class="helper filename" :title="music?.name || '默认不使用背景音乐'">{{ music?.name || '默认不使用背景音乐' }}</p></div><div><label>音乐音量 <small>{{ Math.round(volume * 100) }}%</small></label><el-slider v-model="volume" :min="0" :max="0.5" :step="0.01" :disabled="draftLocked || !music"/></div><div><label>音乐速度 <small>{{ musicSpeed.toFixed(2) }} 倍</small></label><el-slider v-model="musicSpeed" :min="0.5" :max="4" :step="0.05" :disabled="draftLocked || !music"/></div></div><audio v-if="music" ref="musicPlayer" :src="music.url" controls style="max-width:100%;height:36px"></audio><p class="helper">试听使用所选速度；合成时只改变背景音乐速度，不影响配音。项目音乐授权需另行确认。</p></section></details>
     </el-dialog>
-<el-dialog v-model="coverStyleOpen" title="调整封面样式" width="min(900px, 94vw)" append-to-body><div class="cover-studio"><div><div class="cover-options"><div><label>标题位置</label><el-select v-model="titlePosition" :disabled="busy || platformBusy"><el-option label="上方" value="top"/><el-option label="中间" value="middle"/><el-option label="下方" value="bottom"/></el-select></div><div><label>标题水平位置</label><el-select v-model="titleAlign" :disabled="busy || platformBusy"><el-option label="靠左" value="left"/><el-option label="居中" value="center"/><el-option label="靠右" value="right"/></el-select></div><div><label>标题字体</label><el-select v-model="titleFont" :disabled="busy || platformBusy" filterable><el-option v-for="item in coverFonts" :key="item.id" :label="item.name" :value="item.id"/><el-option v-if="customFont" :label="`自定义 · ${customFont.name}`" value="custom"/></el-select><div class="cover-action"><el-button @click="selectCoverFont" :disabled="busy || platformBusy">导入字体</el-button></div><p class="helper">显示本机已有字体；可导入 TTF、OTF。自定义字体保留最近导入的一款。</p></div><div><label>标题字号 <small>{{ titleSize }}</small></label><el-slider v-model="titleSize" :min="48" :max="240" :step="2" :disabled="busy || platformBusy"/><p class="helper">长标题会自动缩小以防溢出。</p></div><div><label>标题颜色</label><div class="title-color-row"><el-color-picker v-model="titleColor" color-format="hex" :predefine="['#161616','#ffffff','#ffdd00','#ff4d4f','#3b82f6','#20a464']" :disabled="busy || platformBusy" @change="titleColor = $event || '#161616'"/><span>{{ titleColor }}</span></div></div><div><label>标题字重</label><el-select v-model="titleWeight" :disabled="busy || platformBusy"><el-option label="常规" value="normal"/><el-option label="加粗" value="bold"/></el-select></div><div><label>标题描边</label><div class="switch"><el-switch v-model="titleOutline" :disabled="busy || platformBusy"/><span>{{ titleOutline ? '开启' : '关闭' }}</span></div></div><div><label>艺术字效果</label><el-select v-model="titleEffect" :disabled="busy || platformBusy"><el-option label="无" value="plain"/><el-option label="柔和投影" value="shadow"/><el-option label="立体叠影" value="stereo"/><el-option label="双色叠影" value="double"/><el-option label="渐变文字" value="gradient"/></el-select><p class="helper">可与字体、颜色和描边搭配。</p></div><div><label>蒙版图片</label><el-select v-model="maskMode" :disabled="busy || platformBusy"><el-option label="纯白蒙版" value="white"/><el-option label="自定义图片" value="custom" :disabled="!maskImage"/></el-select><div class="cover-action"><el-button @click="selectMask" :disabled="busy || platformBusy">{{ maskImage ? '更换蒙版图片' : '上传蒙版图片' }}</el-button><el-button v-if="maskImage" link @click="clearMask" :disabled="busy || platformBusy">移除</el-button></div><p class="helper">{{ maskImage?.name || '支持 PNG、JPG' }}；按比例填充，可能裁切边缘。</p></div><div><label>蒙版不透明度 <small>{{ maskOpacity }}%</small></label><el-slider v-model="maskOpacity" :min="0" :max="100" :step="1" :disabled="busy || platformBusy"/><p class="helper">0% 为完全透明；100% 为原图不透明度。</p></div><div><label>个人 IP 图片 <small>透明背景 PNG</small></label><div class="logo-row"><div v-if="logo" class="logo-preview"><img :src="logo.url" alt="个人 IP 图片"/></div><div><el-button @click="selectLogo" :disabled="busy || platformBusy">{{ logo ? '更换 IP 图片' : '上传 IP 图片' }}</el-button><el-button v-if="logo" link @click="clearLogo" :disabled="busy || platformBusy">移除</el-button><p class="helper">{{ logo?.name || '未上传' }}</p></div></div><p v-if="logo?.opaque" class="helper logo-warning">这张 PNG 未检测到透明区域，背景也会显示。</p></div><div><label>IP 图片位置 <small>固定在画面底部</small></label><el-select v-model="logoPosition" :disabled="busy || platformBusy"><el-option label="底部偏左" value="left"/><el-option label="底部居中" value="center"/><el-option label="底部偏右" value="right"/></el-select><p class="helper">IP 独立于蒙版，按比例缩放，不会被拉伸。</p></div><div><label>IP 图片大小 <small>{{ logoSize }}%</small></label><el-slider v-model="logoSize" :min="5" :max="50" :step="1" :disabled="busy || platformBusy || !logo"/><p class="helper">按封面宽度设置，过高的图片会自动等比缩小。</p></div></div><p class="helper">这些样式适用于接下来生成或保存的封面；不勾选平台可只生成视频。</p></div><div><label>封面叠加预览 <small>竖屏示意</small></label><div class="cover-live"><video v-if="page === 'cover-edit' ? resultSourceVideo : video" :key="(page === 'cover-edit' ? resultSourceVideo : video)?.url" :src="(page === 'cover-edit' ? resultSourceVideo : video)?.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="cover-live-placeholder">选择视频后<br>在这里预览封面</div><img v-if="maskMode === 'custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity: maskOpacity / 100}" alt=""/><div v-else class="cover-live-mask" :style="{background: '#fff', opacity: maskOpacity / 100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle || '封面标题' }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><p class="helper">示意画面为原视频首帧；平台比例及最终渲染可能略有差异。</p></div></div></el-dialog></main></div>
+<el-dialog v-model="coverStyleOpen" title="调整封面样式" width="min(900px, 94vw)" append-to-body><div class="cover-studio"><div><div class="cover-options"><div><label>标题位置</label><el-select v-model="titlePosition" :disabled="draftLocked || platformBusy"><el-option label="上方" value="top"/><el-option label="中间" value="middle"/><el-option label="下方" value="bottom"/></el-select></div><div><label>标题水平位置</label><el-select v-model="titleAlign" :disabled="draftLocked || platformBusy"><el-option label="靠左" value="left"/><el-option label="居中" value="center"/><el-option label="靠右" value="right"/></el-select></div><div><label>标题字体</label><el-select v-model="titleFont" :disabled="draftLocked || platformBusy" filterable><el-option v-for="item in coverFonts" :key="item.id" :label="item.name" :value="item.id"/><el-option v-if="customFont" :label="`自定义 · ${customFont.name}`" value="custom"/></el-select><div class="cover-action"><el-button @click="selectCoverFont" :disabled="draftLocked || platformBusy">导入字体</el-button></div><p class="helper">显示本机已有字体；可导入 TTF、OTF。自定义字体保留最近导入的一款。</p></div><div><label>标题字号 <small>{{ titleSize }}</small></label><el-slider v-model="titleSize" :min="48" :max="240" :step="2" :disabled="draftLocked || platformBusy"/><p class="helper">长标题会自动缩小以防溢出。</p></div><div><label>标题颜色</label><div class="title-color-row"><el-color-picker v-model="titleColor" color-format="hex" :predefine="['#161616','#ffffff','#ffdd00','#ff4d4f','#3b82f6','#20a464']" :disabled="draftLocked || platformBusy" @change="titleColor = $event || '#161616'"/><span>{{ titleColor }}</span></div></div><div><label>标题字重</label><el-select v-model="titleWeight" :disabled="draftLocked || platformBusy"><el-option label="常规" value="normal"/><el-option label="加粗" value="bold"/></el-select></div><div><label>标题描边</label><div class="switch"><el-switch v-model="titleOutline" :disabled="draftLocked || platformBusy"/><span>{{ titleOutline ? '开启' : '关闭' }}</span></div></div><div><label>艺术字效果</label><el-select v-model="titleEffect" :disabled="draftLocked || platformBusy"><el-option label="无" value="plain"/><el-option label="柔和投影" value="shadow"/><el-option label="立体叠影" value="stereo"/><el-option label="双色叠影" value="double"/><el-option label="渐变文字" value="gradient"/></el-select><p class="helper">可与字体、颜色和描边搭配。</p></div><div><label>蒙版图片</label><el-select v-model="maskMode" :disabled="draftLocked || platformBusy"><el-option label="纯白蒙版" value="white"/><el-option label="自定义图片" value="custom" :disabled="!maskImage"/></el-select><div class="cover-action"><el-button @click="selectMask" :disabled="draftLocked || platformBusy">{{ maskImage ? '更换蒙版图片' : '上传蒙版图片' }}</el-button><el-button v-if="maskImage" link @click="clearMask" :disabled="draftLocked || platformBusy">移除</el-button></div><p class="helper">{{ maskImage?.name || '支持 PNG、JPG' }}；按比例填充，可能裁切边缘。</p></div><div><label>蒙版不透明度 <small>{{ maskOpacity }}%</small></label><el-slider v-model="maskOpacity" :min="0" :max="100" :step="1" :disabled="draftLocked || platformBusy"/><p class="helper">0% 为完全透明；100% 为原图不透明度。</p></div><div><label>个人 IP 图片 <small>透明背景 PNG</small></label><div class="logo-row"><div v-if="logo" class="logo-preview"><img :src="logo.url" alt="个人 IP 图片"/></div><div><el-button @click="selectLogo" :disabled="draftLocked || platformBusy">{{ logo ? '更换 IP 图片' : '上传 IP 图片' }}</el-button><el-button v-if="logo" link @click="clearLogo" :disabled="draftLocked || platformBusy">移除</el-button><p class="helper">{{ logo?.name || '未上传' }}</p></div></div><p v-if="logo?.opaque" class="helper logo-warning">这张 PNG 未检测到透明区域，背景也会显示。</p></div><div><label>IP 图片位置 <small>固定在画面底部</small></label><el-select v-model="logoPosition" :disabled="draftLocked || platformBusy"><el-option label="底部偏左" value="left"/><el-option label="底部居中" value="center"/><el-option label="底部偏右" value="right"/></el-select><p class="helper">IP 独立于蒙版，按比例缩放，不会被拉伸。</p></div><div><label>IP 图片大小 <small>{{ logoSize }}%</small></label><el-slider v-model="logoSize" :min="5" :max="50" :step="1" :disabled="draftLocked || platformBusy || !logo"/><p class="helper">按封面宽度设置，过高的图片会自动等比缩小。</p></div></div><p class="helper">这些样式适用于接下来生成或保存的封面；不勾选平台可只生成视频。</p></div><div><label>封面叠加预览 <small>竖屏示意</small></label><div class="cover-live"><video v-if="page === 'cover-edit' ? resultSourceVideo : video" :key="(page === 'cover-edit' ? resultSourceVideo : video)?.url" :src="(page === 'cover-edit' ? resultSourceVideo : video)?.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="cover-live-placeholder">选择视频后<br>在这里预览封面</div><img v-if="maskMode === 'custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity: maskOpacity / 100}" alt=""/><div v-else class="cover-live-mask" :style="{background: '#fff', opacity: maskOpacity / 100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle || '封面标题' }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><p class="helper">示意画面为原视频首帧；平台比例及最终渲染可能略有差异。</p></div></div></el-dialog></main></div>
 </template>
 <style>
 :root{font-family:'Microsoft YaHei',system-ui,sans-serif;color:#202720;background:#f2f3ef;--el-color-primary:#537b57}*{box-sizing:border-box}body{margin:0}.app{display:flex;min-height:100vh}aside{width:218px;flex:none;background:#263a2c;color:#e7eee6;padding:27px 16px;display:flex;flex-direction:column}.brand{display:flex;gap:11px;align-items:center;padding:0 9px 32px}.brand>span{background:#b9d598;color:#263a2c;border-radius:9px;width:36px;height:36px;display:grid;place-items:center;font-size:19px;font-weight:bold}.brand strong,.brand small{display:block}.brand small{font-size:10px;color:#9db0a0}.nav{background:transparent;color:#bfd0c0;border:0;text-align:left;cursor:pointer;padding:12px;border-radius:7px;font-size:14px}.nav.active{background:#405949;color:white}.task-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.side-note{margin-top:auto;border-top:1px solid #49604e;padding:18px 8px;color:#abc0ad;font-size:12px;line-height:2}main{flex:1;min-width:0}header{height:65px;background:white;border-bottom:1px solid #e4e8e1;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-size:13px}header i{font-style:normal;color:#9aa49a}.badge{background:#f2f5ef;border:1px solid #e3eae0;color:#638065;padding:5px 10px;border-radius:5px;font-size:12px}.content{max-width:1100px;padding:30px 36px 60px;margin:auto}.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.heading h1{font-size:25px;margin:0 0 5px}.heading p{color:#7b857c;margin:0}.heading .eyebrow{font-size:10px;letter-spacing:.16em;color:#63866a;font-weight:bold;margin-bottom:5px}.heading>span{color:#9aa59a;font-size:12px}section{background:white;border:1px solid #e4e8e1;border-radius:9px;padding:20px 22px;margin-bottom:15px}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:19px}.section-title span{background:#edf4eb;color:#668568;border-radius:4px;padding:3px 6px;font-weight:bold;font-size:11px}.section-title h2{font-size:15px;margin:0}.section-title p{margin:0 0 0 auto;color:#929c92;font-size:12px}.materials{display:grid;grid-template-columns:1fr 1fr;gap:25px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:9px}label small{font-weight:normal;color:#8b978c;margin-left:5px}.helper{font-size:12px;color:#89958a;line-height:1.6}.video-box{height:193px;border:1px dashed #cbd8c9;border-radius:6px;background:#f8faf7;overflow:hidden}.video-box video{width:100%;height:100%;object-fit:contain;background:#19231b}.placeholder{text-align:center;color:#839084;font-size:12px;padding:18px}.placeholder b{display:block;color:#58765b;font-size:13px}.placeholder p{margin:5px 0 10px}.video-icon{font-size:25px;color:#8da68c}.video-foot{display:flex;justify-content:space-between;color:#89958a;font-size:12px;margin-top:5px;gap:5px}.video-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.settings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:25px}.el-select{width:100%}.switch{height:32px;display:flex;align-items:center;gap:8px;font-size:13px}.info{background:#f5f8f3;border-radius:5px;color:#718171;font-size:12px;padding:12px;margin-top:20px}.bottom{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bottom p{font-size:12px;color:#8b978c}.working{display:flex;gap:13px;align-items:center}.working p{color:#7b857c;font-size:13px;margin:4px 0;white-space:pre-wrap}.dot{width:10px;height:10px;background:#6e9a70;border-radius:50%;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}.result{display:grid;grid-template-columns:240px 1fr;gap:25px}.result video{width:100%;height:300px;background:#18231a}.result p{font-size:13px;color:#778278}.el-alert{margin-bottom:15px;white-space:pre-wrap}@media(max-width:950px){aside{width:150px;padding:20px 8px}.brand div,.side-note{display:none}.brand{padding:0 6px 20px}.materials,.settings{grid-template-columns:1fr}.heading>span{display:none}.content{padding:24px 18px}.result{grid-template-columns:1fr}}
@@ -622,3 +747,7 @@ header{height:42px;padding:0 26px}.content{padding:14px 26px 28px}.heading{margi
 <style src="./studio-theme.css"></style>
 <style src="./creation-page.css"></style>
 <style src="./result-page.css"></style>
+
+<style>
+.template-picker-row{display:flex;align-items:end;gap:16px;margin:0 0 10px}.template-picker-row>div{flex:1;min-width:0}.template-picker-row label{display:block;margin-bottom:5px;font-weight:600}.template-picker-row .el-select{width:100%}.template-draft-help,.template-draft-notice{font-size:var(--font-small,14px);line-height:1.5;color:var(--color-muted,#68625a);margin:6px 0 12px}.template-draft-notice{color:var(--color-accent,#c45822)}@media(max-width:900px){.template-picker-row{align-items:stretch;flex-direction:column;gap:8px}.template-picker-row>.el-button{align-self:flex-start}}
+</style>

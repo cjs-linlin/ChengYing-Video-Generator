@@ -1,0 +1,137 @@
+{
+  "version": "V12",
+  "status": "视觉主题已确认并归档；原生 Pencil 待另存",
+  "document": "D:/pen/任务/剪辑小工具.pen",
+  "screens": [
+    {
+      "id": "KENjC",
+      "name": "首页 · 我的任务 V12",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "KENjC.png"
+    },
+    {
+      "id": "i58lkJ",
+      "name": "阶段剪辑 · 缺项示例 V12",
+      "x": 1636,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "i58lkJ.png"
+    },
+    {
+      "id": "Qg8NB",
+      "name": "封面与导出 · 共享视频预览 V12",
+      "x": 3272,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "Qg8NB.png"
+    },
+    {
+      "id": "lB0ZA",
+      "name": "成品 · 预览与导出 V12",
+      "x": 4908,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "lB0ZA.png"
+    },
+    {
+      "id": "V9Ddfb",
+      "name": "素材库 · 成套模板 V12",
+      "x": 0,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "V9Ddfb.png"
+    },
+    {
+      "id": "GGq2s",
+      "name": "素材库 · 配音 V12",
+      "x": 1636,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "GGq2s.png"
+    },
+    {
+      "id": "e9rKsD",
+      "name": "素材库 · 字幕 V12",
+      "x": 3272,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "e9rKsD.png"
+    },
+    {
+      "id": "wupS7",
+      "name": "素材库 · 背景音乐 V12",
+      "x": 0,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "wupS7.png"
+    },
+    {
+      "id": "YzZ3k",
+      "name": "素材库 · 封面 V12",
+      "x": 1636,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "YzZ3k.png"
+    },
+    {
+      "id": "nSr8P",
+      "name": "素材库 · 图片素材 V12",
+      "x": 3272,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "nSr8P.png"
+    },
+    {
+      "id": "F0qKtN",
+      "name": "编辑配音配置 V12",
+      "x": 4908,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "F0qKtN.png"
+    },
+    {
+      "id": "YvSro",
+      "name": "编辑字幕样式 V12",
+      "x": 4908,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "YvSro.png"
+    }
+  ],
+  "reviewPreviewIds": [
+    "KENjC",
+    "YvSro"
+  ],
+  "approval": {
+    "date": "2026-12-01",
+    "evidence": "用户在两页预览后回复「这个没什么问题」，并要求按流程归档",
+    "scope": [
+      "全局视觉主题",
+      "首页静态预览",
+      "编辑字幕样式静态预览"
+    ],
+    "otherScreens": "换肤快照留存，未宣称逐页交互验收",
+    "nativePen": {
+      "status": "待用户另存",
+      "source": "D:/pen/任务/剪辑小工具.pen",
+      "requestedProjectPath": "design/short-video-studio.pen",
+      "archived": false
+    },
+    "interactivePreview": "未创建",
+    "applicationImplementation": "未接入"
+  }
+}

@@ -1,6 +1,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
+const { pathToFileURL } = require('node:url');
+const { hashFile, copyVerified } = require('./core/asset-integrity.cjs');
+const { normalizeVoiceSettings } = require('./core/tts-selection.cjs');
 const { presets } = require('./builtin-presets.cjs');
 
 const TYPES = ['voice', 'subtitle', 'music', 'cover'];
@@ -12,7 +15,15 @@ const defaults = {
   music: { enabled: false, sourcePath: null, volume: 0.1, speed: 1 },
   cover: { maskMode: 'white', maskOpacity: 50, maskImageId: null, ipImageId: null, logoPosition: 'right', logoSize: 22, titlePosition: 'middle', titleAlign: 'center', titleColor: '#161616', titleFont: 'Microsoft YaHei', customFontId: null, titleSize: 84, titleWeight: 'normal', titleOutline: true, titleEffect: 'plain' }
 };
-const empty = () => ({ version: 1, configs: [], images: [], fonts: [], migrations: {} });
+const roles = ['logo', 'mask', 'font', 'music', 'subtitleMask'];
+const hashPattern = /^[a-f0-9]{64}$/;
+const audioExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg'];
+const emptyHashes = () => Object.fromEntries(roles.map(role => [role, null]));
+const templateDefaults = () => JSON.parse(JSON.stringify({ ...defaults, videoAspect: '9:16' }));
+const empty = () => ({ version: 2, configs: [], images: [], fonts: [], migrations: {}, templates: [], defaultTemplateId: null });
+const fail = (code, message) => Object.assign(new Error(message), { code });
+const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const hashBytes = bytes => createHash('sha256').update(bytes).digest('hex');
 const nameOf = value => {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 60 || /[\x00-\x1f]/.test(value)) throw new Error('名称须为 1 到 60 个字符。');
   return value.trim();
@@ -41,15 +52,49 @@ function createLibrary(root) {
     finally { await fs.rmdir(lockPath); }
   }
   const serial = fn => { const next = queue.then(() => locked(fn)); queue = next.catch(() => {}); return next; };
-  async function read() {
+  async function readAndMigrate() {
     let raw;
-    try { raw = await fs.readFile(dbPath, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return empty(); throw e; }
+    try { raw = await fs.readFile(dbPath); } catch (e) { if (e.code === 'ENOENT') return empty(); throw e; }
     let data;
     try { data = JSON.parse(raw); } catch { throw new Error('素材库数据无法解析，请保留原文件并恢复备份。'); }
-    if (data.version !== 1 || !Array.isArray(data.configs) || !Array.isArray(data.images) || !data.migrations || typeof data.migrations !== 'object') throw new Error('素材库版本或数据格式不受支持。');
-    if (data.fonts === undefined) data.fonts = [];
+    if (!plain(data) || ![1, 2].includes(data.version) || !Array.isArray(data.configs) || !Array.isArray(data.images) || !plain(data.migrations)) throw new Error('素材库版本或数据格式不受支持。');
+    if (data.configs.some(x => !plain(x) || typeof x.name !== 'string' || !TYPES.includes(x.type) || !plain(x.settings)) || data.images.some(x => !plain(x))) throw new Error('素材库必要数据格式无效。');
+    if (data.version === 1 && data.fonts === undefined) data.fonts = [];
     if (!Array.isArray(data.fonts)) throw new Error('素材库字体数据格式无效。');
+    if (data.fonts.some(x => !plain(x))) throw new Error('素材库字体数据格式无效。');
+    if (data.version === 2) {
+      if (!Array.isArray(data.templates) || data.templates.some(x => !plain(x) || typeof x.name !== 'string') || !(data.defaultTemplateId === null || typeof data.defaultTemplateId === 'string' && ID.test(data.defaultTemplateId))) throw new Error('素材库版本或模板数据格式不受支持。');
+      return data;
+    }
+    // Back up the exact bytes before the first v2 mutation, while holding the
+    // same cross-process lock used by every public operation.
+    const backupFile = path.join('backups', `library-v1-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.json`);
+    await fs.mkdir(path.join(dir, 'backups'), { recursive: true });
+    await fs.writeFile(path.join(dir, backupFile), raw, { flag: 'wx' });
+    const warnings = [];
+    for (const [kind, entries] of [['images', data.images], ['fonts', data.fonts]]) {
+      for (const item of entries) {
+        item.sha256 = null;
+        try { item.sha256 = await hashFile(recordPath(kind, item)); }
+        catch { warnings.push(`旧素材“${item.name || item.id || '未知'}”缺失或异常，请重新导入。`); }
+      }
+    }
+    data.version = 2; data.templates = []; data.defaultTemplateId = null;
+    data.migrations.libraryV2 = { completed: new Date().toISOString(), backupFile, ...(warnings.length ? { warnings } : {}) };
+    await write(data);
     return data;
+  }
+  const read = readAndMigrate;
+  function recordPath(kind, item) {
+    if (!item || typeof item.id !== 'string' || !ID.test(item.id) || typeof item.file !== 'string' || !(kind === 'images' ? item.file === `${item.id}.png` && ['ip', 'background'].includes(item.category) : new RegExp(`^${item.id}\\.(ttf|otf)$`, 'i').test(item.file))) throw fail('ASSET_UNAVAILABLE', '素材记录路径无效，请重新导入。');
+    return path.join(dir, kind, item.file);
+  }
+  async function verifyRecord(kind, item, expected) {
+    const file = recordPath(kind, item);
+    if (!hashPattern.test(item.sha256 || '') || expected !== undefined && item.sha256 !== expected) throw fail('ASSET_UNAVAILABLE', `素材“${item.name || item.id}”登记 hash 无效或不一致，请重新导入。`);
+    const bytes = kind === 'fonts' ? await fs.readFile(file).catch(() => { throw fail('ASSET_UNAVAILABLE', `字体“${item.name}”文件缺失，请重新导入。`); }) : null;
+    if (await hashFile(file) !== item.sha256 || bytes && hashBytes(bytes) !== item.sha256) throw fail('ASSET_UNAVAILABLE', `素材“${item.name || item.id}”hash 不一致，请重新导入。`);
+    return { id: item.id, category: item.category, name: item.name, file, hash: item.sha256, ...(bytes ? { bytes } : {}) };
   }
   async function write(data) {
     await fs.mkdir(dir, { recursive: true });
@@ -62,6 +107,7 @@ function createLibrary(root) {
   };
   function validateConfig(type, settings, data) {
     if (!TYPES.includes(type) || !settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('配置类型或内容无效。');
+    if (type === 'voice') return normalizeVoiceSettings(settings);
     if (Object.keys(settings).some(key => !Object.hasOwn(defaults[type], key))) throw new Error('配置包含不支持的字段。');
     settings = { ...defaults[type], ...settings };
     const serialized = JSON.stringify(settings);
@@ -76,12 +122,141 @@ function createLibrary(root) {
     const one = (v, values) => values.includes(v), num = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
     const color = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     let valid = false;
-    if (type === 'voice') valid = typeof settings.voice === 'string' && /^zh-(CN|HK|TW)-[A-Za-z0-9-]+Neural$/.test(settings.voice) && num(settings.rate, .75, 1.5);
     if (type === 'subtitle') valid = typeof settings.enabled === 'boolean' && one(settings.font, ['Microsoft YaHei', 'SimHei', 'SimSun']) && one(settings.size, [12,14,17,20,24,28,32]) && one(settings.color, ['white', 'yellow']) && one(settings.position, ['low','bottom','raised','higher']) && typeof settings.maskEnabled === 'boolean' && one(settings.maskMode, ['color','image']) && color(settings.maskColor) && num(settings.maskOpacity, 0, 100) && (settings.maskImageId === null || ID.test(settings.maskImageId)) && (!settings.maskEnabled || settings.maskMode !== 'image' || !!settings.maskImageId);
     if (type === 'music') valid = typeof settings.enabled === 'boolean' && (settings.sourcePath === null || (typeof settings.sourcePath === 'string' && path.isAbsolute(settings.sourcePath) && settings.sourcePath.length <= 1024 && !settings.sourcePath.includes('\0'))) && (!settings.enabled || !!settings.sourcePath) && num(settings.volume, 0, .5) && num(settings.speed, .5, 4);
     if (type === 'cover') valid = one(settings.maskMode, ['white','custom']) && num(settings.maskOpacity, 0, 100) && (settings.maskImageId === null || ID.test(settings.maskImageId)) && (settings.ipImageId === null || ID.test(settings.ipImageId)) && (settings.maskMode !== 'custom' || !!settings.maskImageId) && one(settings.logoPosition, ['left','center','right']) && Number.isInteger(settings.logoSize) && num(settings.logoSize, 5, 50) && one(settings.titlePosition, ['top','middle','bottom']) && one(settings.titleAlign, ['left','center','right']) && color(settings.titleColor) && one(settings.titleFont, ['Microsoft YaHei','SimHei','SimSun','KaiTi','FangSong','LiSu','YouYuan','STCaiyun','STHupo','STLiti','STXinwei','STXingkai','custom']) && (settings.customFontId === null || data.fonts.some(x => x.id === settings.customFontId && !x.deleted)) && (settings.titleFont !== 'custom' || !!settings.customFontId) && Number.isInteger(settings.titleSize) && num(settings.titleSize, 48, 240) && one(settings.titleWeight, ['normal','bold']) && typeof settings.titleOutline === 'boolean' && one(settings.titleEffect, ['plain','shadow','stereo','double','gradient']);
     if (!valid) throw new Error('配置参数无效，请检查设置。');
     return JSON.parse(serialized);
+  }
+  function validateTemplateSettings(settings, data) {
+    try {
+      if (!plain(settings) || Object.keys(settings).length !== 5 || ['voice', 'subtitle', 'music', 'cover', 'videoAspect'].some(key => !Object.hasOwn(settings, key))) throw new Error('成套模板须完整包含配音、字幕、背景音乐、封面和视频比例。');
+      if (!['9:16', '16:9', '4:3', '1:1', '3:4'].includes(settings.videoAspect)) throw new Error('视频比例无效。');
+      const fontId = settings.cover?.customFontId;
+      if (typeof fontId === 'string' && ID.test(fontId) && !data.fonts.some(x => x.id === fontId && !x.deleted)) throw fail('ASSET_UNAVAILABLE', '引用的字体不存在或已删除，请重新导入。');
+      const result = {};
+      for (const type of TYPES) result[type] = validateConfig(type, settings[type], data);
+      result.videoAspect = settings.videoAspect;
+      if (result.music.sourcePath !== null) validateMusicPath(result.music.sourcePath);
+      return result;
+    } catch (error) { throw fail(error.code === 'INVALID_TTS' ? 'INVALID_TEMPLATE' : error.code || (/不存在或已删除/.test(error.message) ? 'ASSET_UNAVAILABLE' : 'INVALID_TEMPLATE'), error.message); }
+  }
+  function validateMusicPath(file) {
+    if (typeof file !== 'string' || !path.isAbsolute(file) || file.length > 1024 || /[\x00-\x1f]/.test(file) || !audioExtensions.includes(path.extname(file).toLowerCase())) throw fail('INVALID_TEMPLATE', '背景音乐须为合法的本地音频文件。');
+    // Any library-owned path must use the exact managed UUID filename. Main
+    // separately authorizes external picker/preset sources before calling us.
+    const inside = path.relative(dir, file);
+    if (inside !== '..' && !inside.startsWith(`..${path.sep}`) && !path.isAbsolute(inside)) managedMusicPath(file);
+    return file;
+  }
+  function managedMusicPath(file) {
+    if (typeof file !== 'string' || path.dirname(file) !== path.join(dir, 'music') || !ID.test(path.basename(file, path.extname(file))) || !audioExtensions.includes(path.extname(file).toLowerCase())) throw fail('ASSET_UNAVAILABLE', '模板背景音乐受管路径无效，请重新选择。');
+    return file;
+  }
+  function getTemplate(data, id) {
+    if (typeof id !== 'string' || !ID.test(id)) throw fail('INVALID_TEMPLATE', '成套模板编号无效。');
+    const item = data.templates.find(x => x?.id === id && !x.deleted);
+    if (!item) throw fail('TEMPLATE_NOT_FOUND', '成套模板不存在或已删除。');
+    return item;
+  }
+  function checkRevision(item, expectedRevision) {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) throw fail('INVALID_TEMPLATE', '请提供有效的成套模板修订号。');
+    if (item.revision !== expectedRevision) throw fail('REVISION_CONFLICT', '成套模板已被修改，请刷新后重试。');
+  }
+  function validateHashShape(hashes) {
+    if (!plain(hashes) || Object.keys(hashes).length !== roles.length || roles.some(role => !Object.hasOwn(hashes, role) || !(hashes[role] === null || typeof hashes[role] === 'string' && hashPattern.test(hashes[role])))) throw fail('ASSET_UNAVAILABLE', '成套模板素材 hash 记录无效，请重新导入。');
+  }
+  async function resolveSettingsAssets(data, settings, expected, frozenMusicHash) {
+    if (expected !== undefined) validateHashShape(expected);
+    const all = Object.fromEntries(roles.map(role => [role, null])), hashes = emptyHashes();
+    const ids = { logo: settings.cover.ipImageId, mask: settings.cover.maskImageId, font: settings.cover.customFontId, subtitleMask: settings.subtitle.maskImageId };
+    for (const role of ['logo', 'mask', 'font', 'subtitleMask']) {
+      const id = ids[role];
+      if (!id) { if (expected && expected[role] !== null) throw fail('ASSET_UNAVAILABLE', '成套模板素材引用与 hash 不一致。'); continue; }
+      const kind = role === 'font' ? 'fonts' : 'images', item = data[kind].find(x => x.id === id && !x.deleted);
+      if (!item || role !== 'font' && item.category !== (role === 'logo' ? 'ip' : 'background')) throw fail('ASSET_UNAVAILABLE', '成套模板引用素材不存在、分类无效或已删除。');
+      all[role] = await verifyRecord(kind, item, expected ? expected[role] : undefined); hashes[role] = all[role].hash;
+    }
+    if (settings.music.sourcePath) {
+      const file = managedMusicPath(settings.music.sourcePath), actual = await hashFile(file);
+      if (expected && expected.music !== actual || frozenMusicHash !== undefined && frozenMusicHash !== actual) throw fail('ASSET_UNAVAILABLE', '模板背景音乐 hash 不一致，请重新导入。');
+      all.music = { name: path.basename(file), file, hash: actual }; hashes.music = actual;
+    } else if (expected && expected.music !== null) throw fail('ASSET_UNAVAILABLE', '成套模板背景音乐引用与 hash 不一致。');
+    // Every non-null reference was checked above, even when its switch is off.
+    const active = { ...all };
+    if (settings.cover.maskMode !== 'custom') active.mask = null;
+    if (settings.cover.titleFont !== 'custom') active.font = null;
+    if (!settings.music.enabled) active.music = null;
+    if (!settings.subtitle.enabled || !settings.subtitle.maskEnabled || settings.subtitle.maskMode !== 'image') active.subtitleMask = null;
+    return { all, active, hashes };
+  }
+  async function resolveItem(data, item) {
+    if (!plain(item) || !Number.isSafeInteger(item.revision) || item.revision < 1 || typeof item.name !== 'string' || !ID.test(item.id || '')) throw fail('INVALID_TEMPLATE', '成套模板记录无效。');
+    validateHashShape(item.assetHashes);
+    if (TYPES.some(type => !plain(item.settings?.[type]) || Object.keys(defaults[type]).some(key => !Object.hasOwn(item.settings[type], key)))) throw fail('INVALID_TEMPLATE', '成套模板五项快照不完整，请编辑后重新保存。');
+    let settings;
+    try { settings = validateTemplateSettings(item.settings, data); }
+    catch (error) { if (/引用|图片|字体/.test(error.message)) throw fail('ASSET_UNAVAILABLE', error.message); throw error; }
+    const resolved = await resolveSettingsAssets(data, settings, item.assetHashes);
+    return { item, assets: resolved.active };
+  }
+  async function templateView(data, item) {
+    const missingAssets = [], invalidAssets = [];
+    let previewUrl = '';
+    try {
+      const result = await resolveItem(data, item);
+      if (result.assets.music) previewUrl = pathToFileURL(result.assets.music.file).href;
+    } catch (error) {
+      if (/缺失|不存在|已删除|ENOENT/.test(error.message)) missingAssets.push(error.message);
+      else invalidAssets.push(error.message);
+    }
+    return { ...item, missingAssets, invalidAssets, previewUrl };
+  }
+  async function saveTemplate(input) {
+    return serial(async () => {
+      if (!plain(input) || Object.keys(input).some(key => !['id', 'expectedRevision', 'name', 'settings'].includes(key))) throw fail('INVALID_TEMPLATE', '成套模板包含不支持的字段。');
+      const data = await read();
+      let name; try { name = nameOf(input.name); } catch (error) { throw fail('INVALID_TEMPLATE', error.message); }
+      const previous = input.id === undefined ? null : getTemplate(data, input.id);
+      if (previous) checkRevision(previous, input.expectedRevision);
+      else if (input.expectedRevision !== undefined) throw fail('INVALID_TEMPLATE', '新模板不能指定修订号。');
+      try { checkUnique(data.templates, name, previous?.id); } catch (error) { throw fail('INVALID_TEMPLATE', error.message); }
+      const settings = validateTemplateSettings(input.settings, data), created = [];
+      let musicHash;
+      try {
+        if (settings.music.sourcePath) {
+          const source = settings.music.sourcePath;
+          const frozen = data.templates.filter(x => !x.deleted && x.settings?.music?.sourcePath === source);
+          if (frozen.length) {
+            managedMusicPath(source); const current = await hashFile(source);
+            if (frozen.some(x => !hashPattern.test(x.assetHashes?.music || '') || x.assetHashes.music !== current)) throw fail('ASSET_UNAVAILABLE', '模板背景音乐 hash 不一致，请重新导入。');
+            musicHash = current;
+          } else {
+            const musicDir = path.join(dir, 'music'); await fs.mkdir(musicDir, { recursive: true });
+            const target = path.join(musicDir, randomUUID() + path.extname(source).toLowerCase());
+            musicHash = await copyVerified(source, target); created.push(target); settings.music.sourcePath = target;
+          }
+        }
+        const resolved = await resolveSettingsAssets(data, settings, undefined, musicHash);
+        const now = new Date().toISOString();
+        const item = { id: previous?.id || randomUUID(), name, revision: previous ? previous.revision + 1 : 1, settings, assetHashes: resolved.hashes, created: previous?.created || now, updated: now };
+        if (previous) data.templates[data.templates.indexOf(previous)] = item; else data.templates.push(item);
+        await write(data); return item;
+      } catch (error) { await Promise.all(created.map(file => fs.rm(file, { force: true }).catch(() => {}))); throw error; }
+    });
+  }
+  async function resolveTemplate(id) { return serial(async () => { const data = await read(); return resolveItem(data, getTemplate(data, id)); }); }
+  async function removeTemplate(input) {
+    return serial(async () => {
+      if (!plain(input) || Object.keys(input).some(key => !['id', 'expectedRevision'].includes(key))) throw fail('INVALID_TEMPLATE', '删除成套模板参数无效。');
+      const data = await read(), item = getTemplate(data, input.id); checkRevision(item, input.expectedRevision);
+      item.deleted = true; item.updated = new Date().toISOString();
+      if (data.defaultTemplateId === item.id) data.defaultTemplateId = null;
+      await write(data); return { ok: true, defaultTemplateId: data.defaultTemplateId };
+    });
+  }
+  async function setDefaultTemplate(id) {
+    return serial(async () => { const data = await read(); if (id !== null) await resolveItem(data, getTemplate(data, id)); data.defaultTemplateId = id; await write(data); return { ok: true, defaultTemplateId: id }; });
   }
   async function ensureBuiltinPresets() {
     return serial(async () => {
@@ -114,9 +289,18 @@ function createLibrary(root) {
   async function list() {
     return serial(async () => {
       const data = await read();
-      const images = await Promise.all(data.images.filter(x => !x.deleted).map(async item => ({ ...item, missing: !ID.test(item.id) || item.file !== `${item.id}.png` || !await fs.stat(path.join(dir, 'images', item.file)).then(s => s.isFile()).catch(() => false) })));
-      const fonts = await Promise.all(data.fonts.filter(x => !x.deleted).map(async item => ({ ...item, missing: !ID.test(item.id) || !new RegExp(`^${item.id}\\.(ttf|otf)$`, 'i').test(item.file) || !await fs.stat(path.join(dir, 'fonts', item.file)).then(s => s.isFile()).catch(() => false) })));
-      return { version: data.version, configs: data.configs.filter(x => !x.deleted), images, fonts };
+      const viewRecord = async (kind, item) => {
+        let missing = false, invalid = false;
+        try { const file = recordPath(kind, item); missing = !await fs.lstat(file).then(s => s.isFile() && !s.isSymbolicLink()).catch(() => false); if (!missing) await verifyRecord(kind, item); }
+        catch { invalid = true; }
+        return { ...item, missing, invalid };
+      };
+      const images = await Promise.all(data.images.filter(x => !x.deleted).map(item => viewRecord('images', item)));
+      const fonts = await Promise.all(data.fonts.filter(x => !x.deleted).map(item => viewRecord('fonts', item)));
+      const templates = await Promise.all(data.templates.filter(x => !x.deleted).map(item => templateView(data, item)));
+      const warnings = [...(Array.isArray(data.migrations.libraryV2?.warnings) ? data.migrations.libraryV2.warnings : [])];
+      if (data.defaultTemplateId) { const item = templates.find(x => x.id === data.defaultTemplateId); if (!item || item.missingAssets.length || item.invalidAssets.length) warnings.push(`默认成套模板失效：${item ? [...item.missingAssets, ...item.invalidAssets].join('；') : '模板不存在或已删除'}。`); }
+      return { version: data.version, configs: data.configs.filter(x => !x.deleted), images, fonts, templates, defaultTemplateId: data.defaultTemplateId, warnings };
     });
   }
   async function validateCoverPreview(settings) { return serial(async () => validateConfig('cover', settings, await read())); }
@@ -145,7 +329,7 @@ function createLibrary(root) {
       const id = randomUUID(), file = `${id}.png`, imageDir = path.join(dir, 'images');
       await fs.mkdir(imageDir, { recursive: true });
       await fs.writeFile(path.join(imageDir, file), bytes, { flag: 'wx' });
-      const now = new Date().toISOString(), item = { id, name, category, file, created: now, updated: now };
+      const now = new Date().toISOString(), item = { id, name, category, file, sha256: hashBytes(bytes), created: now, updated: now };
       data.images.push(item);
       try { await write(data); } catch (e) { await fs.rm(path.join(imageDir, file), { force: true }).catch(() => {}); throw e; }
       return item;
@@ -155,9 +339,9 @@ function createLibrary(root) {
     return serial(async () => { const data = await read(); const item = data.images.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw new Error('图片不存在或已删除。'); name = nameOf(name); checkUnique(data.images, name, id); item.name = name; item.updated = new Date().toISOString(); await write(data); return item; });
   }
   async function removeImage(id) {
-    return serial(async () => { const data = await read(); const item = data.images.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw new Error('图片不存在或已删除。'); const uses = data.configs.filter(x => !x.deleted && imageRefs(x.settings || {}).includes(id)); if (uses.length) throw new Error(`图片正被以下配置引用：${uses.map(x => x.name).join('、')}。请先移除引用。`); item.deleted = true; item.updated = new Date().toISOString(); await write(data); return { ok: true }; });
+    return serial(async () => { const data = await read(); const item = data.images.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw new Error('图片不存在或已删除。'); const uses = data.configs.filter(x => !x.deleted && imageRefs(x.settings || {}).includes(id)).map(x => x.name); uses.push(...data.templates.filter(x => !x.deleted && [...imageRefs(x.settings?.cover || {}), ...imageRefs(x.settings?.subtitle || {})].includes(id)).map(x => `成套模板“${x.name}”`)); if (uses.length) throw new Error(`图片正被以下配置引用：${uses.join('、')}。请先移除引用。`); item.deleted = true; item.updated = new Date().toISOString(); await write(data); return { ok: true }; });
   }
-  async function imagePath(id) { return serial(async () => { const data = await read(); const item = data.images.find(x => x.id === idOf(id) && !x.deleted); if (!item || item.file !== `${item.id}.png`) throw new Error('图片不存在。'); const file = path.join(dir, 'images', item.file); if (!await fs.stat(file).then(s => s.isFile()).catch(() => false)) throw new Error('图片文件缺失，请重新上传。'); return file; }); }
+  async function imagePath(id) { return serial(async () => { const data = await read(); const item = data.images.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw fail('ASSET_UNAVAILABLE', '图片不存在。'); return (await verifyRecord('images', item)).file; }); }
   async function importFont({ name, extension, bytes }) {
     return serial(async () => {
       const data = await read(); name = nameOf(name);
@@ -166,17 +350,17 @@ function createLibrary(root) {
       const id = randomUUID(), file = `${id}.${extension}`, fontDir = path.join(dir, 'fonts');
       await fs.mkdir(fontDir, { recursive: true });
       await fs.writeFile(path.join(fontDir, file), bytes, { flag: 'wx' });
-      const now = new Date().toISOString(), item = { id, name, file, created: now, updated: now };
+      const now = new Date().toISOString(), item = { id, name, file, sha256: hashBytes(bytes), created: now, updated: now };
       data.fonts.push(item);
       try { await write(data); } catch (error) { await fs.rm(path.join(fontDir, file), { force: true }).catch(() => {}); throw error; }
       return item;
     });
   }
   async function readFont(id) {
-    return serial(async () => { const data = await read(); const item = data.fonts.find(x => x.id === idOf(id) && !x.deleted); if (!item || !new RegExp(`^${id}\\.(ttf|otf)$`, 'i').test(item.file)) throw new Error('字体不存在。'); const file = path.join(dir, 'fonts', item.file); const bytes = await fs.readFile(file).catch(() => { throw new Error('字体文件缺失，请重新导入。'); }); return { name: item.name, bytes, file }; });
+    return serial(async () => { const data = await read(); const item = data.fonts.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw fail('ASSET_UNAVAILABLE', '字体不存在。'); return verifyRecord('fonts', item); });
   }
   async function removeFont(id) {
-    return serial(async () => { const data = await read(); const item = data.fonts.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw new Error('字体不存在。'); const uses = data.configs.filter(x => !x.deleted && x.type === 'cover' && x.settings.customFontId === id); if (uses.length) throw new Error(`字体正被以下配置引用：${uses.map(x => x.name).join('、')}。`); item.deleted = true; item.updated = new Date().toISOString(); await write(data); return { ok: true }; });
+    return serial(async () => { const data = await read(); const item = data.fonts.find(x => x.id === idOf(id) && !x.deleted); if (!item) throw new Error('字体不存在。'); const uses = data.configs.filter(x => !x.deleted && x.type === 'cover' && x.settings.customFontId === id).map(x => x.name); uses.push(...data.templates.filter(x => !x.deleted && x.settings?.cover?.customFontId === id).map(x => `成套模板“${x.name}”`)); if (uses.length) throw new Error(`字体正被以下配置引用：${uses.join('、')}。`); item.deleted = true; item.updated = new Date().toISOString(); await write(data); return { ok: true }; });
   }
   async function migrateLegacy() {
     return serial(async () => {
@@ -196,9 +380,9 @@ function createLibrary(root) {
         if (!name || /[\x00-\x1f]/.test(name)) name = spec.key === 'logo' ? '原个人 IP 图片' : '原蒙版图片';
         const base = name; let suffix = 2;
         while (data.images.some(x => !x.deleted && x.name.normalize('NFKC').toLocaleLowerCase() === name.normalize('NFKC').toLocaleLowerCase())) name = `${base} (${suffix++})`;
-        await fs.copyFile(source, path.join(imageDir, file));
+        const sha256 = await copyVerified(source, path.join(imageDir, file));
         const now = new Date().toISOString();
-        data.images.push({ id, name, category: spec.category, file, created: now, updated: now });
+        data.images.push({ id, name, category: spec.category, file, sha256, created: now, updated: now });
         data.migrations[spec.key] = { id, completed: now };
         try { await write(data); } catch (error) { await fs.rm(path.join(imageDir, file), { force: true }).catch(() => {}); throw error; }
       }
@@ -220,7 +404,7 @@ function createLibrary(root) {
               while (data.fonts.some(x => !x.deleted && x.name.normalize('NFKC').toLocaleLowerCase() === name.normalize('NFKC').toLocaleLowerCase())) name = `${base} (${suffix++})`;
               await fs.writeFile(path.join(fontDir, file), bytes, { flag: 'wx' });
               const now = new Date().toISOString();
-              data.fonts.push({ id, name, file, created: now, updated: now });
+              data.fonts.push({ id, name, file, sha256: hashBytes(bytes), created: now, updated: now });
               data.migrations.font = { id, completed: now };
               try { await write(data); } catch (error) { await fs.rm(path.join(fontDir, file), { force: true }).catch(() => {}); throw error; }
             }
@@ -230,6 +414,6 @@ function createLibrary(root) {
       return { warnings };
     });
   }
-  return { list, ensureBuiltinPresets, validateCoverPreview, saveConfig, removeConfig, importImage, renameImage, removeImage, imagePath, importFont, readFont, removeFont, migrateLegacy };
+  return { list, ensureBuiltinPresets, validateCoverPreview, saveConfig, removeConfig, importImage, renameImage, removeImage, imagePath, importFont, readFont, removeFont, migrateLegacy, saveTemplate, removeTemplate, setDefaultTemplate, resolveTemplate };
 }
-module.exports = { createLibrary };
+module.exports = { createLibrary, templateDefaults };

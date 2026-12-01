@@ -1,0 +1,108 @@
+[
+  {
+    "id": "KENjC",
+    "label": "任务首页",
+    "group": "任务流程",
+    "name": "首页 · 我的任务 V6",
+    "x": 0,
+    "y": 0,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "i58lkJ",
+    "label": "阶段剪辑与缺项示例",
+    "group": "任务流程",
+    "name": "阶段剪辑 · 缺项示例 V6",
+    "x": 1636,
+    "y": 0,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "Qg8NB",
+    "label": "封面与导出",
+    "group": "任务流程",
+    "name": "封面与导出 · 手机预览 V6",
+    "x": 3272,
+    "y": 0,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "lB0ZA",
+    "label": "精简成品页",
+    "group": "任务流程",
+    "name": "成品 · 预览与导出 V6",
+    "x": 4908,
+    "y": 0,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "V9Ddfb",
+    "type": "template",
+    "label": "成套模板",
+    "group": "素材库",
+    "name": "素材库 · 成套模板 V6",
+    "x": 0,
+    "y": 1020,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "GGq2s",
+    "type": "voice",
+    "label": "配音",
+    "group": "素材库",
+    "name": "素材库 · 配音 V6",
+    "x": 1636,
+    "y": 1020,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "e9rKsD",
+    "type": "subtitle",
+    "label": "字幕",
+    "group": "素材库",
+    "name": "素材库 · 字幕 V6",
+    "x": 3272,
+    "y": 1020,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "wupS7",
+    "type": "music",
+    "label": "背景音乐",
+    "group": "素材库",
+    "name": "素材库 · 背景音乐 V6",
+    "x": 0,
+    "y": 2040,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "YzZ3k",
+    "type": "cover",
+    "label": "封面",
+    "group": "素材库",
+    "name": "素材库 · 封面 V6",
+    "x": 1636,
+    "y": 2040,
+    "width": 1536,
+    "height": 900
+  },
+  {
+    "id": "nSr8P",
+    "type": "images",
+    "label": "图片素材",
+    "group": "素材库",
+    "name": "素材库 · 图片素材 V6",
+    "x": 3272,
+    "y": 2040,
+    "width": 1536,
+    "height": 900
+  }
+]

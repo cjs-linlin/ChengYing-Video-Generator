@@ -13,9 +13,20 @@ const { exportName, createUniqueExportDirectory } = require('./export-name.cjs')
 const { createRuntimeLocator } = require('./core/runtime-locator.cjs');
 const { runBackend, abortError } = require('./core/backend-runner.cjs');
 const { createTaskService, taskAsset } = require('./core/task-service.cjs');
+const { hashFile } = require('./core/asset-integrity.cjs');
+const { createTemplateResolver, templateError, emptyAssets } = require('./core/template-resolver.cjs');
+const { createTtsConnections } = require('./tts-connections.cjs');
+const { normalizeVoiceSettings, selectionFromVoice, requireImplemented } = require('./core/tts-selection.cjs');
+const { createTtsMutation } = require('./core/tts-mutation.cjs');
 // Preserve the development version's logo and mask settings in the packaged build.
 app.setPath('userData', path.join(app.getPath('appData'), 'short-video-desktop'));
 const library = createLibrary(app.getPath('userData'));
+const ttsConnections = createTtsConnections(app.getPath('userData'));
+const ttsMutation = createTtsMutation(app.getPath('userData'));
+async function validateConnectionVoice(settings) {
+  const voice = normalizeVoiceSettings(settings);
+  if (voice.provider === 'connection' && !(await ttsConnections.list()).some(item => item.id === voice.connectionId)) throw Object.assign(new Error('配音服务连接不存在，请在素材库中重新选择。'), { code: 'CONNECTION_NOT_FOUND' });
+}
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'studio-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 const files = new Map();
@@ -23,6 +34,7 @@ const videoSourceTokens = new Set();
 const pendingVideoPreviews = new Map();
 let selectedVideo = null, selectedMusic = null, lastFolder = null, running = false, platformBusy = false;
 let selectedLogo = null, selectedMask = null, selectedFont = null, selectedSubtitleMask = null;
+let selectedAssetHashes = emptyAssets(), appliedTemplateRef = null, draftEpoch = 0, draftMutationBusy = false, voiceCatalogueLive = false;
 let librarySelectedMusic = null;
 const platformDrafts = new Map();
 const coverFonts = { 'Microsoft YaHei': ['微软雅黑', 'msyh.ttc'], SimHei: ['黑体', 'simhei.ttf'], SimSun: ['宋体', 'simsun.ttc'], KaiTi: ['楷体', 'simkai.ttf'], FangSong: ['仿宋', 'simfang.ttf'], LiSu: ['隶书', 'SIMLI.TTF'], YouYuan: ['幼圆', 'SIMYOU.TTF'], STCaiyun: ['华文彩云', 'STCAIYUN.TTF'], STHupo: ['华文琥珀', 'STHUPO.TTF'], STLiti: ['华文隶书', 'STLITI.TTF'], STXinwei: ['华文新魏', 'STXINWEI.TTF'], STXingkai: ['华文行楷', 'STXINGKA.TTF'] };
@@ -30,6 +42,7 @@ const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '
 const taskRoot = () => path.join(app.getPath('documents'), '短视频工作台', '任务');
 const runtime = createRuntimeLocator({ appRoot: path.join(__dirname, '..'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
 const taskService = createTaskService({ taskRoot: taskRoot(), userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
+const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
 const ownedControllers = new Set(), ownedWork = new Set();
 function ownedBackend(spec, options = {}) {
@@ -67,19 +80,117 @@ function mediaUrl(file) { const id = randomUUID(); files.set(id, file); return `
 function sourceVideoUrl(file) { const url = mediaUrl(file); videoSourceTokens.add(new URL(url).pathname.slice(1)); return url; }
 function backendCommand(kind, args) { return runtime.backend(kind, args); }
 function voiceProcess(args) { return ownedBackend(backendCommand('voice', args)); }
+function draftPaths() { return { logo: selectedLogo, mask: selectedMask, font: selectedFont, music: selectedMusic, subtitleMask: selectedSubtitleMask }; }
+function assignDraftPaths(paths) { selectedLogo = paths.logo; selectedMask = paths.mask; selectedFont = paths.font; selectedMusic = paths.music; selectedSubtitleMask = paths.subtitleMask; }
+function handleDraft(name, handler) {
+  ipcMain.handle(name, async (...args) => {
+    if (draftMutationBusy || running || platformBusy || quitting) return { error: '制作配置正在切换或任务正在处理，请稍后重试。', code: 'DRAFT_BUSY' };
+    draftMutationBusy = true;
+    const before = draftPaths(), hashes = { ...selectedAssetHashes }, reference = appliedTemplateRef;
+    try {
+      const response = await handler(...args);
+      if (response?.error) { assignDraftPaths(before); selectedAssetHashes = hashes; appliedTemplateRef = reference; return response; }
+      if (!['library-use-template', 'new-draft', 'load-task'].includes(name)) {
+        const after = draftPaths(), next = { ...selectedAssetHashes };
+        const musicChosen = ['select-music', 'select-project-music', 'library-use-music'].includes(name) && !!response?.url;
+        for (const role of Object.keys(after)) if (after[role] !== before[role] || role === 'music' && musicChosen) next[role] = after[role] ? await hashFile(after[role]) : null;
+        selectedAssetHashes = next;
+      }
+      return response;
+    } catch (error) {
+      assignDraftPaths(before); selectedAssetHashes = hashes; appliedTemplateRef = reference;
+      return { error: error.message, code: error.code || 'ASSET_UNAVAILABLE' };
+    } finally { draftMutationBusy = false; }
+  });
+}
+function publicPrepared(prepared, epoch) {
+  const assets = {};
+  for (const [role, item] of Object.entries(prepared.assets)) assets[role] = !item ? null : role === 'font'
+    ? { id: item.id || null, name: item.name, bytes: item.bytes }
+    : { ...(role === 'music' ? {} : { id: item.id || null }), name: item.name, url: mediaUrl(item.file) };
+  return { draftEpoch: epoch, templateRef: prepared.templateRef, settings: prepared.settings, assets, assetHashes: prepared.assetHashes, warning: prepared.warning || '' };
+}
+function commitPrepared(prepared) {
+  assignDraftPaths(Object.fromEntries(Object.keys(emptyAssets()).map(role => [role, prepared.assets[role]?.file || null])));
+  selectedAssetHashes = { ...prepared.assetHashes }; appliedTemplateRef = prepared.templateRef ? { ...prepared.templateRef } : null;
+}
+async function templateView(item) {
+  try {
+    const resolved = await library.resolveTemplate(item.id);
+    const unavailableReason = resolved.item.settings.voice.provider === 'connection' ? '第三方配音服务尚未接入，配置可以保存；当前不能套用或生成。' : '';
+    return { ...resolved.item, missingAssets: [], invalidAssets: [], unavailableReason, previewUrl: resolved.assets.music ? mediaUrl(resolved.assets.music.file) : '' };
+  } catch (error) {
+    const invalid = /校验|篡改|变化|不一致|损坏|hash/i.test(error.message);
+    return { ...item, missingAssets: invalid ? [] : [error.message], invalidAssets: invalid ? [error.message] : [], previewUrl: '' };
+  }
+}
 function makeWindow() {
-  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, backgroundColor: '#f6f2eb', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.loadFile(path.join(__dirname, '../dist/index.html'));
 }
 app.whenReady().then(() => {
   const libraryCall = fn => async (_event, ...args) => {
     try { return await fn(...args); } catch (error) { return { error: error.message }; }
   };
+  const templateCall = fn => async (_event, ...args) => {
+    try { return await fn(...args); } catch (error) { return { error: error.message, code: error.code || 'INVALID_TEMPLATE' }; }
+  };
+  const knownMusic = async file => {
+    const data = await library.list();
+    return file === librarySelectedMusic || data.configs.some(item => item.type === 'music' && item.settings.sourcePath === file)
+      || data.templates.some(item => item.settings.music.sourcePath === file);
+  };
+  ipcMain.handle('library-save-template', templateCall(request => ttsMutation(async () => {
+    const input = JSON.parse(JSON.stringify(request));
+    if (input?.settings?.music?.sourcePath === 'selected') {
+      if (!librarySelectedMusic) throw templateError('ASSET_UNAVAILABLE', '请先选择背景音乐。');
+      input.settings.music.sourcePath = librarySelectedMusic;
+    }
+    if (input?.settings?.music?.sourcePath && !await knownMusic(input.settings.music.sourcePath)) throw templateError('ASSET_UNAVAILABLE', '请选择已知的背景音乐后保存。');
+    await validateConnectionVoice(input?.settings?.voice);
+    return { item: await templateView(await library.saveTemplate(input)) };
+  })));
+  ipcMain.handle('library-delete-template', templateCall(request => ttsMutation(() => library.removeTemplate(request))));
+  ipcMain.handle('library-set-default-template', templateCall(request => ttsMutation(async () => {
+    if (request?.id) requireImplemented(selectionFromVoice((await library.resolveTemplate(request.id)).item.settings.voice));
+    return library.setDefaultTemplate(request?.id);
+  })));
+  ipcMain.handle('tts-list-connections', templateCall(async () => ({ items: await ttsConnections.list() })));
+  ipcMain.handle('tts-save-connection', templateCall(data => ttsMutation(async () => ({ item: await ttsConnections.save(data) }))));
+  ipcMain.handle('tts-delete-connection', templateCall(data => ttsMutation(async () => {
+    const input = { ...data, id: typeof data?.id === 'string' ? data.id.toLowerCase() : data?.id };
+    const matches = value => typeof value === 'string' && value.toLowerCase() === input.id;
+    const current = await library.list();
+    if (current.configs.some(item => item.type === 'voice' && item.settings?.provider === 'connection' && matches(item.settings.connectionId))
+      || current.templates.some(item => item.settings?.voice?.provider === 'connection' && matches(item.settings.voice.connectionId))) throw Object.assign(new Error('服务连接仍被配音预设或成套模板引用，请先修改或删除相关配置。'), { code: 'CONNECTION_IN_USE' });
+    return ttsConnections.remove(input);
+  })));
+  ipcMain.handle('get-draft-state', () => ({ draftEpoch }));
+  handleDraft('library-use-template', templateCall(async request => {
+    if (!request || request.draftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前草稿已改变，请重新套用模板。');
+    const epoch = draftEpoch, prepared = await templateResolver.prepareTemplate(request);
+    if (epoch !== draftEpoch || quitting) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
+    const response = publicPrepared(prepared, epoch);
+    commitPrepared(prepared); return response;
+  }));
+  handleDraft('new-draft', templateCall(async request => {
+    if (!request || request.expectedDraftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
+    const epoch = draftEpoch, prepared = await templateResolver.prepareNewDraft();
+    if (epoch !== draftEpoch || quitting) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
+    const response = publicPrepared(prepared, epoch + 1);
+    commitPrepared(prepared); selectedVideo = null; lastFolder = null; platformDrafts.clear();
+    for (const token of videoSourceTokens) files.delete(token);
+    videoSourceTokens.clear(); draftEpoch++;
+    return response;
+  }));
   ipcMain.handle('library-list', libraryCall(async () => {
     const migration = await library.migrateLegacy();
     await library.ensureBuiltinPresets();
     const data = await library.list();
-    data.warnings = migration.warnings;
+    data.warnings = [...(data.warnings || []), ...(migration.warnings || [])];
+    data.templates = await Promise.all(data.templates.map(templateView));
+    const defaultItem = data.templates.find(item => item.id === data.defaultTemplateId);
+    if (data.defaultTemplateId && (!defaultItem || defaultItem.missingAssets.length || defaultItem.invalidAssets.length || defaultItem.unavailableReason)) data.warnings.push('默认模板不可用，新建任务将使用基础配置，请检查成套模板。');
     data.configs = await Promise.all(data.configs.map(async item => {
       const missingAssets = [];
       for (const [key, label] of [['maskImageId', '蒙版图片'], ['ipImageId', 'IP 图片']]) {
@@ -92,7 +203,8 @@ app.whenReady().then(() => {
         const available = await fs.stat(item.settings.sourcePath).then(x => x.isFile()).catch(() => false);
         if (!available) missingAssets.push('背景音乐'); else previewUrl = mediaUrl(item.settings.sourcePath);
       }
-      return { ...item, missingAssets, ...(item.type === 'music' ? { previewUrl } : {}) };
+      const unavailableReason = item.type === 'voice' && item.settings.provider === 'connection' ? '第三方配音服务尚未接入，可编辑保存；当前不能试听或选用。' : '';
+      return { ...item, missingAssets, unavailableReason, ...(item.type === 'music' ? { previewUrl } : {}) };
     }));
     data.images = await Promise.all(data.images.map(async item => {
       const { file, ...safe } = item;
@@ -123,7 +235,8 @@ app.whenReady().then(() => {
     } catch (error) { return { error:`封面预览失败：${error.message}` }; }
     finally { if (temp) await fs.rm(temp,{recursive:true,force:true}).catch(()=>{}); }
   });
-  ipcMain.handle('library-save-config', libraryCall(async data => {
+  ipcMain.handle('library-save-config', templateCall(data => ttsMutation(async () => {
+    if (data?.type === 'voice') await validateConnectionVoice(data.settings);
     if (data?.type === 'music' && data.settings?.sourcePath === 'selected') {
       if (!librarySelectedMusic) throw new Error('请先选择背景音乐。');
       data = { ...data, settings: { ...data.settings, sourcePath: librarySelectedMusic } };
@@ -133,16 +246,16 @@ app.whenReady().then(() => {
       if (data.settings.sourcePath !== librarySelectedMusic && !stored) throw new Error('请先选择有效的背景音乐。');
     }
     return library.saveConfig(data);
-  }));
-  ipcMain.handle('library-delete-config', libraryCall(id => library.removeConfig(id)));
-  ipcMain.handle('library-use-music', libraryCall(async id => {
+  })));
+  ipcMain.handle('library-delete-config', libraryCall(id => ttsMutation(() => library.removeConfig(id))));
+  handleDraft('library-use-music', libraryCall(async id => {
     const item = (await library.list()).configs.find(x => x.id === id && x.type === 'music');
     const file = item?.settings?.sourcePath;
     if (!file || !await fs.stat(file).then(x => x.isFile()).catch(() => false)) throw new Error('背景音乐文件缺失，请重新选择。');
     selectedMusic = file;
     return { name: path.basename(file), url: mediaUrl(file) };
   }));
-  ipcMain.handle('library-use-cover', libraryCall(async id => {
+  handleDraft('library-use-cover', libraryCall(async id => {
     const data = await library.list(), item = data.configs.find(x => x.id === id && x.type === 'cover');
     if (!item) throw new Error('封面配置不存在。');
     const s = item.settings;
@@ -172,7 +285,7 @@ app.whenReady().then(() => {
   }));
   ipcMain.handle('library-rename-image', libraryCall((id, name) => library.renameImage(id, name)));
   ipcMain.handle('library-delete-image', libraryCall(id => library.removeImage(id)));
-  ipcMain.handle('library-use-image', libraryCall(async (id, role) => {
+  handleDraft('library-use-image', libraryCall(async (id, role) => {
     if (!['logo','mask'].includes(role)) throw new Error('图片用途无效。');
     const item = (await library.list()).images.find(x => x.id === id);
     if (!item || item.category !== (role === 'logo' ? 'ip' : 'background')) throw new Error('图片分类与用途不符。');
@@ -180,7 +293,7 @@ app.whenReady().then(() => {
     if (role === 'logo') selectedLogo = file; else selectedMask = file;
     return { name: item.name, url: mediaUrl(file) };
   }));
-  ipcMain.handle('library-use-subtitle-mask', libraryCall(async id => {
+  handleDraft('library-use-subtitle-mask', libraryCall(async id => {
     if (!id) { selectedSubtitleMask = null; return { ok: true }; }
     const item = (await library.list()).images.find(x => x.id === id && x.category === 'background');
     if (!item || item.missing) throw new Error('字幕蒙版图片缺失，请重新选择。');
@@ -188,14 +301,14 @@ app.whenReady().then(() => {
     selectedSubtitleMask = file;
     return { name: item.name, url: mediaUrl(file) };
   }));
-  ipcMain.handle('library-clear-asset', libraryCall(async role => {
+  handleDraft('library-clear-asset', libraryCall(async role => {
     if (role === 'logo') selectedLogo = null;
     else if (role === 'mask') selectedMask = null;
     else if (role === 'font') selectedFont = null;
     else throw new Error('素材用途无效。');
     return { ok: true };
   }));
-  ipcMain.handle('library-use-font', libraryCall(async id => {
+  handleDraft('library-use-font', libraryCall(async id => {
     const item = await library.readFont(id); selectedFont = item.file;
     return { name: item.name, bytes: item.bytes };
   }));
@@ -249,13 +362,13 @@ app.whenReady().then(() => {
       return new Response(request.method === 'HEAD' ? null : Readable.toWeb(createReadStream(file, {start, end})), { status, headers });
     } catch { return new Response('Not found', { status:404 }); }
   });
-  ipcMain.handle('select-video', async () => {
+  handleDraft('select-video', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: '视频', extensions: ['mp4', 'mov', 'mkv', 'avi'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     selectedVideo = result.filePaths[0];
     return { name: path.basename(selectedVideo), url: sourceVideoUrl(selectedVideo), size: (await fs.stat(selectedVideo)).size };
   });
-  ipcMain.handle('clear-video', () => {
+  handleDraft('clear-video', () => {
     if (running || platformBusy) return { error: '请等待当前任务完成后再移除视频。' };
     selectedVideo = null;
     return { ok: true };
@@ -289,7 +402,7 @@ app.whenReady().then(() => {
       return { url: mediaUrl(await pendingVideoPreviews.get(key)) };
     } catch (error) { return { error:'无法创建视频预览：' + error.message }; }
   });
-  ipcMain.handle('get-logo', async () => {
+  handleDraft('get-logo', async () => {
     try {
       const conf = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'logo-settings.json'), 'utf8'));
       if (typeof conf.file !== 'string' || !/^[0-9a-f-]{36}\.png$/.test(conf.file)) return null;
@@ -299,7 +412,7 @@ app.whenReady().then(() => {
       return { name: conf.name || '个人 Logo', url: mediaUrl(file), opaque: !!conf.opaque };
     } catch { selectedLogo = null; return null; }
   });
-  ipcMain.handle('select-logo', async () => {
+  handleDraft('select-logo', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'PNG 图片', extensions: ['png'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     try {
@@ -320,11 +433,11 @@ app.whenReady().then(() => {
       return { name: path.basename(source), url: mediaUrl(target), opaque: !transparent };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('clear-logo', async () => {
+  handleDraft('clear-logo', async () => {
     try { await fs.writeFile(path.join(app.getPath('userData'), 'logo-settings.json'), '{}', 'utf8'); selectedLogo = null; return { ok: true }; }
     catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('get-mask', async () => {
+  handleDraft('get-mask', async () => {
     try {
       const conf = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'mask-settings.json'), 'utf8'));
       if (typeof conf.file !== 'string' || !/^[0-9a-f-]{36}\.png$/.test(conf.file)) return null;
@@ -334,7 +447,7 @@ app.whenReady().then(() => {
       return { name: conf.name || '自定义蒙版', url: mediaUrl(file) };
     } catch { selectedMask = null; return null; }
   });
-  ipcMain.handle('select-mask', async () => {
+  handleDraft('select-mask', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     try {
@@ -350,7 +463,7 @@ app.whenReady().then(() => {
       return { name: path.basename(source), url: mediaUrl(target) };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('clear-mask', async () => {
+  handleDraft('clear-mask', async () => {
     try { await fs.writeFile(path.join(app.getPath('userData'), 'mask-settings.json'), '{}', 'utf8'); selectedMask = null; return { ok: true }; }
     catch (err) { return { error: err.message }; }
   });
@@ -359,7 +472,7 @@ app.whenReady().then(() => {
     const items = await Promise.all(Object.entries(coverFonts).map(async ([id, [name, file]]) => (await fs.stat(path.join(fontsPath, file)).then(s => s.isFile()).catch(() => false)) ? { id, name } : null));
     return items.filter(Boolean);
   });
-  ipcMain.handle('get-cover-font', async () => {
+  handleDraft('get-cover-font', async () => {
     try {
       const config = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'cover-font-settings.json'), 'utf8'));
       if (typeof config.file !== 'string' || !/^[0-9a-f-]{36}\.(ttf|otf)$/.test(config.file)) return null;
@@ -369,7 +482,7 @@ app.whenReady().then(() => {
       return { name: config.name || '自定义字体', bytes };
     } catch { selectedFont = null; return null; }
   });
-  ipcMain.handle('select-cover-font', async () => {
+  handleDraft('select-cover-font', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: '字体文件', extensions: ['ttf', 'otf'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     try {
@@ -386,7 +499,7 @@ app.whenReady().then(() => {
       return { name: path.basename(source), bytes };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('select-music', async () => {
+  handleDraft('select-music', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: '音频', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     selectedMusic = result.filePaths[0];
@@ -396,7 +509,7 @@ app.whenReady().then(() => {
     try { return (await fs.readdir(projectSongs, { withFileTypes: true })).filter(item => item.isFile() && /\.(mp3|wav|m4a|aac|ogg)$/i.test(item.name)).map(item => item.name).sort(); }
     catch { return []; }
   });
-  ipcMain.handle('select-project-music', async (_event, name) => {
+  handleDraft('select-project-music', async (_event, name) => {
     if (typeof name !== 'string' || name !== path.basename(name) || !/\.(mp3|wav|m4a|aac|ogg)$/i.test(name)) return null;
     const file = path.join(projectSongs, name);
     try { const stat = await fs.stat(file); if (!stat.isFile()) return null; selectedMusic = file; return { name, url: mediaUrl(file) }; } catch { return null; }
@@ -407,27 +520,31 @@ app.whenReady().then(() => {
       if (!Array.isArray(result) || !result.length) throw new Error('未找到中文音色');
       availableVoices = result.filter(v => /^zh-(CN|HK|TW)-[A-Za-z0-9-]+Neural$/.test(v.id));
       if (!availableVoices.length) throw new Error('未找到中文音色');
+      voiceCatalogueLive = true;
       return { voices: availableVoices, live: true };
-    } catch { availableVoices = fallbackVoices; return { voices: availableVoices, live: false }; }
+    } catch { voiceCatalogueLive = false; availableVoices = fallbackVoices; return { voices: availableVoices, live: false }; }
   });
-  ipcMain.handle('preview-voice', async (_event, voice, rate) => {
+  ipcMain.handle('preview-voice', async (_event, voice, rate, tts) => {
+    try { requireImplemented(tts); } catch (error) { return { error: error.message, code: error.code }; }
     if (!availableVoices.some(v => v.id === voice) || !Number.isFinite(rate) || rate < .75 || rate > 1.5) return { error: '音色或语速无效' };
     try {
       const folder = path.join(app.getPath('temp'), 'short-video-studio-previews');
       await fs.mkdir(folder, { recursive: true });
       const file = path.join(folder, `${randomUUID()}.mp3`);
-      await voiceProcess(['preview', '--voice', voice, '--rate', String(rate), '--output', file]);
+      await voiceProcess(['preview', '--provider', 'edge', '--voice', voice, '--rate', String(rate), '--output', file]);
       return { url: mediaUrl(file) };
     } catch (error) { return { error: error.message }; }
   });
   ipcMain.handle('start-job', async (event, job) => {
-    if (running || platformBusy || quitting) return { error: '已有任务正在处理或工作台正在退出' };
+    if (draftMutationBusy || running || platformBusy || quitting) return { error: '已有任务正在处理或制作配置正在切换', code: 'DRAFT_BUSY' };
+    try { requireImplemented(job?.tts); } catch (error) { return { error: error.message, code: error.code }; }
     if (!selectedVideo || typeof job?.script !== 'string' || !job.script.trim() || job.script.length > 30000) return { error: '请选择视频并输入不超过 30000 字的口播稿' };
     if (!availableVoices.some(v => v.id === job.voice)) return { error: '生成参数无效：音色暂不可用。' };
     const controller = new AbortController(); activeJobController = controller; running = true;
     try {
       const request = { sourceVideo: selectedVideo, sourceMusic: selectedMusic, script: job.script,
-        settings: JSON.parse(JSON.stringify(job)), assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask } };
+        settings: JSON.parse(JSON.stringify(job)), assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },
+        templateRef: appliedTemplateRef ? { ...appliedTemplateRef } : undefined, expectedAssetHashes: { ...selectedAssetHashes } };
       activeJob = taskService.runTask(request, { signal: controller.signal, onProgress: msg => event.sender.send('progress', msg) });
       const result = await activeJob;
       lastFolder = result.folder; platformDrafts.clear();
@@ -435,7 +552,9 @@ app.whenReady().then(() => {
       if (result.assets.mask) selectedMask = taskAsset(result.folder, result.assets.mask);
       if (result.assets.font) selectedFont = taskAsset(result.folder, result.assets.font);
       if (result.assets.subtitleMask) selectedSubtitleMask = taskAsset(result.folder, result.assets.subtitleMask);
-      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled };
+      if (result.assets.music) selectedMusic = taskAsset(result.folder, result.assets.music);
+      for (const role of Object.keys(emptyAssets())) if (result.assets[role]) selectedAssetHashes[role] = result.assetHashes?.[role] || selectedAssetHashes[role];
+      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled, templateRef: appliedTemplateRef, assetHashes: result.assetHashes };
     } catch (error) { return { error: error.message, cancelled: controller.signal.aborted || error.name === 'AbortError' }; }
     finally { running = false; activeJob = null; activeJobController = null; }
   });
@@ -501,29 +620,35 @@ app.whenReady().then(() => {
     try { const stat = await fs.lstat(path.join(taskRoot(), id)); if (!stat.isDirectory() || stat.isSymbolicLink()) return false; await readTask(id); return true; }
     catch (error) { return error.code === 'ENOENT' ? false : null; }
   });
-  ipcMain.handle('load-task', async (_event, id) => {
+  handleDraft('load-task', async (_event, id) => {
     if (running || platformBusy) return { error: '请先等待当前任务结束。' };
     try {
       const { folder, data } = await readTask(id);
       const script = await fs.readFile(path.join(folder, '口播稿.txt'), 'utf8');
       const videoExists = await fs.stat(data.inputVideo).then(x => x.isFile()).catch(() => false);
       const musicExists = data.inputMusic ? await fs.stat(data.inputMusic).then(x => x.isFile()).catch(() => false) : false;
-      selectedVideo = videoExists ? data.inputVideo : null; selectedMusic = musicExists ? data.inputMusic : null; lastFolder = folder; platformDrafts.clear();
+      const paths = { ...draftPaths(), music: musicExists ? data.inputMusic : null };
       let taskAssets;
       if (data.assets && typeof data.assets === 'object') {
         const resolveAsset = async key => {
           const file = taskAsset(folder, data.assets[key]);
           return file && await fs.stat(file).then(x => x.isFile()).catch(() => false) ? file : null;
         };
-        selectedLogo = await resolveAsset('logo'); selectedMask = await resolveAsset('mask'); selectedFont = await resolveAsset('font'); selectedSubtitleMask = await resolveAsset('subtitleMask');
-        taskAssets = { logo: selectedLogo ? { name: '任务 IP 图片', url: mediaUrl(selectedLogo) } : null, mask: selectedMask ? { name: '任务蒙版图片', url: mediaUrl(selectedMask) } : null, font: selectedFont ? { name: '任务字体', bytes: await fs.readFile(selectedFont) } : null, subtitleMask: selectedSubtitleMask ? { name: '任务字幕蒙版', url: mediaUrl(selectedSubtitleMask) } : null };
+        paths.logo = await resolveAsset('logo'); paths.mask = await resolveAsset('mask'); paths.font = await resolveAsset('font'); paths.subtitleMask = await resolveAsset('subtitleMask');
+        taskAssets = { logo: paths.logo ? { name: '任务 IP 图片', url: mediaUrl(paths.logo) } : null, mask: paths.mask ? { name: '任务蒙版图片', url: mediaUrl(paths.mask) } : null, font: paths.font ? { name: '任务字体', bytes: await fs.readFile(paths.font) } : null, subtitleMask: paths.subtitleMask ? { name: '任务字幕蒙版', url: mediaUrl(paths.subtitleMask) } : null };
       }
-      const video = selectedVideo ? { name: path.basename(selectedVideo), url: sourceVideoUrl(selectedVideo) } : null;
-      const music = selectedMusic ? { name: path.basename(selectedMusic), url: mediaUrl(selectedMusic) } : null;
+      const video = videoExists ? { name: path.basename(data.inputVideo), url: sourceVideoUrl(data.inputVideo) } : null;
+      const music = paths.music ? { name: path.basename(paths.music), url: mediaUrl(paths.music) } : null;
       const finalPath = path.join(folder, '成片', 'final.mp4');
       const result = data.status === 'completed' && data.report && await fs.stat(finalPath).then(x => x.isFile()).catch(() => false) ? { report: data.report, video: mediaUrl(finalPath), folder, coverWarnings: data.coverWarnings || [], coverCancelled: !!data.coverCancelled } : null;
-      const missingAssets = data.assets ? ['logo', 'mask', 'font', 'subtitleMask'].filter(key => data.assets[key] && !({ logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask })[key]) : [];
-      return { id: data.id, script, video, music, settings: data.settings, result, status: data.status, taskAssets, warning: [!videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
+      const missingAssets = data.assets ? ['logo', 'mask', 'font', 'subtitleMask'].filter(key => data.assets[key] && !paths[key]) : [];
+      const hashes = emptyAssets();
+      for (const role of Object.keys(hashes)) if (paths[role]) hashes[role] = data.assetHashes?.[role] || (paths[role] === draftPaths()[role] ? selectedAssetHashes[role] : null) || await hashFile(paths[role]);
+      const reference = data.templateRef ? { id: data.templateRef.id, revision: data.templateRef.revision, name: data.templateRef.name } : null;
+      const response = { id: data.id, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings: data.settings, result, status: data.status, taskAssets, warning: [!videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
+      assignDraftPaths(paths); selectedAssetHashes = hashes; appliedTemplateRef = reference;
+      selectedVideo = videoExists ? data.inputVideo : null; lastFolder = folder; platformDrafts.clear(); draftEpoch++;
+      return response;
     } catch (err) { return { error: `无法打开任务：${err.message}` }; }
   });
   ipcMain.handle('load-platforms', async () => {
@@ -544,12 +669,12 @@ app.whenReady().then(() => {
       return { data };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('capture-platform-draft', (_event, key) => {
+  handleDraft('capture-platform-draft', (_event, key) => {
     if (running || platformBusy || !lastFolder || !Object.hasOwn(platformNames, key)) return { error: '当前平台不可编辑。' };
     platformDrafts.set(key, { logo:selectedLogo, mask:selectedMask, font:selectedFont });
     return { ok: true };
   });
-  ipcMain.handle('activate-platform-assets', async (_event, key) => {
+  handleDraft('activate-platform-assets', async (_event, key) => {
     if (running || platformBusy || !lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效任务并等待当前操作完成。' };
     try {
       const folder = lastFolder, base = path.join(folder, '平台素材', platformNames[key]);
@@ -587,7 +712,7 @@ app.whenReady().then(() => {
     } catch (err) { return { error: err.message }; }
   });
   ipcMain.handle('save-platform', async (_event, key, row) => {
-    if (platformBusy || running || quitting) return { error: '正在处理任务，请稍候。' };
+    if (draftMutationBusy || platformBusy || running || quitting) return { error: '正在处理任务或切换配置，请稍候。', code: 'DRAFT_BUSY' };
     if (!lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效的成片和平台。' };
     const controller = new AbortController(); platformController = controller; platformBusy = true;
     const folder = lastFolder, sources = { logo: selectedLogo, mask: selectedMask, font: selectedFont };

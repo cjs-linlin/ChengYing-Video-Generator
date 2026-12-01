@@ -20,7 +20,16 @@ defineProps({
     aria-hidden="true"
     focusable="false"
   >
-    <g v-if="name === 'logo'">
+    <g v-if="name === 'home'">
+      <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1V10Z"/>
+    </g>
+    <g v-else-if="name === 'settings'">
+      <path d="M3 6h18M3 18h18"/><circle cx="8" cy="6" r="3" fill="var(--v12-surface-white, white)"/><circle cx="16" cy="18" r="3" fill="var(--v12-surface-white, white)"/>
+    </g>
+    <path v-else-if="name === 'plus'" d="M12 5v14M5 12h14"/>
+    <g v-else-if="name === 'refresh'"><path d="M20 4v6h-6M4 20v-6h6M5.4 8a7.5 7.5 0 0 1 12.4-3L20 10M4 14l2.2 5A7.5 7.5 0 0 0 18.6 16"/></g>
+    <g v-else-if="name === 'eye'"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+    <g v-else-if="name === 'logo'">
       <circle cx="12" cy="12" r="1.2" />
       <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" />
     </g>

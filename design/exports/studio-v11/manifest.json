@@ -1,0 +1,115 @@
+{
+  "version": "V11",
+  "date": "2026-12-01",
+  "document": "D:/pen/任务/剪辑小工具.pen",
+  "screens": [
+    {
+      "id": "KENjC",
+      "name": "首页 · 我的任务 V10",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "../studio-v10/KENjC.png"
+    },
+    {
+      "id": "i58lkJ",
+      "name": "阶段剪辑 · 缺项示例 V10",
+      "x": 1636,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "../studio-v10/i58lkJ.png"
+    },
+    {
+      "id": "Qg8NB",
+      "name": "封面与导出 · 共享视频预览 V10",
+      "x": 3272,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "../studio-v10/Qg8NB.png"
+    },
+    {
+      "id": "lB0ZA",
+      "name": "成品 · 预览与导出 V9",
+      "x": 4908,
+      "y": 0,
+      "width": 1536,
+      "height": 900,
+      "preview": "../studio-v9/lB0ZA.png"
+    },
+    {
+      "id": "V9Ddfb",
+      "name": "素材库 · 成套模板 V11",
+      "x": 0,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "V9Ddfb.png"
+    },
+    {
+      "id": "GGq2s",
+      "name": "素材库 · 配音 V11",
+      "x": 1636,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "GGq2s.png"
+    },
+    {
+      "id": "e9rKsD",
+      "name": "素材库 · 字幕 V11",
+      "x": 3272,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "e9rKsD.png"
+    },
+    {
+      "id": "wupS7",
+      "name": "素材库 · 背景音乐 V11",
+      "x": 0,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "wupS7.png"
+    },
+    {
+      "id": "YzZ3k",
+      "name": "素材库 · 封面 V11",
+      "x": 1636,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "YzZ3k.png"
+    },
+    {
+      "id": "nSr8P",
+      "name": "素材库 · 图片素材 V11",
+      "x": 3272,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "nSr8P.png"
+    },
+    {
+      "id": "F0qKtN",
+      "name": "编辑配音配置 V11",
+      "x": 4908,
+      "y": 1020,
+      "width": 1536,
+      "height": 900,
+      "preview": "F0qKtN.png"
+    },
+    {
+      "id": "YvSro",
+      "name": "编辑字幕样式 V11",
+      "x": 4908,
+      "y": 2040,
+      "width": 1536,
+      "height": 900,
+      "preview": "YvSro.png"
+    }
+  ]
+}

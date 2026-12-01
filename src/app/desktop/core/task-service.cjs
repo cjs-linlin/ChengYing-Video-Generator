@@ -3,14 +3,34 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { validId } = require('../task-safety.cjs');
 const { runBackend, throwIfAborted, notify } = require('./backend-runner.cjs');
+const { copyVerified } = require('./asset-integrity.cjs');
+const { requireImplemented } = require('./tts-selection.cjs');
 
 const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 const coverDefaults = { frame_seconds: 0, mask_mode: 'white', mask_opacity: 50, logo_position: 'right', logo_size: 22, title_position: 'middle', title_color: '#161616', title_align: 'center', title_font: 'Microsoft YaHei', title_size: 84, title_weight: 'normal', title_outline: true, title_effect: 'plain' };
 const fonts = ['Microsoft YaHei', 'SimHei', 'SimSun', 'KaiTi', 'FangSong', 'LiSu', 'YouYuan', 'STCaiyun', 'STHupo', 'STLiti', 'STXinwei', 'STXingkai', 'custom'];
-const settingKeys = ['voice', 'rate', 'subtitle', 'subtitleMask', 'subtitleMaskStyle', 'subtitleFont', 'subtitleSize', 'subtitleColor', 'subtitlePosition', 'music', 'volume', 'musicSpeed', 'videoAspect', 'coverTitle', 'coverStyle', 'platforms'];
+const settingKeys = ['voice', 'rate', 'tts', 'subtitle', 'subtitleMask', 'subtitleMaskStyle', 'subtitleFont', 'subtitleSize', 'subtitleColor', 'subtitlePosition', 'music', 'volume', 'musicSpeed', 'videoAspect', 'coverTitle', 'coverStyle', 'platforms'];
 const num = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const clone = value => JSON.parse(JSON.stringify(value));
+const assetRoles = ['logo', 'mask', 'font', 'music', 'subtitleMask'];
+const blankHashes = () => Object.fromEntries(assetRoles.map(role => [role, null]));
+function captureTemplateRef(value) {
+  if (value === undefined || value === null) return null;
+  if (!value || typeof value !== 'object' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) || !Number.isSafeInteger(value.revision) || value.revision < 1 || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 60 || /[\x00-\x1f]/.test(value.name)) throw Object.assign(new Error('成套模板来源记录无效。'), { code: 'INVALID_TEMPLATE' });
+  return { id: value.id, revision: value.revision, name: value.name };
+}
+function captureExpectedHashes(value) {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'object' || Array.isArray(value)) throw Object.assign(new Error('素材 hash 记录无效。'), { code: 'ASSET_UNAVAILABLE' });
+  const result = {};
+  for (const role of assetRoles) if (Object.hasOwn(value, role)) {
+    const hash = value[role];
+    if (hash !== null && (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash))) throw Object.assign(new Error('素材 hash 记录无效。'), { code: 'ASSET_UNAVAILABLE' });
+    result[role] = hash;
+  }
+  return result;
+}
 
 function taskAsset(folder, relative) {
   return typeof relative === 'string' && /^任务素材[\\/](logo|mask|font|music|subtitle-mask)\.[a-z0-9]+$/i.test(relative) ? path.join(folder, relative) : null;
@@ -49,14 +69,17 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     const stat = await fs.lstat(dir); if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('任务输出目录包含链接或异常文件。');
     return dir;
   }
-  async function copyAsset(folder, role, source) {
+  async function copyAsset(folder, role, source, expected, hashes, hashKey = role) {
     if (!source) return null;
-    if (!path.isAbsolute(source) || !await fs.stat(source).then(x => x.isFile()).catch(() => false)) throw new Error(`任务素材不可用：${role}，请重新选择。`);
+    const ext = typeof source === 'string' ? path.extname(source).toLowerCase() : '';
+    const allowed = role === 'font' ? ['.ttf', '.otf'] : role === 'music' ? ['.mp3', '.wav', '.m4a', '.aac', '.ogg'] : ['.png'];
+    if (typeof source !== 'string' || !path.isAbsolute(source) || !allowed.includes(ext)) throw Object.assign(new Error(`任务素材不可用：${role}，请重新选择。`), { code: 'ASSET_UNAVAILABLE' });
     await ensureDirectory(folder, '任务素材');
-    const relative = path.join('任务素材', role + (path.extname(source).toLowerCase() || '.bin'));
-    await fs.copyFile(source, path.join(folder, relative)); return relative;
+    const relative = path.join('任务素材', role + ext);
+    hashes[hashKey] = await copyVerified(source, path.join(folder, relative), expected);
+    return relative;
   }
-  async function savePlatformLocked({ taskId, platform, row: inputRow, assets = {} }, options) {
+  async function savePlatformLocked({ taskId, platform, row: inputRow, assets = {} }, options, frozenHashes) {
     throwIfAborted(options.signal);
     if (!Object.hasOwn(platformNames, platform)) throw new Error('平台无效。');
     const row = coverRow(inputRow), { folder, data } = await readRecord(taskId);
@@ -77,7 +100,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
       const ext = path.extname(source).toLowerCase();
       if (!(kind === 'font' ? ['.ttf', '.otf'] : ['.png']).includes(ext) || !await fs.stat(source).then(x => x.isFile()).catch(() => false)) throw new Error(`封面 ${kind} 素材缺失或格式无效。`);
       refs[kind] = randomUUID() + ext; resolved[kind] = path.join(assetDir, refs[kind]);
-      await fs.copyFile(source, resolved[kind]);
+      await copyVerified(source, resolved[kind], frozenHashes ? frozenHashes[kind] : undefined);
     }
     const effective = { ...previous, ...row, asset_snapshot: refs };
     const stage = path.join(folder, `.cover-${randomUUID()}`);
@@ -117,8 +140,10 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     if (s.platforms.length) { const row = coverRow({ ...s.coverStyle, cover_text: s.coverTitle }); if (row.mask_mode === 'custom' && !a.mask || row.title_font === 'custom' && !a.font) throw new Error('封面素材缺失，请重新选择。'); }
   }
   async function runTask(input, options = {}) {
-    const request = { sourceVideo: input.sourceVideo, sourceMusic: input.sourceMusic || null, script: input.script, settings: clone(input.settings || {}), assets: { ...(input.assets || {}) } };
+    const request = { sourceVideo: input.sourceVideo, sourceMusic: input.sourceMusic || null, script: input.script, settings: clone(input.settings || {}), assets: Object.fromEntries(assetRoles.filter(role => input.assets?.[role] !== undefined).map(role => [role, input.assets[role]])), templateRef: captureTemplateRef(input.templateRef), expectedAssetHashes: captureExpectedHashes(input.expectedAssetHashes) };
     request.settings = Object.fromEntries(settingKeys.filter(key => request.settings[key] !== undefined).map(key => [key, request.settings[key]]));
+    const selection = requireImplemented(request.settings.tts);
+    if (request.settings.tts !== undefined) request.settings.tts = selection;
     validate(request); throwIfAborted(options.signal);
     if (!await fs.stat(request.sourceVideo).then(x => x.isFile()).catch(() => false)) throw new Error('原视频不可用，请重新选择。');
     const s = request.settings, sourceAssets = request.assets;
@@ -128,19 +153,20 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     try {
       release = await lockTask(id);
       const textFile = path.join(folder, '口播稿.txt'); await fs.writeFile(textFile, request.script, 'utf8');
-      data = { id, created: new Date().toISOString(), status: 'running', ownerPid: process.pid, inputVideo: request.sourceVideo, inputMusic: s.music ? request.sourceMusic : null, settings: s, name: request.script.trim().slice(0, 32) };
+      data = { id, created: new Date().toISOString(), status: 'running', ownerPid: process.pid, inputVideo: request.sourceVideo, inputMusic: s.music ? request.sourceMusic : null, settings: s, name: request.script.trim().slice(0, 32), ...(request.templateRef ? { templateRef: request.templateRef } : {}), assetHashes: blankHashes() };
       await writeRecord(folder, data);
       const hasCover = s.platforms.length > 0;
+      const hashes = data.assetHashes, expected = request.expectedAssetHashes;
       const assets = {
-        logo: await copyAsset(folder, 'logo', hasCover ? sourceAssets.logo : null),
-        mask: await copyAsset(folder, 'mask', hasCover && (!s.coverStyle || s.coverStyle.mask_mode === 'custom') ? sourceAssets.mask : null),
-        font: await copyAsset(folder, 'font', hasCover && (!s.coverStyle || s.coverStyle.title_font === 'custom') ? sourceAssets.font : null),
-        music: await copyAsset(folder, 'music', s.music ? request.sourceMusic : null),
-        subtitleMask: await copyAsset(folder, 'subtitle-mask', s.subtitle && s.subtitleMask && s.subtitleMaskStyle?.mode === 'image' ? sourceAssets.subtitleMask : null)
+        logo: await copyAsset(folder, 'logo', hasCover ? sourceAssets.logo : null, expected.logo, hashes),
+        mask: await copyAsset(folder, 'mask', hasCover && (!s.coverStyle || s.coverStyle.mask_mode === 'custom') ? sourceAssets.mask : null, expected.mask, hashes),
+        font: await copyAsset(folder, 'font', hasCover && (!s.coverStyle || s.coverStyle.title_font === 'custom') ? sourceAssets.font : null, expected.font, hashes),
+        music: await copyAsset(folder, 'music', s.music ? request.sourceMusic : null, expected.music, hashes),
+        subtitleMask: await copyAsset(folder, 'subtitle-mask', s.subtitle && s.subtitleMask && s.subtitleMaskStyle?.mode === 'image' ? sourceAssets.subtitleMask : null, expected.subtitleMask, hashes, 'subtitleMask')
       };
       data.assets = assets; data.inputMusic = assets.music ? taskAsset(folder, assets.music) : null; await writeRecord(folder, data);
       const output = path.join(folder, '成片');
-      const args = ['--video', request.sourceVideo, '--text', textFile, '--output', output, '--voice', s.voice, '--rate', String(s.rate), '--aspect', s.videoAspect];
+      const args = ['--video', request.sourceVideo, '--text', textFile, '--output', output, '--provider', 'edge', '--voice', s.voice, '--rate', String(s.rate), '--aspect', s.videoAspect];
       if (!s.subtitle) args.push('--no-subtitle'); if (!s.subtitleMask) args.push('--no-subtitle-mask');
       if (s.subtitleMaskStyle) {
         const mask = s.subtitleMaskStyle;
@@ -159,7 +185,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
         if (options.signal?.aborted) { coverCancelled = true; coverWarnings.push('封面制作已取消，成片和已保存封面保留。'); break; }
         notify(options.onProgress, `正在生成${platformNames[platform]}封面…`);
         try {
-          coverResults[platform] = await savePlatformLocked({ taskId: id, platform, row: { ...s.coverStyle, cover_text: s.coverTitle }, assets: { logo: taskAsset(folder, assets.logo), mask: taskAsset(folder, assets.mask), font: taskAsset(folder, assets.font) } }, options);
+          coverResults[platform] = await savePlatformLocked({ taskId: id, platform, row: { ...s.coverStyle, cover_text: s.coverTitle }, assets: { logo: taskAsset(folder, assets.logo), mask: taskAsset(folder, assets.mask), font: taskAsset(folder, assets.font) } }, options, hashes);
         } catch (error) {
           if (options.signal?.aborted || error.name === 'AbortError') { coverCancelled = true; coverWarnings.push('封面制作已取消，成片和已保存封面保留。'); break; }
           coverWarnings.push(`${platformNames[platform]}：${error.message}`);
@@ -167,7 +193,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
       }
       data.coverWarnings = coverWarnings; data.coverCancelled = coverCancelled;
       try { await writeRecord(folder, data); } catch (error) { coverWarnings.push(`封面状态未能保存：${error.message}`); }
-      return { id, folder, report, videoPath, assets, coverResults, coverWarnings, coverCancelled };
+      return { id, folder, report, videoPath, assets, assetHashes: hashes, coverResults, coverWarnings, coverCancelled };
     } catch (error) {
       if (data && !mediaComplete) { data.status = options.signal?.aborted || error.name === 'AbortError' ? 'cancelled' : 'failed'; data.error = error.message; await writeRecord(folder, data).catch(() => {}); }
       throw error;

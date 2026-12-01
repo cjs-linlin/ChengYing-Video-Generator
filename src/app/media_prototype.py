@@ -65,6 +65,7 @@ def main():
     p.add_argument('--video', required=True, type=Path)
     p.add_argument('--text', required=True, type=Path)
     p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--provider', default='edge')
     p.add_argument('--voice', default='zh-CN-XiaoxiaoNeural')
     p.add_argument('--rate', type=float, default=1.0)
     p.add_argument('--aspect', choices=VIDEO_RESOLUTIONS, default='9:16')
@@ -82,6 +83,7 @@ def main():
     p.add_argument('--bgm-volume', type=float, default=0.1)
     p.add_argument('--bgm-speed', type=float, default=1.0)
     a = p.parse_args()
+    provider = get_provider(a.provider)
     video, source, out = a.video.resolve(strict=True), a.text.resolve(strict=True), a.output.resolve()
     text = source.read_text(encoding='utf-8-sig').strip()
     bgm = a.bgm.resolve(strict=True) if a.bgm else None
@@ -101,8 +103,8 @@ def main():
         if not a.subtitle_mask_image or not a.subtitle_mask_image.is_file(): raise ValueError('字幕蒙版图片缺失，请重新选择')
     video_duration = duration(video)
     out.mkdir(parents=True)
-    print('正在生成配音，需连接 Edge TTS…', file=sys.stderr, flush=True)
-    synthesis = asyncio.run(get_provider().synthesize(text, a.voice, a.rate, out / 'voice.mp3', need_timings=not a.no_subtitle))
+    print('正在生成配音…', file=sys.stderr, flush=True)
+    synthesis = asyncio.run(provider.synthesize(text, a.voice, a.rate, out / 'voice.mp3', need_timings=not a.no_subtitle))
     events = 0
     if not a.no_subtitle:
         cues = build_cues(text, synthesis.events)

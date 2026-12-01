@@ -1,0 +1,93 @@
+{
+  "home": {
+    "mainHeight": 900,
+    "paginationBottomInset": 24,
+    "rowHeights": [
+      349,
+      349
+    ],
+    "cards": [
+      {
+        "id": "LXD3t",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "qHQMC",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "DGV33",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "pEcpF",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "XBEzg",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "LPOZl",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "nnYWM",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      },
+      {
+        "id": "x0A6R",
+        "cardHeight": 349,
+        "coverHeight": 229,
+        "textGap": 6,
+        "actionHeight": 34
+      }
+    ],
+    "pass": true
+  },
+  "editor": {
+    "columnHeights": [
+      456,
+      456,
+      456
+    ],
+    "timelineHeight": 308,
+    "timelineBottomInset": 24,
+    "continueRow": {
+      "id": "WRw0Y",
+      "x": 0,
+      "y": 422,
+      "width": 293,
+      "height": 34
+    },
+    "pass": true
+  },
+  "export": {
+    "previewHeight": 780,
+    "settingsHeight": 780,
+    "actionBottomInset": 24,
+    "previewRef": "Ke2U9",
+    "pass": true
+  }
+}

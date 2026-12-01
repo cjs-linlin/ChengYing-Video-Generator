@@ -1,0 +1,373 @@
+{
+  "libraries": [
+    {
+      "id": "V9Ddfb",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "standaloneCountRows": 0
+    },
+    {
+      "id": "GGq2s",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "standaloneCountRows": 0
+    },
+    {
+      "id": "e9rKsD",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "standaloneCountRows": 0
+    },
+    {
+      "id": "wupS7",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "standaloneCountRows": 0
+    },
+    {
+      "id": "YzZ3k",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "standaloneCountRows": 0
+    },
+    {
+      "id": "nSr8P",
+      "columns": [
+        4,
+        4
+      ],
+      "rows": 2,
+      "cardHeights": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "coverHeights": [
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197,
+        197
+      ],
+      "pagerBottomInset": 24,
+      "actionCounts": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "standaloneCountRows": 0
+    }
+  ],
+  "editors": [
+    {
+      "id": "F0qKtN",
+      "type": "voice",
+      "formHeight": 780,
+      "previewHeight": 780,
+      "formRows": [
+        {
+          "height": 44,
+          "y": 24,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 84,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 144,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 204,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 264,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        }
+      ],
+      "mainSections": 2,
+      "windowControls": 3,
+      "forbiddenCopy": 0
+    },
+    {
+      "id": "YvSro",
+      "type": "subtitle",
+      "formHeight": 780,
+      "previewHeight": 780,
+      "formRows": [
+        {
+          "height": 44,
+          "y": 24,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 84,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 144,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 204,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 264,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 324,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 384,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 444,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 504,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        },
+        {
+          "height": 44,
+          "y": 564,
+          "labelWidth": 132,
+          "controlWidth": 464,
+          "controlRight": 612
+        }
+      ],
+      "mainSections": 2,
+      "windowControls": 3,
+      "forbiddenCopy": 0
+    }
+  ]
+}

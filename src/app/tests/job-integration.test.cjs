@@ -30,10 +30,10 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   const userData = dirs.userData;
   const assetId = '12345678-1234-4234-8234-123456789abc.png';
   for (const folder of ['logos', 'masks']) await fs.mkdir(path.join(userData, folder), { recursive: true });
-  const python = path.resolve(__dirname, '../.venv/Scripts/python.exe');
+  const python = fixture.runtime.backend('platform');
   for (const folder of ['logos', 'masks']) {
     const file = path.join(userData, folder, assetId);
-    execFileSync(python, ['-c', 'from PIL import Image; import sys; Image.new("RGBA",(12,12),(255,0,0,128)).save(sys.argv[1])', file]);
+    execFileSync(python.command, ['-c', 'from PIL import Image; import sys; Image.new("RGBA",(12,12),(255,0,0,128)).save(sys.argv[1])', file], { env: python.env, windowsHide: true });
   }
   await fs.writeFile(path.join(userData, 'logo-settings.json'), JSON.stringify({ file: assetId, name: '测试 IP' }));
   await fs.writeFile(path.join(userData, 'mask-settings.json'), JSON.stringify({ file: assetId, name: '测试蒙版' }));
@@ -137,9 +137,9 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   assert.ok(reopenedDouyin.logo && reopenedDouyin.mask && reopenedDouyin.font, reopenedDouyin.error);
   const restoredFirst = await call('activate-platform-assets', 'xiaohongshu');
   assert.ok(restoredFirst.logo && !restoredFirst.mask && !restoredFirst.font, restoredFirst.error);
-  const dimensions = execFileSync(python, ['-c', 'from PIL import Image; import sys; print(Image.open(sys.argv[1]).size)', path.join(result.folder, '平台素材', '小红书', '封面.jpg')], { encoding: 'utf8' }).trim();
+  const dimensions = execFileSync(python.command, ['-c', 'from PIL import Image; import sys; print(Image.open(sys.argv[1]).size)', path.join(result.folder, '平台素材', '小红书', '封面.jpg')], { encoding: 'utf8', env: python.env, windowsHide: true }).trim();
   assert.equal(dimensions, '(1080, 1440)');
-  const secondDimensions = execFileSync(python, ['-c', 'from PIL import Image; import sys; print(Image.open(sys.argv[1]).size)', path.join(result.folder, '平台素材', '抖音', '封面.jpg')], { encoding: 'utf8' }).trim();
+  const secondDimensions = execFileSync(python.command, ['-c', 'from PIL import Image; import sys; print(Image.open(sys.argv[1]).size)', path.join(result.folder, '平台素材', '抖音', '封面.jpg')], { encoding: 'utf8', env: python.env, windowsHide: true }).trim();
   assert.equal(secondDimensions, '(1080, 1920)');
   const exportPath = path.join(root, 'export.jpg'); exports.push(exportPath);
   assert.ok((await call('export-platform', 'xiaohongshu', 'cover')).ok);

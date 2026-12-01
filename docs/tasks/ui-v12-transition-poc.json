@@ -1,0 +1,85 @@
+{
+  "purpose": "隔离规划PoC，非生产分阶段渲染实现",
+  "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers\r",
+  "dimensions": "320x180",
+  "fps": 30,
+  "stageDurations": [
+    1.2,
+    1.6,
+    1.2
+  ],
+  "transitionSeconds": 0.4,
+  "padding": "每个边界左右分别克隆0.2秒画面，配音只顺序拼接",
+  "durationLimitUsed": false,
+  "realSourceMedia": false,
+  "networkTts": false,
+  "reports": [
+    {
+      "mode": "cut",
+      "supportedByLocalFilter": true,
+      "videoDuration": 4,
+      "audioDuration": 4,
+      "delta": 0,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 120,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\cut.mp4",
+      "passed": true
+    },
+    {
+      "mode": "fade",
+      "supportedByLocalFilter": true,
+      "videoDuration": 3.966667,
+      "audioDuration": 4,
+      "delta": 0.033332999999999835,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 119,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\fade.mp4",
+      "passed": true
+    },
+    {
+      "mode": "slideleft",
+      "supportedByLocalFilter": true,
+      "videoDuration": 3.966667,
+      "audioDuration": 4,
+      "delta": 0.033332999999999835,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 119,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\slideleft.mp4",
+      "passed": true
+    },
+    {
+      "mode": "slideup",
+      "supportedByLocalFilter": true,
+      "videoDuration": 3.966667,
+      "audioDuration": 4,
+      "delta": 0.033332999999999835,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 119,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\slideup.mp4",
+      "passed": true
+    },
+    {
+      "mode": "zoomin",
+      "supportedByLocalFilter": true,
+      "videoDuration": 3.966667,
+      "audioDuration": 4,
+      "delta": 0.033332999999999835,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 119,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\zoomin.mp4",
+      "passed": true
+    },
+    {
+      "mode": "wipeleft",
+      "supportedByLocalFilter": true,
+      "videoDuration": 3.966667,
+      "audioDuration": 4,
+      "delta": 0.033332999999999835,
+      "expectedVoiceSeconds": 4,
+      "videoFrames": 119,
+      "output": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\ui-v12-planning\\run-1796140342935\\wipeleft.mp4",
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}

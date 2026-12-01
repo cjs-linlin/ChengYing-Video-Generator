@@ -1,0 +1,82 @@
+/* V12 design theme. Generated from design/tokens.json; layout rules remain unchanged. */
+:root {
+  --bg-base: #FCFBFC;
+  --bg-mist: #F8F6F6;
+  --glow-cream: #FDF5E4;
+  --glow-butter: #F9EED0;
+  --surface-white: #FFFFFF;
+  --glass-regular: #FFFFFFB8;
+  --glass-enhanced: #FFFFFFE0;
+  --glass-floating: #FFFFFFF5;
+  --surface-secondary: #F7F8FA;
+  --surface-neutral: #F6F4F5;
+  --primary: #FFE58A;
+  --primary-hover: #FFDC70;
+  --primary-light: #FFF2C2;
+  --primary-soft: #FFF9E9;
+  --text-primary: #202124;
+  --text-secondary: #686D75;
+  --text-muted: #9499A1;
+  --border: #EAECEF;
+  --divider: #F0F1F3;
+  --neutral-track: #D7DBE1;
+  --success: #34B27B;
+  --success-bg: #EAF8F1;
+  --success-text: #207A52;
+  --warning: #EAB54D;
+  --warning-bg: #FFF6DF;
+  --warning-text: #805B1A;
+  --error: #E66B6B;
+  --error-bg: #FDEDEE;
+  --error-text: #9D3B3B;
+  --info: #5B8FF9;
+  --info-bg: #EDF3FF;
+  --info-text: #315EAB;
+  --shadow-small-color: #1C22200A;
+  --shadow-medium-color: #1C22200F;
+  --media-black: #101316;
+  --media-white: #FFFFFF;
+  --radius-small: 4px;
+  --radius-control: 8px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --blur-glass: 24px;
+  --shadow-small-y: 2px;
+  --shadow-small-blur: 8px;
+  --shadow-medium-y: 8px;
+  --shadow-medium-blur: 24px;
+  --glass-regular: rgba(255,255,255,.72);
+  --glass-enhanced: rgba(255,255,255,.88);
+  --glass-floating: rgba(255,255,255,.96);
+  --shadow-small: 0 2px 8px rgba(28,34,32,.04);
+  --shadow-medium: 0 8px 24px rgba(28,34,32,.06);
+  --window-background:
+    radial-gradient(ellipse 50% 75% at 100% 0%, rgba(249,238,208,.58), transparent 100%),
+    radial-gradient(ellipse 38% 48% at 0% 100%, rgba(253,245,228,.6), transparent 100%),
+    linear-gradient(135deg, var(--bg-base), var(--bg-mist));
+}
+.studio-window { background: var(--window-background); color: var(--text-primary); }
+.surface-glass, .studio-sidebar {
+  background: var(--glass-regular);
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-small);
+}
+.surface-glass-strong { background: var(--glass-enhanced); backdrop-filter: blur(var(--blur-glass)); border: 1px solid var(--border); box-shadow: var(--shadow-medium); }
+.surface-floating { background: var(--glass-floating); backdrop-filter: blur(var(--blur-glass)); }
+.surface-card { border-radius: var(--radius-card); }
+.surface-secondary, .form-control { background: var(--surface-secondary); border-color: var(--border); border-radius: var(--radius-control); }
+.btn-primary, .switch-on { background: var(--primary); color: var(--text-primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary svg, .is-selected svg, .is-selected { color: var(--text-primary); }
+.is-selected { background: var(--primary-light); }
+.btn-soft, .tag-soft { background: var(--primary-soft); color: var(--text-primary); }
+.btn { border-radius: var(--radius-button); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+.divider { border-color: var(--divider); }
+.status-success { background: var(--success-bg); color: var(--success-text); }
+.status-warning { background: var(--warning-bg); color: var(--warning-text); }
+.status-error { background: var(--error-bg); color: var(--error-text); }
+.status-info { background: var(--info-bg); color: var(--info-text); }

@@ -1,0 +1,3678 @@
+{
+  "screens": [
+    {
+      "type": "frame",
+      "id": "K9zzp",
+      "x": 0,
+      "y": 0,
+      "name": "01 剪辑与制作 · 分段工作台 V2",
+      "context": "按用户最新两张参考图绘制。侧栏仅首页、素材库、设置。",
+      "clip": true,
+      "width": 1536,
+      "height": 900,
+      "fill": "#F5F0E7",
+      "children": [
+        {
+          "type": "frame",
+          "id": "ut6YV",
+          "name": "共用侧栏 · 首页素材库设置",
+          "reusable": true,
+          "width": 192,
+          "height": "fill_container",
+          "fill": "#F1EBE180",
+          "stroke": "#E3D9CA",
+          "strokeWidth": {
+            "right": 1
+          },
+          "layout": "vertical",
+          "padding": [
+            24,
+            14
+          ],
+          "justifyContent": "space_between",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Qy1DU",
+              "name": "品牌与三项导航",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 36,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "iY23g",
+                  "name": "视频生产品牌",
+                  "width": "fill_container",
+                  "height": 48,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    5
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "rOYfn",
+                      "name": "品牌图标背景",
+                      "width": 40,
+                      "height": 40,
+                      "fill": "#252522",
+                      "cornerRadius": 20,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "ZRnun",
+                          "name": "视频生产标志",
+                          "width": 25,
+                          "height": 25,
+                          "icon": "sun",
+                          "library": "lucide",
+                          "fill": "#FFFFFF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "iJQbe",
+                      "name": "品牌名称",
+                      "layout": "vertical",
+                      "gap": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "MbfrK",
+                          "name": "视频生产文字",
+                          "fill": "#181815",
+                          "content": "视频生产",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 21,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "mMHlR",
+                          "name": "视频生产英文",
+                          "fill": "#79746C",
+                          "content": "VIDEO STUDIO",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 9
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "TyQzt",
+                  "name": "仅三个侧栏入口",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "tBalR",
+                      "name": "首页导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "fill": "#FFFCF7",
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "A3NFsG",
+                          "name": "首页图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "house",
+                          "library": "lucide",
+                          "fill": "#B8612A"
+                        },
+                        {
+                          "type": "text",
+                          "id": "MBuII",
+                          "name": "首页文字",
+                          "fill": "#B8612A",
+                          "content": "首页",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "W4jenK",
+                      "name": "素材库导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "R8fFxR",
+                          "name": "素材库图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "book-marked",
+                          "library": "lucide",
+                          "fill": "#79746C"
+                        },
+                        {
+                          "type": "text",
+                          "id": "BZRk3",
+                          "name": "素材库文字",
+                          "fill": "#1B1A17",
+                          "content": "素材库",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "X1TRH",
+                      "name": "设置导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "hTcZc",
+                          "name": "设置图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "settings-2",
+                          "library": "lucide",
+                          "fill": "#79746C"
+                        },
+                        {
+                          "type": "text",
+                          "id": "k7gZN",
+                          "name": "设置文字",
+                          "fill": "#1B1A17",
+                          "content": "设置",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "God67",
+              "name": "侧栏本地制作说明",
+              "width": "fill_container",
+              "stroke": "#E3D9CA",
+              "strokeWidth": {
+                "top": 1
+              },
+              "padding": [
+                16,
+                10,
+                0,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "TzyeE",
+                  "name": "本地制作说明文字",
+                  "fill": "#79746C",
+                  "content": "本地制作，安心创作",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "b8MBT1",
+          "name": "剪辑制作主内容",
+          "width": "fill_container",
+          "height": "fill_container",
+          "layout": "vertical",
+          "gap": 16,
+          "padding": [
+            0,
+            24,
+            20,
+            24
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "DzK5X",
+              "name": "共用项目顶栏",
+              "reusable": true,
+              "width": "fill_container",
+              "height": 64,
+              "gap": 12,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Y3gqg8",
+                  "name": "面包屑工作台",
+                  "fill": "#1B1A17",
+                  "content": "工作台",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 16
+                },
+                {
+                  "type": "icon",
+                  "id": "kzvNr",
+                  "name": "面包屑箭头1",
+                  "width": 13,
+                  "height": 13,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#A59B8E"
+                },
+                {
+                  "type": "text",
+                  "id": "s2ee91",
+                  "name": "面包屑视频生产",
+                  "fill": "#1B1A17",
+                  "content": "视频生产",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 16
+                },
+                {
+                  "type": "icon",
+                  "id": "v5tlf",
+                  "name": "面包屑箭头2",
+                  "width": 13,
+                  "height": 13,
+                  "icon": "chevron-right",
+                  "library": "lucide",
+                  "fill": "#A59B8E"
+                },
+                {
+                  "type": "text",
+                  "id": "qyuRQ",
+                  "name": "面包屑未命名视频项目",
+                  "fill": "#1B1A17",
+                  "content": "未命名视频项目",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 17,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon",
+                  "id": "wlUhK",
+                  "name": "编辑项目名",
+                  "width": 15,
+                  "height": 15,
+                  "icon": "pencil",
+                  "library": "lucide",
+                  "fill": "#79746C"
+                },
+                {
+                  "type": "frame",
+                  "id": "rCwG5",
+                  "name": "顶栏弹性间距",
+                  "width": "fill_container",
+                  "height": 1
+                },
+                {
+                  "type": "frame",
+                  "id": "nlg03",
+                  "name": "桌面开发版标记",
+                  "height": 30,
+                  "fill": "#ECE5D9",
+                  "cornerRadius": 16,
+                  "gap": 7,
+                  "padding": [
+                    0,
+                    12
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "PIZCL",
+                      "name": "桌面标记图标",
+                      "width": 15,
+                      "height": 15,
+                      "icon": "monitor",
+                      "library": "lucide",
+                      "fill": "#1B1A17"
+                    },
+                    {
+                      "type": "text",
+                      "id": "QyQrM",
+                      "name": "桌面标记文字",
+                      "fill": "#1B1A17",
+                      "content": "桌面开发版",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12
+                    }
+                  ]
+                },
+                {
+                  "type": "ellipse",
+                  "id": "UvdqL",
+                  "name": "参考图用户头像",
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                    "mode": "stretch",
+                    "transform": [
+                      45.86666666666667,
+                      0,
+                      0,
+                      24,
+                      -44.166666666666664,
+                      -0.59375
+                    ]
+                  },
+                  "width": 30,
+                  "height": 30
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "OcIU2",
+              "name": "预览与制作配置工作区",
+              "width": "fill_container",
+              "height": 444,
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "nGNxx",
+                  "name": "剪辑预览居中区域",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "gg8Mn",
+                      "name": "剪辑竖屏视频预览",
+                      "clip": true,
+                      "width": 220,
+                      "height": 392,
+                      "fill": "#A3A9A5",
+                      "cornerRadius": 18,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#4A3F2A1A",
+                        "offset": {
+                          "x": 0,
+                          "y": 8
+                        },
+                        "blur": 18
+                      },
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "CSvx1",
+                          "x": 0,
+                          "y": 0,
+                          "name": "视频上方填充背景",
+                          "fill": {
+                            "type": "gradient",
+                            "gradientType": "linear",
+                            "enabled": true,
+                            "rotation": 180,
+                            "size": {
+                              "height": 1
+                            },
+                            "colors": [
+                              {
+                                "color": "#80949F",
+                                "position": 0
+                              },
+                              {
+                                "color": "#BEBBB4",
+                                "position": 1
+                              }
+                            ]
+                          },
+                          "width": 220,
+                          "height": 128
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "ieJQZ",
+                          "x": 0,
+                          "y": 128,
+                          "name": "原片画面参考",
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                            "mode": "stretch",
+                            "transform": [
+                              6.198198198198198,
+                              0,
+                              0,
+                              5.818181818181818,
+                              -1.2567567567567568,
+                              -1.6742424242424243
+                            ]
+                          },
+                          "width": 220,
+                          "height": 131
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "C7Su7",
+                          "x": 0,
+                          "y": 259,
+                          "name": "视频下方填充背景",
+                          "fill": {
+                            "type": "gradient",
+                            "gradientType": "linear",
+                            "enabled": true,
+                            "rotation": 180,
+                            "size": {
+                              "height": 1
+                            },
+                            "colors": [
+                              {
+                                "color": "#B7B6AE",
+                                "position": 0
+                              },
+                              {
+                                "color": "#343A3D",
+                                "position": 0.7
+                              },
+                              {
+                                "color": "#32383C",
+                                "position": 1
+                              }
+                            ]
+                          },
+                          "width": 220,
+                          "height": 133
+                        },
+                        {
+                          "type": "frame",
+                          "id": "f0zwL",
+                          "x": 10,
+                          "y": 12,
+                          "name": "当前阶段标签叠加",
+                          "width": 200,
+                          "height": 34,
+                          "fill": "#F4ECDD",
+                          "cornerRadius": 9,
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            7
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "cornerRadius": 3,
+                              "id": "b2Wdz",
+                              "name": "阶段标签缩略图",
+                              "fill": {
+                                "type": "image",
+                                "enabled": true,
+                                "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                                "mode": "stretch",
+                                "transform": [
+                                  24.571428571428573,
+                                  0,
+                                  0,
+                                  17.454545454545453,
+                                  -2.75,
+                                  -14.431818181818182
+                                ]
+                              },
+                              "width": 25,
+                              "height": 21
+                            },
+                            {
+                              "type": "text",
+                              "id": "lxxuf",
+                              "name": "当前阶段标签文字",
+                              "fill": "#1B1A17",
+                              "content": "【阶段一：准备阶段】",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KvVud",
+                          "x": 12,
+                          "y": 334,
+                          "name": "视频播放控制",
+                          "width": 196,
+                          "height": 46,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "c2tgA",
+                              "name": "视频进度条",
+                              "width": "fill_container",
+                              "height": 12,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "rIgh8",
+                                  "x": 0,
+                                  "y": 4,
+                                  "name": "视频进度底轨",
+                                  "fill": "#D6D7D060",
+                                  "width": 196,
+                                  "height": 4
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "NjuVw",
+                                  "x": 0,
+                                  "y": 4,
+                                  "name": "已播放进度",
+                                  "fill": "#EFE8DA",
+                                  "width": 65,
+                                  "height": 4
+                                },
+                                {
+                                  "type": "ellipse",
+                                  "id": "Kdbxq",
+                                  "x": 59,
+                                  "y": 0,
+                                  "name": "视频播放进度点",
+                                  "fill": "#E0A878",
+                                  "width": 12,
+                                  "height": 12
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "b1C3mW",
+                              "name": "播放时间与全屏操作",
+                              "width": "fill_container",
+                              "height": 20,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "W8tdSP",
+                                  "name": "暂停视频图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "pause",
+                                  "library": "lucide",
+                                  "fill": "#FFFFFF"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "B8GDYx",
+                                  "name": "视频播放时间",
+                                  "fill": "#FFFFFF",
+                                  "content": "00:08 / 00:24",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 12
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "NfS3x",
+                                  "name": "视频全屏图标",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "maximize",
+                                  "library": "lucide",
+                                  "fill": "#FFFFFF"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t7pwT",
+                  "name": "制作配置工作区",
+                  "width": 600,
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": 14,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "IaWtz",
+                      "name": "制作步骤与下一步",
+                      "width": "fill_container",
+                      "height": 42,
+                      "gap": 10,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HuIMv",
+                          "name": "制作步骤",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "sC6XR",
+                              "name": "01 剪辑与制作步骤",
+                              "height": 38,
+                              "fill": "#F7E1C8",
+                              "cornerRadius": 12,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Amo8I",
+                                  "name": "01 剪辑与制作文字",
+                                  "fill": "#1B1A17",
+                                  "content": "01 剪辑与制作",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "M7e6aQ",
+                              "name": "02 导出与发布步骤",
+                              "height": 38,
+                              "fill": "#EAE5DC",
+                              "cornerRadius": 12,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HlfEA",
+                                  "name": "02 导出与发布文字",
+                                  "fill": "#8B857C",
+                                  "content": "02 导出与发布",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yjhrN",
+                          "name": "下一步封面与发布按钮",
+                          "height": 40,
+                          "fill": "#C97840",
+                          "cornerRadius": 20,
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "S77tV3",
+                              "name": "下一步文字",
+                              "fill": "#FFFFFF",
+                              "content": "下一步（封面与发布）",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 14,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "o3a8L",
+                              "name": "下一步箭头",
+                              "width": 15,
+                              "height": 15,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "#FFFFFF"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UvrH8",
+                      "name": "四项精简配置",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "D5ayr",
+                          "name": "配音与字幕配置行",
+                          "width": "fill_container",
+                          "gap": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "rB0xW",
+                              "name": "配音选择面板",
+                              "width": "fill_container",
+                              "height": 172,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 18,
+                              "layout": "vertical",
+                              "gap": 12,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x6nQvV",
+                                  "name": "配音选择标题",
+                                  "fill": "#1B1A17",
+                                  "content": "配音选择",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 20,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "OHu6Q",
+                                  "name": "配音预设与试听",
+                                  "width": "fill_container",
+                                  "height": 34,
+                                  "fill": "#F9EBD9",
+                                  "cornerRadius": 11,
+                                  "stroke": "#D8BA9E",
+                                  "strokeWidth": 1,
+                                  "gap": 5,
+                                  "padding": [
+                                    0,
+                                    8
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "oO0V4",
+                                      "name": "当前音色",
+                                      "fill": "#1B1A17",
+                                      "content": "普通话 · 晓晓（女声）",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "rZALL",
+                                      "name": "音色选择弹性间距",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "i9n0hJ",
+                                      "name": "音色试听图标",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "play",
+                                      "library": "lucide",
+                                      "fill": "#8B592F"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "c6Ldl",
+                                      "name": "音色试听文字",
+                                      "fill": "#8B592F",
+                                      "content": "试听",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ozdhS",
+                                  "name": "语速标签与数值",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "mK0Z7",
+                                      "name": "语速调节标签",
+                                      "fill": "#1B1A17",
+                                      "content": "语速调节",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "RnNFl",
+                                      "name": "当前口播语速",
+                                      "fill": "#79746C",
+                                      "content": "1.00×",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "gSjSA",
+                                  "name": "配音语速滑块",
+                                  "width": "fill_container",
+                                  "height": 20,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": 2,
+                                      "id": "h4dVt",
+                                      "name": "配音语速滑块底轨",
+                                      "fill": "#E4DED4",
+                                      "width": "fill_container",
+                                      "height": 4
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "cornerRadius": 2,
+                                      "id": "a6qRR1",
+                                      "layoutPosition": "absolute",
+                                      "x": 0,
+                                      "y": 8,
+                                      "name": "配音语速滑块已设值",
+                                      "fill": "#B77B50",
+                                      "width": 90,
+                                      "height": 4
+                                    },
+                                    {
+                                      "type": "ellipse",
+                                      "id": "n9tWB",
+                                      "layoutPosition": "absolute",
+                                      "x": 83,
+                                      "y": 3,
+                                      "name": "配音语速滑块调节手柄",
+                                      "fill": "#F2CBA7",
+                                      "width": 14,
+                                      "height": 14
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "H1Zmsa",
+                              "name": "字幕样式面板",
+                              "width": "fill_container",
+                              "height": 172,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 18,
+                              "layout": "vertical",
+                              "gap": 12,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wzvRi",
+                                  "name": "字幕样式标题",
+                                  "fill": "#1B1A17",
+                                  "content": "字幕样式",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 20,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "icL6g",
+                                  "name": "字幕样式预览选项",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "LSIUJ",
+                                      "name": "极简白字选项",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "tQsGZ",
+                                          "name": "极简白字样式预览",
+                                          "clip": true,
+                                          "width": "fill_container",
+                                          "height": 66,
+                                          "fill": "#2D2D2C",
+                                          "cornerRadius": 9,
+                                          "stroke": "#B77B50",
+                                          "strokeWidth": 2,
+                                          "layout": "vertical",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Ff0F9",
+                                              "name": "极简白字示例文字",
+                                              "fill": "#FFFFFF",
+                                              "content": "极简白字",
+                                              "fontFamily": "Noto Sans SC",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "o1BSr",
+                                              "layoutPosition": "absolute",
+                                              "x": 57,
+                                              "y": 5,
+                                              "name": "当前字幕样式勾选标记",
+                                              "width": 15,
+                                              "height": 15,
+                                              "fill": "#EBC6A4",
+                                              "cornerRadius": 8,
+                                              "justifyContent": "center",
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "icon",
+                                                  "id": "fAQB0",
+                                                  "name": "字幕勾选图标",
+                                                  "width": 10,
+                                                  "height": 10,
+                                                  "icon": "check",
+                                                  "library": "lucide",
+                                                  "fill": "#382C22"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "KL5AY",
+                                          "name": "极简白字名称",
+                                          "fill": "#1B1A17",
+                                          "content": "极简白字",
+                                          "fontFamily": "Noto Sans SC",
+                                          "fontSize": 12,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "hqIoA",
+                                      "name": "底衬模板选项",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Nv4wF",
+                                          "name": "底衬模板样式预览",
+                                          "clip": true,
+                                          "width": "fill_container",
+                                          "height": 66,
+                                          "fill": "#2D2D2C",
+                                          "cornerRadius": 9,
+                                          "layout": "vertical",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "hshhM",
+                                              "name": "底衬模板示例文字",
+                                              "fill": "#FFFFFF",
+                                              "content": "底衬模板",
+                                              "fontFamily": "Noto Sans SC",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "o3u6c",
+                                          "name": "底衬模板名称",
+                                          "fill": "#1B1A17",
+                                          "content": "底衬模板",
+                                          "fontFamily": "Noto Sans SC",
+                                          "fontSize": 12,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "qqqoQ",
+                                      "name": "描边黄字选项",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "j4001F",
+                                          "name": "描边黄字样式预览",
+                                          "clip": true,
+                                          "width": "fill_container",
+                                          "height": 66,
+                                          "fill": "#2D2D2C",
+                                          "cornerRadius": 9,
+                                          "layout": "vertical",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "rfzga",
+                                              "name": "描边黄字示例文字",
+                                              "fill": "#F3D76D",
+                                              "content": "描边黄字",
+                                              "fontFamily": "Noto Sans SC",
+                                              "fontSize": 12,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "wel6Y",
+                                          "name": "描边黄字名称",
+                                          "fill": "#1B1A17",
+                                          "content": "描边黄字",
+                                          "fontFamily": "Noto Sans SC",
+                                          "fontSize": 12,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GWnO6",
+                          "name": "音乐与模板配置行",
+                          "width": "fill_container",
+                          "gap": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "mRAvd",
+                              "name": "背景音乐面板",
+                              "width": "fill_container",
+                              "height": 172,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 18,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pIfUm",
+                                  "name": "背景音乐标题",
+                                  "fill": "#1B1A17",
+                                  "content": "背景音乐",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 20,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "C2DeKe",
+                                  "name": "音乐音量控制",
+                                  "width": "fill_container",
+                                  "height": 20,
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "KcyUw",
+                                      "name": "音乐音量标签",
+                                      "fill": "#1B1A17",
+                                      "content": "音量",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "evEZC",
+                                      "name": "音量滑块容器",
+                                      "width": "fill_container",
+                                      "height": 20,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "A6RReP",
+                                          "name": "音乐音量滑块",
+                                          "width": "fill_container",
+                                          "height": 20,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "rectangle",
+                                              "cornerRadius": 2,
+                                              "id": "b85pQ",
+                                              "name": "音乐音量滑块底轨",
+                                              "fill": "#E4DED4",
+                                              "width": "fill_container",
+                                              "height": 4
+                                            },
+                                            {
+                                              "type": "rectangle",
+                                              "cornerRadius": 2,
+                                              "id": "t3QJr",
+                                              "layoutPosition": "absolute",
+                                              "x": 0,
+                                              "y": 8,
+                                              "name": "音乐音量滑块已设值",
+                                              "fill": "#B77B50",
+                                              "width": 28,
+                                              "height": 4
+                                            },
+                                            {
+                                              "type": "ellipse",
+                                              "id": "h9twK",
+                                              "layoutPosition": "absolute",
+                                              "x": 21,
+                                              "y": 3,
+                                              "name": "音乐音量滑块调节手柄",
+                                              "fill": "#F2CBA7",
+                                              "width": 14,
+                                              "height": 14
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "b97Bd",
+                                      "name": "音乐音量数值",
+                                      "fill": "#79746C",
+                                      "content": "10%",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 11
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "Np8wJ",
+                                      "name": "音乐扬声器图标",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "volume-2",
+                                      "library": "lucide",
+                                      "fill": "#1B1A17"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "nXVgQ",
+                                  "name": "背景音乐选择框",
+                                  "width": "fill_container",
+                                  "height": 34,
+                                  "fill": "#F9F5ED",
+                                  "cornerRadius": 10,
+                                  "stroke": "#DDD3C4",
+                                  "strokeWidth": 1,
+                                  "padding": [
+                                    0,
+                                    12
+                                  ],
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "MVm0Y",
+                                      "name": "背景音乐选择文字",
+                                      "fill": "#1B1A17",
+                                      "content": "无背景音乐",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 13
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "FWtzx",
+                                      "name": "背景音乐展开箭头",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "chevron-down",
+                                      "library": "lucide",
+                                      "fill": "#1B1A17"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "zZHtt",
+                                  "name": "管理素材库入口",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Y6gMho",
+                                      "name": "管理素材库入口文字",
+                                      "fill": "#A65D2C",
+                                      "content": "管理素材库",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 13,
+                                      "fontWeight": "500"
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "A53vow",
+                                      "name": "管理素材库入口箭头",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "chevron-right",
+                                      "library": "lucide",
+                                      "fill": "#A65D2C"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "jjRJ5",
+                              "name": "特效与模板面板",
+                              "width": "fill_container",
+                              "height": 172,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 18,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "qSuIu",
+                                  "name": "特效与模板标题",
+                                  "fill": "#1B1A17",
+                                  "content": "特效与模板",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 20,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "UtrWR",
+                                  "name": "风格化快捷配置入口",
+                                  "width": "fill_container",
+                                  "height": 36,
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "nDSqN",
+                                      "name": "风格化快捷配置图标",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "sliders-horizontal",
+                                      "library": "lucide",
+                                      "fill": "#79746C"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "btiZ5",
+                                      "name": "风格化快捷配置文字",
+                                      "fill": "#1B1A17",
+                                      "content": "风格化快捷配置",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 14
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "jMb0z",
+                                      "name": "风格化快捷配置弹性间距",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "uCI1E",
+                                      "name": "风格化快捷配置箭头",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "chevron-right",
+                                      "library": "lucide",
+                                      "fill": "#1B1A17"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "s2BUkE",
+                                  "name": "风格化模板入口",
+                                  "width": "fill_container",
+                                  "height": 36,
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "k3sGW4",
+                                      "name": "风格化模板图标",
+                                      "width": 16,
+                                      "height": 16,
+                                      "icon": "layers",
+                                      "library": "lucide",
+                                      "fill": "#79746C"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "TDXde",
+                                      "name": "风格化模板文字",
+                                      "fill": "#1B1A17",
+                                      "content": "风格化模板",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 14
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "APiDh",
+                                      "name": "风格化模板弹性间距",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "f4piZC",
+                                      "name": "风格化模板箭头",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "chevron-right",
+                                      "library": "lucide",
+                                      "fill": "#1B1A17"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "p5283y",
+              "name": "按段落对齐的三轨编辑区",
+              "width": "fill_container",
+              "height": 340,
+              "fill": "#FFFCF7",
+              "cornerRadius": 20,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "MZ2po",
+                  "name": "剪辑工具与时长策略",
+                  "width": "fill_container",
+                  "height": 36,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "yBRW1",
+                      "name": "剪辑工具栏",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "PyVLC",
+                          "name": "分割工具",
+                          "width": 34,
+                          "height": 34,
+                          "fill": "#F5E4D0",
+                          "cornerRadius": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "j8Ozv",
+                              "name": "分割工具图标",
+                              "width": 21,
+                              "height": 21,
+                              "icon": "scissors",
+                              "library": "lucide",
+                              "fill": "#272622"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bnVdK",
+                          "name": "删除工具",
+                          "width": 34,
+                          "height": 34,
+                          "cornerRadius": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "EIEWQ",
+                              "name": "删除工具图标",
+                              "width": 21,
+                              "height": 21,
+                              "icon": "trash-2",
+                              "library": "lucide",
+                              "fill": "#272622"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "T3RJti",
+                          "name": "撤销工具",
+                          "width": 34,
+                          "height": 34,
+                          "cornerRadius": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "N0y3FG",
+                              "name": "撤销工具图标",
+                              "width": 21,
+                              "height": 21,
+                              "icon": "undo-2",
+                              "library": "lucide",
+                              "fill": "#ADA597"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "STigi",
+                          "name": "重做工具",
+                          "width": 34,
+                          "height": 34,
+                          "cornerRadius": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "cnMTu",
+                              "name": "重做工具图标",
+                              "width": 21,
+                              "height": 21,
+                              "icon": "redo-2",
+                              "library": "lucide",
+                              "fill": "#ADA597"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "XsW9L",
+                          "name": "静音原声工具",
+                          "width": 34,
+                          "height": 34,
+                          "cornerRadius": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "gp5kb",
+                              "name": "静音原声工具图标",
+                              "width": 21,
+                              "height": 21,
+                              "icon": "volume-2",
+                              "library": "lucide",
+                              "fill": "#272622"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Fyu9X",
+                      "name": "音画时长对齐说明",
+                      "height": 28,
+                      "fill": "#EFE9DE",
+                      "cornerRadius": 9,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gxJDr",
+                          "name": "音画时长对齐说明文字",
+                          "fill": "#5B554B",
+                          "content": "配音语速固定 · 画面自动变速对齐",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 12
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DvaEB",
+                  "name": "三段落与新增入口",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "r5aCfl",
+                      "name": "三轨名称列",
+                      "width": 94,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "B2ULuQ",
+                          "name": "轨道标题对齐空白",
+                          "width": "fill_container",
+                          "height": 24
+                        },
+                        {
+                          "type": "frame",
+                          "id": "HwS2m",
+                          "name": "轨道名称对应行",
+                          "width": "fill_container",
+                          "height": 188,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": [
+                            8,
+                            0
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "SlF7w",
+                              "name": "阶段标签轨名称行",
+                              "width": "fill_container",
+                              "height": 46,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "CzwOu",
+                                  "name": "阶段标签轨文字",
+                                  "fill": "#1B1A17",
+                                  "content": "阶段标签轨",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 14,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "w0yt3",
+                              "name": "视频轨名称行",
+                              "width": "fill_container",
+                              "height": 58,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Jyb8Y",
+                                  "name": "视频轨文字",
+                                  "fill": "#1B1A17",
+                                  "content": "视频轨",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 14,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "o5NKAz",
+                              "name": "口播/配音轨名称行",
+                              "width": "fill_container",
+                              "height": 52,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "G6Om8F",
+                                  "name": "口播/配音轨文字",
+                                  "fill": "#1B1A17",
+                                  "content": "口播/配音轨",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 14,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sKo6I",
+                      "name": "段落1编辑列",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "pYJNo",
+                          "name": "段落1标题行",
+                          "width": "fill_container",
+                          "height": 24,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "vHWe5",
+                              "name": "段落1标题",
+                              "fill": "#1B1A17",
+                              "content": "段落 1",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Iy4Ch",
+                          "name": "段落1三轨关联组",
+                          "width": "fill_container",
+                          "height": 188,
+                          "fill": "#FBEBD5",
+                          "cornerRadius": 13,
+                          "stroke": "#BD875F",
+                          "strokeWidth": 1.5,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "o7hGcM",
+                              "name": "段落1阶段标签",
+                              "width": "fill_container",
+                              "height": 46,
+                              "fill": "#F6E2C8",
+                              "cornerRadius": 10,
+                              "stroke": "#D3AD88",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vIAUA",
+                                  "name": "段落1阶段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "【阶段一：准备阶段】",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "DqQSZ",
+                                  "name": "段落1阶段时长",
+                                  "fill": "#5C5144",
+                                  "content": "5.2s",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 12
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "zn9QE",
+                              "name": "段落1视频片段",
+                              "width": "fill_container",
+                              "height": 58,
+                              "fill": "#FCF8EF",
+                              "cornerRadius": 10,
+                              "stroke": "#D1BAA1",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": [
+                                6,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 7,
+                                  "id": "K0far",
+                                  "name": "段落1视频缩略图",
+                                  "fill": {
+                                    "type": "image",
+                                    "enabled": true,
+                                    "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                                    "mode": "stretch",
+                                    "transform": [
+                                      24.571428571428573,
+                                      0,
+                                      0,
+                                      17.454545454545453,
+                                      -2.75,
+                                      -14.431818181818182
+                                    ]
+                                  },
+                                  "width": 51,
+                                  "height": 43
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "s7iNV",
+                                  "name": "段落1视频片段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "片段 1",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "L932P",
+                                  "name": "段落1视频弹性间距",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ron4w",
+                                  "name": "段落1画面速度",
+                                  "height": 24,
+                                  "fill": "#F7E6CF",
+                                  "cornerRadius": 7,
+                                  "padding": [
+                                    0,
+                                    7
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "p20HY",
+                                      "name": "段落1画面速度文字",
+                                      "fill": "#8B592F",
+                                      "content": "1.2×",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xmIZ2",
+                              "name": "段落1口播配音",
+                              "width": "fill_container",
+                              "height": 52,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 10,
+                              "stroke": "#DDD5C7",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vSx5F",
+                                  "name": "段落1口播稿",
+                                  "fill": "#1B1A17",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "今天我们来分享这个录屏工具…",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "e5ada",
+                                  "name": "段落1口播时长标记",
+                                  "height": 25,
+                                  "fill": "#EDE8DE",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    0,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "fdMe6",
+                                      "name": "段落1口播时长",
+                                      "fill": "#5C5144",
+                                      "content": "5.2s",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 11
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "j3Pie",
+                      "name": "段落2编辑列",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Oulyu",
+                          "name": "段落2标题行",
+                          "width": "fill_container",
+                          "height": 24,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "anidJ",
+                              "name": "段落2标题",
+                              "fill": "#1B1A17",
+                              "content": "段落 2",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "CS9rO",
+                          "name": "段落2三轨关联组",
+                          "width": "fill_container",
+                          "height": 188,
+                          "fill": "#F8F0E3",
+                          "cornerRadius": 13,
+                          "stroke": "#DFCFBC",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "a9B20",
+                              "name": "段落2阶段标签",
+                              "width": "fill_container",
+                              "height": 46,
+                              "fill": "#F6E2C8",
+                              "cornerRadius": 10,
+                              "stroke": "#D3AD88",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "klpWX",
+                                  "name": "段落2阶段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "【阶段二：开始阶段】",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "IjWks",
+                                  "name": "段落2阶段时长",
+                                  "fill": "#5C5144",
+                                  "content": "6.4s",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 12
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Mjz3O",
+                              "name": "段落2视频片段",
+                              "width": "fill_container",
+                              "height": 58,
+                              "fill": "#FCF8EF",
+                              "cornerRadius": 10,
+                              "stroke": "#D1BAA1",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": [
+                                6,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 7,
+                                  "id": "NfGzE",
+                                  "name": "段落2视频缩略图",
+                                  "fill": {
+                                    "type": "image",
+                                    "enabled": true,
+                                    "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                                    "mode": "stretch",
+                                    "transform": [
+                                      24.571428571428573,
+                                      0,
+                                      0,
+                                      17.454545454545453,
+                                      -9.053571428571429,
+                                      -14.431818181818182
+                                    ]
+                                  },
+                                  "width": 51,
+                                  "height": 43
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qRuCX",
+                                  "name": "段落2视频片段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "片段 2",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "TTaWE",
+                                  "name": "段落2视频弹性间距",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Fj6Xg",
+                                  "name": "段落2画面速度",
+                                  "height": 24,
+                                  "fill": "#F7E6CF",
+                                  "cornerRadius": 7,
+                                  "padding": [
+                                    0,
+                                    7
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "rmewQ",
+                                      "name": "段落2画面速度文字",
+                                      "fill": "#8B592F",
+                                      "content": "0.9×",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "O8AbE",
+                              "name": "段落2口播配音",
+                              "width": "fill_container",
+                              "height": 52,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 10,
+                              "stroke": "#DDD5C7",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "zX8hs",
+                                  "name": "段落2口播稿",
+                                  "fill": "#1B1A17",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "接着点击这里进行调整…",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ift0W",
+                                  "name": "段落2口播时长标记",
+                                  "height": 25,
+                                  "fill": "#EDE8DE",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    0,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "SYsih",
+                                      "name": "段落2口播时长",
+                                      "fill": "#5C5144",
+                                      "content": "6.4s",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 11
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "GAwyC",
+                      "name": "段落3编辑列",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "s6T9Z",
+                          "name": "段落3标题行",
+                          "width": "fill_container",
+                          "height": 24,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "TOboQ",
+                              "name": "段落3标题",
+                              "fill": "#1B1A17",
+                              "content": "段落 3",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bfxKa",
+                          "name": "段落3三轨关联组",
+                          "width": "fill_container",
+                          "height": 188,
+                          "fill": "#F8F0E3",
+                          "cornerRadius": 13,
+                          "stroke": "#DFCFBC",
+                          "strokeWidth": 1,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "I4p9Ai",
+                              "name": "段落3阶段标签",
+                              "width": "fill_container",
+                              "height": 46,
+                              "fill": "#F6E2C8",
+                              "cornerRadius": 10,
+                              "stroke": "#D3AD88",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZJEpT",
+                                  "name": "段落3阶段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "【阶段三：演示阶段】",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "p9vhuF",
+                                  "name": "段落3阶段时长",
+                                  "fill": "#5C5144",
+                                  "content": "4.8s",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 12
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ftRPx",
+                              "name": "段落3视频片段",
+                              "width": "fill_container",
+                              "height": 58,
+                              "fill": "#FCF8EF",
+                              "cornerRadius": 10,
+                              "stroke": "#D1BAA1",
+                              "strokeWidth": 1,
+                              "gap": 10,
+                              "padding": [
+                                6,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 7,
+                                  "id": "l0KuNe",
+                                  "name": "段落3视频缩略图",
+                                  "fill": {
+                                    "type": "image",
+                                    "enabled": true,
+                                    "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                                    "mode": "stretch",
+                                    "transform": [
+                                      24.571428571428573,
+                                      0,
+                                      0,
+                                      17.454545454545453,
+                                      -15.678571428571429,
+                                      -14.431818181818182
+                                    ]
+                                  },
+                                  "width": 51,
+                                  "height": 43
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "VKfV9",
+                                  "name": "段落3视频片段名称",
+                                  "fill": "#1B1A17",
+                                  "content": "片段 3",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "CN9XF",
+                                  "name": "段落3视频弹性间距",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "vWo6Q",
+                                  "name": "段落3画面速度",
+                                  "height": 24,
+                                  "fill": "#F7E6CF",
+                                  "cornerRadius": 7,
+                                  "padding": [
+                                    0,
+                                    7
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "NyXOu",
+                                      "name": "段落3画面速度文字",
+                                      "fill": "#8B592F",
+                                      "content": "1.1×",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 12
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d8vlNq",
+                              "name": "段落3口播配音",
+                              "width": "fill_container",
+                              "height": 52,
+                              "fill": "#FFFCF7",
+                              "cornerRadius": 10,
+                              "stroke": "#DDD5C7",
+                              "strokeWidth": 1,
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pvVVe",
+                                  "name": "段落3口播稿",
+                                  "fill": "#1B1A17",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "最后点击保存并导出即可…",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 13
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "mVsR8",
+                                  "name": "段落3口播时长标记",
+                                  "height": 25,
+                                  "fill": "#EDE8DE",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    0,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "KsHY9",
+                                      "name": "段落3口播时长",
+                                      "fill": "#5C5144",
+                                      "content": "4.8s",
+                                      "fontFamily": "Noto Sans SC",
+                                      "fontSize": 11
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zxGc5",
+                      "name": "新增段落列",
+                      "width": 120,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "kR714",
+                          "name": "新增段落标题对齐空白",
+                          "width": "fill_container",
+                          "height": 24
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Dd8SI",
+                          "name": "唯一添加新段落入口",
+                          "width": "fill_container",
+                          "height": 188,
+                          "fill": "#FCF8F0",
+                          "cornerRadius": 13,
+                          "stroke": "#D9C9B6",
+                          "strokeWidth": 1,
+                          "gap": 5,
+                          "padding": [
+                            0,
+                            8
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "QcX1b",
+                              "name": "添加新段落加号",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "plus",
+                              "library": "lucide",
+                              "fill": "#A77247"
+                            },
+                            {
+                              "type": "text",
+                              "id": "qlD0v",
+                              "name": "添加新段落文字",
+                              "fill": "#A77247",
+                              "content": "添加新段落",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Qg8NB",
+      "x": 1636,
+      "y": 0,
+      "name": "02 导出与发布 · 封面工作台 V2",
+      "context": "与剪辑制作页共用侧栏及项目顶栏。设计稿，不代表发布功能已实现。",
+      "clip": true,
+      "width": 1536,
+      "height": 900,
+      "fill": "#F5F0E7",
+      "children": [
+        {
+          "id": "uTM2r",
+          "type": "ref",
+          "ref": "ut6YV",
+          "name": "共用三入口侧栏",
+          "width": 192,
+          "height": "fill_container"
+        },
+        {
+          "type": "frame",
+          "id": "JsduY",
+          "name": "导出发布主内容",
+          "width": "fill_container",
+          "height": "fill_container",
+          "layout": "vertical",
+          "gap": 16,
+          "padding": [
+            0,
+            24,
+            20,
+            24
+          ],
+          "children": [
+            {
+              "id": "V94eU0",
+              "type": "ref",
+              "ref": "DzK5X",
+              "name": "共用项目顶栏实例",
+              "width": "fill_container",
+              "height": 64
+            },
+            {
+              "type": "frame",
+              "id": "hI5Ic",
+              "name": "封面预览与发布参数",
+              "width": "fill_container",
+              "height": 444,
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "vpn1G",
+                  "name": "封面预览居中区域",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "A7NGC",
+                      "name": "竖屏封面与字幕预览",
+                      "clip": true,
+                      "width": 220,
+                      "height": 392,
+                      "fill": "#30393C",
+                      "cornerRadius": 18,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#4A3F2A1A",
+                        "offset": {
+                          "x": 0,
+                          "y": 8
+                        },
+                        "blur": 18
+                      },
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "mnAq5",
+                          "x": 0,
+                          "y": 0,
+                          "name": "封面上部渐变底色",
+                          "fill": {
+                            "type": "gradient",
+                            "gradientType": "linear",
+                            "enabled": true,
+                            "rotation": 180,
+                            "size": {
+                              "height": 1
+                            },
+                            "colors": [
+                              {
+                                "color": "#303A3F",
+                                "position": 0
+                              },
+                              {
+                                "color": "#5A5E58",
+                                "position": 1
+                              }
+                            ]
+                          },
+                          "width": 220,
+                          "height": 128
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "tHFIg",
+                          "x": 0,
+                          "y": 128,
+                          "name": "封面原片画面",
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "../../AI-Workspace/Projects/短视频工具/design/assets/export-reference-v2.png",
+                            "mode": "stretch",
+                            "transform": [
+                              6.198198198198198,
+                              0,
+                              0,
+                              5.818181818181818,
+                              -1.2567567567567568,
+                              -1.6742424242424243
+                            ]
+                          },
+                          "width": 220,
+                          "height": 131
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "D8mfFo",
+                          "x": 0,
+                          "y": 259,
+                          "name": "封面下部渐变底色",
+                          "fill": {
+                            "type": "gradient",
+                            "gradientType": "linear",
+                            "enabled": true,
+                            "rotation": 180,
+                            "size": {
+                              "height": 1
+                            },
+                            "colors": [
+                              {
+                                "color": "#5C6058",
+                                "position": 0
+                              },
+                              {
+                                "color": "#232A2D",
+                                "position": 0.6
+                              },
+                              {
+                                "color": "#293235",
+                                "position": 1
+                              }
+                            ]
+                          },
+                          "width": 220,
+                          "height": 133
+                        },
+                        {
+                          "type": "text",
+                          "id": "pXEwQ",
+                          "x": 10,
+                          "y": 68,
+                          "name": "实际封面标题预览",
+                          "fill": "#E8C08C",
+                          "textGrowth": "fixed-width-height",
+                          "width": 200,
+                          "height": 42,
+                          "content": "3步学会视频剪辑",
+                          "textAlign": "center",
+                          "textAlignVertical": "middle",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 22,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "k02fLF",
+                          "x": 10,
+                          "y": 288,
+                          "name": "口播字幕预览",
+                          "fill": "#FFFFFF",
+                          "textGrowth": "fixed-width-height",
+                          "width": 200,
+                          "height": 42,
+                          "content": "今天我们来分享这个录屏工具",
+                          "lineHeight": 1.4,
+                          "textAlign": "center",
+                          "textAlignVertical": "middle",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 12
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dtbMl",
+                  "name": "导出步骤与平台配置",
+                  "width": 600,
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": 14,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Qy2jr",
+                      "name": "导出步骤与开始生成",
+                      "width": "fill_container",
+                      "height": 42,
+                      "gap": 10,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Q163R",
+                          "name": "剪辑步骤已完成",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "o2X2K",
+                              "name": "已完成剪辑步骤文字",
+                              "fill": "#8B857C",
+                              "content": "01 剪辑与制作",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "QIkEV",
+                              "name": "剪辑完成勾号",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "check",
+                              "library": "lucide",
+                              "fill": "#8B857C"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "B3NGt",
+                          "name": "当前导出与发布步骤",
+                          "height": 38,
+                          "fill": "#F7E1C8",
+                          "cornerRadius": 12,
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "GUxwh",
+                              "name": "当前步骤文字",
+                              "fill": "#1B1A17",
+                              "content": "02 导出与发布",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "a95jh",
+                              "name": "当前步骤标记",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "check",
+                              "library": "lucide",
+                              "fill": "#1B1A17"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fEtg3",
+                          "name": "开始生成按钮",
+                          "height": 40,
+                          "fill": "#C97840",
+                          "cornerRadius": 20,
+                          "padding": [
+                            0,
+                            24
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "P0feC",
+                              "name": "开始生成文字",
+                              "fill": "#FFFFFF",
+                              "content": "开始生成",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "bUsFT",
+                      "name": "发布平台与参数面板",
+                      "width": "fill_container",
+                      "height": 172,
+                      "fill": "#FFFCF7",
+                      "cornerRadius": 18,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "SOMDz",
+                          "name": "发布平台与参数标题",
+                          "fill": "#1B1A17",
+                          "content": "发布平台与参数",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 21,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "s8vTP6",
+                          "name": "视频比例标签",
+                          "fill": "#1B1A17",
+                          "content": "视频比例",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 15,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UrjES",
+                          "name": "导出视频比例选择",
+                          "width": 245,
+                          "height": 40,
+                          "fill": "#F8F3EA",
+                          "cornerRadius": 11,
+                          "stroke": "#D9CFC0",
+                          "strokeWidth": 1,
+                          "padding": [
+                            0,
+                            13
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KAmji",
+                              "name": "导出视频比例当前值",
+                              "fill": "#1B1A17",
+                              "content": "竖屏 9:16",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16
+                            },
+                            {
+                              "type": "icon",
+                              "id": "MwqR6",
+                              "name": "导出视频比例展开箭头",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "#5A544A"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "FIekd",
+                      "name": "发布平台多选面板",
+                      "width": "fill_container",
+                      "height": 172,
+                      "fill": "#FFFCF7",
+                      "cornerRadius": 18,
+                      "layout": "vertical",
+                      "gap": 12,
+                      "padding": 16,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "BojtZ",
+                          "name": "发布平台多选标题",
+                          "fill": "#1B1A17",
+                          "content": "发布平台（多选）",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 21,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "TIfVY",
+                          "name": "三个社媒平台选择",
+                          "width": "fill_container",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "zeBnE",
+                              "name": "抖音发布选项",
+                              "height": 36,
+                              "fill": "#F8E5CE",
+                              "cornerRadius": 11,
+                              "stroke": "#CEA57F",
+                              "strokeWidth": 1,
+                              "gap": 8,
+                              "padding": [
+                                0,
+                                13
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "path",
+                                  "id": "q2rxT",
+                                  "name": "抖音项目原有平台图标",
+                                  "geometry": "...",
+                                  "viewBox": [
+                                    0,
+                                    0,
+                                    24,
+                                    24
+                                  ],
+                                  "fill": "#1B1A17",
+                                  "width": 20,
+                                  "height": 20
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "GFUg7",
+                                  "name": "抖音平台文字",
+                                  "fill": "#1B1A17",
+                                  "content": "抖音",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "UGair",
+                                  "name": "抖音已选勾号",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "#B8612A"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "YlzI4",
+                              "name": "小红书发布选项",
+                              "height": 36,
+                              "fill": "#F8E5CE",
+                              "cornerRadius": 11,
+                              "stroke": "#CEA57F",
+                              "strokeWidth": 1,
+                              "gap": 8,
+                              "padding": [
+                                0,
+                                13
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "path",
+                                  "id": "M9NASj",
+                                  "name": "小红书项目原有平台图标",
+                                  "geometry": "...",
+                                  "viewBox": [
+                                    0,
+                                    0,
+                                    24,
+                                    24
+                                  ],
+                                  "width": 20,
+                                  "height": 20,
+                                  "stroke": "#B8612A",
+                                  "strokeWidth": 1.6,
+                                  "strokeLinejoin": "round",
+                                  "strokeLinecap": "round"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "HSLCo",
+                                  "name": "小红书平台文字",
+                                  "fill": "#1B1A17",
+                                  "content": "小红书",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "vWPxx",
+                                  "name": "小红书已选勾号",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "#B8612A"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Z2d8ma",
+                              "name": "视频号发布选项",
+                              "height": 36,
+                              "fill": "#F8E5CE",
+                              "cornerRadius": 11,
+                              "stroke": "#CEA57F",
+                              "strokeWidth": 1,
+                              "gap": 8,
+                              "padding": [
+                                0,
+                                13
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "path",
+                                  "id": "d0a7k5",
+                                  "name": "视频号项目原有平台图标",
+                                  "geometry": "...",
+                                  "viewBox": [
+                                    0,
+                                    0,
+                                    24,
+                                    24
+                                  ],
+                                  "width": 20,
+                                  "height": 20,
+                                  "stroke": "#1B1A17",
+                                  "strokeWidth": 1.6,
+                                  "strokeLinejoin": "round",
+                                  "strokeLinecap": "round"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "JFwwP",
+                                  "name": "视频号平台文字",
+                                  "fill": "#1B1A17",
+                                  "content": "视频号",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "Gh97g",
+                                  "name": "视频号已选勾号",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "#B8612A"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "xfN9A",
+                          "name": "同时导出口播稿选项",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "SsZmJ",
+                              "name": "口播稿已选择方框",
+                              "width": 18,
+                              "height": 18,
+                              "fill": "#BB763E",
+                              "cornerRadius": 5,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "TbMwt",
+                                  "name": "导出口播稿勾号",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "#FFFFFF"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "Tupv3",
+                              "name": "同时导出口播稿文字",
+                              "fill": "#5A544A",
+                              "content": "同时导出口播稿",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 13
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Rtbyn",
+              "name": "封面与导出设置双栏",
+              "width": "fill_container",
+              "height": 340,
+              "gap": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "tEnvX",
+                  "name": "封面设置面板",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 20,
+                  "layout": "vertical",
+                  "gap": 22,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "hZB8D",
+                      "name": "封面设置标题",
+                      "fill": "#1B1A17",
+                      "content": "封面设置",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 22,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Udlku",
+                      "name": "封面标题设置行",
+                      "width": "fill_container",
+                      "height": 44,
+                      "gap": 18,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "QWP4b",
+                          "name": "封面标题标签容器",
+                          "width": 78,
+                          "height": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "z9i6XD",
+                              "name": "封面标题字段名",
+                              "fill": "#1B1A17",
+                              "content": "封面标题",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "wj6nf",
+                          "name": "封面标题输入框",
+                          "width": "fill_container",
+                          "height": 44,
+                          "fill": "#F8F3EA",
+                          "cornerRadius": 11,
+                          "stroke": "#D9CFC0",
+                          "strokeWidth": 1,
+                          "padding": [
+                            0,
+                            13
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wyFdx",
+                              "name": "已输入封面标题",
+                              "fill": "#1B1A17",
+                              "content": "3步学会视频剪辑",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "ZqaA3",
+                              "name": "封面标题字数",
+                              "fill": "#79746C",
+                              "content": "8/40",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 13
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Je5lS",
+                      "name": "封面样式设置行",
+                      "width": "fill_container",
+                      "height": 40,
+                      "gap": 18,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "OH5zr",
+                          "name": "封面样式标签容器",
+                          "width": 78,
+                          "height": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "e8EPAk",
+                              "name": "封面样式字段名",
+                              "fill": "#1B1A17",
+                              "content": "封面样式",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RHLCP",
+                          "name": "四种封面风格分段选择",
+                          "width": "fill_container",
+                          "height": 40,
+                          "fill": "#EDE7DC",
+                          "cornerRadius": 11,
+                          "gap": 3,
+                          "padding": 3,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "riHyZ",
+                              "name": "极简封面风格",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "#F6DDBF",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "SeczW",
+                                  "name": "极简封面风格文字",
+                                  "fill": "#1B1A17",
+                                  "content": "极简",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Y99pZT",
+                              "name": "居中封面风格",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "xxKBa",
+                                  "name": "居中封面风格文字",
+                                  "fill": "#1B1A17",
+                                  "content": "居中",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "p0Zz9",
+                              "name": "大字封面风格",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "fKwOh",
+                                  "name": "大字封面风格文字",
+                                  "fill": "#1B1A17",
+                                  "content": "大字",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "T1GOLF",
+                              "name": "双语封面风格",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "iQUcZ",
+                                  "name": "双语封面风格文字",
+                                  "fill": "#1B1A17",
+                                  "content": "双语",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Cwgrz",
+                      "name": "封面图源设置行",
+                      "width": "fill_container",
+                      "height": 40,
+                      "gap": 18,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "R7FXnz",
+                          "name": "封面图源标签容器",
+                          "width": 78,
+                          "height": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Fz7jH",
+                              "name": "封面图源字段名",
+                              "fill": "#1B1A17",
+                              "content": "封面图源",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "S7Zhl",
+                          "name": "封面图源选择",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "J9I1qD",
+                              "name": "视频截图按钮",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "#F8E1C6",
+                              "cornerRadius": 11,
+                              "stroke": "#C99C72",
+                              "strokeWidth": 1,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "M58iEM",
+                                  "name": "视频截图文字",
+                                  "fill": "#1B1A17",
+                                  "content": "视频截图",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vNdRB",
+                              "name": "上传自定义封面按钮",
+                              "width": "fill_container",
+                              "height": 40,
+                              "fill": "#EDE7DC",
+                              "cornerRadius": 11,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "xW9n7",
+                                  "name": "上传自定义封面文字",
+                                  "fill": "#1B1A17",
+                                  "content": "上传自定义封面",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "mIF5g",
+                  "name": "导出设置面板",
+                  "width": 600,
+                  "height": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 20,
+                  "layout": "vertical",
+                  "gap": 20,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "gojcr",
+                      "name": "导出设置标题",
+                      "fill": "#1B1A17",
+                      "content": "导出设置",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 22,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "L3tDtI",
+                      "name": "分辨率设置行",
+                      "width": "fill_container",
+                      "height": 42,
+                      "gap": 18,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "WyjW0",
+                          "name": "分辨率标签容器",
+                          "width": 70,
+                          "height": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ieIvv",
+                              "name": "分辨率字段名",
+                              "fill": "#1B1A17",
+                              "content": "分辨率",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "I173fH",
+                          "name": "导出分辨率选择框",
+                          "width": 220,
+                          "height": 42,
+                          "fill": "#F8F3EA",
+                          "cornerRadius": 11,
+                          "stroke": "#D9CFC0",
+                          "strokeWidth": 1,
+                          "padding": [
+                            0,
+                            13
+                          ],
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "g1XS8",
+                              "name": "导出分辨率当前值",
+                              "fill": "#1B1A17",
+                              "content": "1080P",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16
+                            },
+                            {
+                              "type": "icon",
+                              "id": "rlsQG",
+                              "name": "导出分辨率展开图标",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "#5A544A"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "k8LNi",
+                      "name": "帧率设置行",
+                      "width": "fill_container",
+                      "height": 40,
+                      "gap": 18,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "p0M0w",
+                          "name": "帧率标签容器",
+                          "width": 70,
+                          "height": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "sckYe",
+                              "name": "帧率字段名",
+                              "fill": "#1B1A17",
+                              "content": "帧率",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "t9usN",
+                          "name": "帧率分段选择",
+                          "width": 220,
+                          "height": 40,
+                          "fill": "#EDE7DC",
+                          "cornerRadius": 11,
+                          "gap": 3,
+                          "padding": 3,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Y9E9e",
+                              "name": "30 fps选项",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "fill": "#F6DDBF",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "v9FMW",
+                                  "name": "30 fps文字",
+                                  "fill": "#1B1A17",
+                                  "content": "30 fps",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "FNExq",
+                              "name": "60 fps选项",
+                              "width": "fill_container",
+                              "height": "fill_container",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "aYjn4",
+                                  "name": "60 fps文字",
+                                  "fill": "#1B1A17",
+                                  "content": "60 fps",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 15
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gNyD3",
+                      "name": "导出操作弹性间距",
+                      "width": "fill_container",
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "M9qOOx",
+                      "name": "返回与确认导出操作",
+                      "width": "fill_container",
+                      "height": 48,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "f8Kwu",
+                          "name": "返回剪辑按钮",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "zHKMK",
+                              "name": "返回剪辑箭头",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "arrow-left",
+                              "library": "lucide",
+                              "fill": "#79746C"
+                            },
+                            {
+                              "type": "text",
+                              "id": "BkHAd",
+                              "name": "返回剪辑文字",
+                              "fill": "#79746C",
+                              "content": "返回剪辑",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 14
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "CHsJW",
+                          "name": "确认并导出发布按钮",
+                          "height": 48,
+                          "fill": "#D9742C",
+                          "cornerRadius": 14,
+                          "padding": [
+                            0,
+                            22
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "d1CWgr",
+                              "name": "确认导出发布文字",
+                              "fill": "#FFFFFF",
+                              "content": "确认并导出发布",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

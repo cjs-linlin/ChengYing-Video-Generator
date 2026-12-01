@@ -1,0 +1,1020 @@
+{
+  "total": 2484,
+  "highlighted": 293,
+  "contrastFailures": [],
+  "glass": [
+    {
+      "id": "Td5c4",
+      "name": "任务首页侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "G6mV3",
+      "name": "缺项示例共用侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "e1Wh9",
+      "name": "配音与背景音乐联动面板",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "B5wJL6",
+      "name": "字幕样式面板",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "quoRc",
+      "name": "阶段转场动效面板",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "lh6H3",
+      "name": "按阶段对齐的三轨编辑区",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "uTM2r",
+      "name": "共用三入口侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "kZ32O",
+      "name": "共享视频预览实例 · 封面导出",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "dtbMl",
+      "name": "与视频预览等高的发布设置面板",
+      "fill": "#FFFFFFE0",
+      "radius": 24
+    },
+    {
+      "id": "L8NCBv",
+      "name": "成品页侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "Ke2U9",
+      "name": "共享视频预览组件",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "bKHb9",
+      "name": "成品导出目录与全部导出分区",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "OuX8J",
+      "name": "平台封面管理面板",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "NZzRm",
+      "name": "成套模板页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "U8WEP",
+      "name": "日常宣发素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "p5grQi",
+      "name": "知识讲解素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "jP2ou",
+      "name": "横屏演示素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "HDHJi",
+      "name": "产品介绍素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "ynmyj",
+      "name": "使用教程素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "lJxjZ",
+      "name": "功能更新素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "W9myRY",
+      "name": "活动预告素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "vzJ1D",
+      "name": "录屏教学素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "cK7MJ",
+      "name": "配音页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "WE5ko",
+      "name": "晓晓女声 · 标准口播素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "Catc0",
+      "name": "云希男声 · 标准讲解素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "z5DXL",
+      "name": "晓伊女声 · 轻快口播素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "eLz9P",
+      "name": "云扬男声 · 从容播报素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "LtpMk",
+      "name": "晓晓女声 · 温柔旁白素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "DIY8O",
+      "name": "云希男声 · 轻快介绍素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "rOMUt",
+      "name": "晓伊女声 · 产品说明素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "UZrJD",
+      "name": "云扬男声 · 新闻播报素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "FxBB4",
+      "name": "字幕页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "SxUpQ",
+      "name": "极简白字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "reG36",
+      "name": "黄字强调素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "L9lgKv",
+      "name": "清透白字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "q5rIeM",
+      "name": "大字醒目素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "KREzb",
+      "name": "简洁黄字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "ejPzQ",
+      "name": "低位白字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "lntEr",
+      "name": "大字黑底素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "xnsk7",
+      "name": "细字字幕素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "WazQz",
+      "name": "背景音乐页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "RnajS",
+      "name": "轻快钢琴素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "mLxmR",
+      "name": "节奏律动素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "NVKVp",
+      "name": "温暖吉他素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "Vf3f7",
+      "name": "简约氛围素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "oWFdt",
+      "name": "轻柔电子素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "aChT5",
+      "name": "清晨木吉他素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "AnJZJ",
+      "name": "明亮鼓点素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "JN6H9",
+      "name": "安静钢琴素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "HQspn",
+      "name": "封面页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "I676E",
+      "name": "简约标题素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "azI2u",
+      "name": "大字突出素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "SBfly",
+      "name": "清透留白素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "HyvJx",
+      "name": "双语标题素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "rLXpM",
+      "name": "底部标题素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "M6jOHr",
+      "name": "居中白字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "CqLpj",
+      "name": "横屏封面素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "Oe96i",
+      "name": "居中黑字素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "EjtzQ",
+      "name": "图片素材页素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "vkF1J",
+      "name": "暖白底纹.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "D8mk0c",
+      "name": "深色背景.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "QmRbM",
+      "name": "摄影 IP.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "Gb3i9",
+      "name": "录屏截图.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "AxoZw",
+      "name": "秋日画面.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "oH2CP",
+      "name": "浅色纸纹.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "mNsOt",
+      "name": "视频背景.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "K6ibUa",
+      "name": "摄影形象.png素材卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "mOYWB",
+      "name": "编辑配音配置共用素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "owUc5",
+      "name": "编辑配音配置单列表单卡片",
+      "fill": "#FFFFFFE0",
+      "radius": 24
+    },
+    {
+      "id": "m4p3R",
+      "name": "编辑配音配置等高预览卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "B32qu",
+      "name": "编辑字幕样式共用素材库侧栏",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    },
+    {
+      "id": "YucN5",
+      "name": "编辑字幕样式单列表单卡片",
+      "fill": "#FFFFFFE0",
+      "radius": 24
+    },
+    {
+      "id": "T4z84e",
+      "name": "编辑字幕样式等高预览卡片",
+      "fill": "#FFFFFFB8",
+      "radius": 24
+    }
+  ],
+  "nonTokenFillColors": {
+    "#24292C": [
+      {
+        "id": "MMfSX",
+        "name": "剪辑页手机外壳",
+        "type": "frame"
+      }
+    ],
+    "#3D4549": [
+      {
+        "id": "aEcqz",
+        "name": "剪辑页静音键",
+        "type": "rectangle"
+      },
+      {
+        "id": "yYGWe",
+        "name": "剪辑页音量键",
+        "type": "rectangle"
+      },
+      {
+        "id": "yL2nX",
+        "name": "剪辑页电源键",
+        "type": "rectangle"
+      }
+    ],
+    "#070A0B": [
+      {
+        "id": "qQsqs",
+        "name": "剪辑页手机屏幕",
+        "type": "frame"
+      }
+    ],
+    "#A3A9A5": [
+      {
+        "id": "vM8zO",
+        "name": "剪辑竖屏视频预览",
+        "type": "frame"
+      }
+    ],
+    "#00000088": [
+      {
+        "id": "VUsX5",
+        "name": "选中字幕实际显示位置",
+        "type": "frame"
+      },
+      {
+        "id": "mZzH8",
+        "name": "极简白字字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "cl6mG",
+        "name": "黄字强调字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "ectbd",
+        "name": "大字醒目字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "dxbzq",
+        "name": "低位白字字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "liszp",
+        "name": "大字黑底字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "fQrVN",
+        "name": "细字字幕字幕样式示例",
+        "type": "frame"
+      }
+    ],
+    "#080B0D": [
+      {
+        "id": "BY5eV",
+        "name": "剪辑页顶部摄像模组",
+        "type": "rectangle"
+      }
+    ],
+    "#17232B": [
+      {
+        "id": "ZlVYp",
+        "name": "剪辑页前置镜头",
+        "type": "ellipse"
+      }
+    ],
+    "#E1E5E6CC": [
+      {
+        "id": "prSaN",
+        "name": "剪辑页底部手势条",
+        "type": "rectangle"
+      }
+    ],
+    "#2D2D2C": [
+      {
+        "id": "NEXo9",
+        "name": "极简白字样式预览",
+        "type": "frame"
+      },
+      {
+        "id": "bFOqS",
+        "name": "底衬模板样式预览",
+        "type": "frame"
+      },
+      {
+        "id": "lrwtN",
+        "name": "描边黄字样式预览",
+        "type": "frame"
+      }
+    ],
+    "#F3D76D": [
+      {
+        "id": "myEEh",
+        "name": "描边黄字示例文字",
+        "type": "text"
+      }
+    ],
+    "#30393C": [
+      {
+        "id": "kZ32O/N5zv0",
+        "name": "已生成视频画面",
+        "type": "frame"
+      },
+      {
+        "id": "N5zv0",
+        "name": "已生成视频画面",
+        "type": "frame"
+      },
+      {
+        "id": "ceLBp",
+        "name": "小红书已保存封面画面",
+        "type": "frame"
+      }
+    ],
+    "#E8C08C": [
+      {
+        "id": "kZ32O/YPbwe",
+        "name": "实际封面标题预览",
+        "type": "text"
+      },
+      {
+        "id": "YPbwe",
+        "name": "实际封面标题预览",
+        "type": "text"
+      },
+      {
+        "id": "tDVBN",
+        "name": "实际封面标题预览",
+        "type": "text"
+      }
+    ],
+    "#00000000": [
+      {
+        "id": "bUsFT",
+        "name": "视频参数设置分区",
+        "type": "frame"
+      },
+      {
+        "id": "FIekd",
+        "name": "发布平台设置分区",
+        "type": "frame"
+      },
+      {
+        "id": "tEnvX",
+        "name": "封面设置分区",
+        "type": "frame"
+      },
+      {
+        "id": "aRzh5",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "o71ajX",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "RsBsw",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "qd2b8",
+        "name": "清透白字字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "j1QN8",
+        "name": "简洁黄字字幕样式示例",
+        "type": "frame"
+      },
+      {
+        "id": "zvcGi",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "diiTn",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "M2adJ",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "cyYBw",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "FbH0k",
+        "name": "首页导航",
+        "type": "frame"
+      },
+      {
+        "id": "oV6VE",
+        "name": "底部位置选项更低",
+        "type": "frame"
+      },
+      {
+        "id": "wwI5u",
+        "name": "底部位置选项稍高",
+        "type": "frame"
+      },
+      {
+        "id": "O40rJ",
+        "name": "底部位置选项更高",
+        "type": "frame"
+      },
+      {
+        "id": "OTHox",
+        "name": "蒙版类型选项背景图片",
+        "type": "frame"
+      }
+    ],
+    "#4C595B": [
+      {
+        "id": "cEtIC",
+        "name": "日常宣发画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "qM9xo",
+        "name": "知识讲解画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "dSVpb",
+        "name": "横屏演示画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "tFNTL",
+        "name": "产品介绍画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "S6nDO",
+        "name": "使用教程画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "e6VPX",
+        "name": "功能更新画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "KYevz",
+        "name": "活动预告画幅预览",
+        "type": "frame"
+      },
+      {
+        "id": "DQ0Xb",
+        "name": "录屏教学画幅预览",
+        "type": "frame"
+      }
+    ],
+    "#F0C690": [
+      {
+        "id": "TIM0K",
+        "name": "日常宣发封面示意",
+        "type": "text"
+      },
+      {
+        "id": "PJy9e",
+        "name": "知识讲解封面示意",
+        "type": "text"
+      },
+      {
+        "id": "txfkx",
+        "name": "横屏演示封面示意",
+        "type": "text"
+      },
+      {
+        "id": "TOG3K",
+        "name": "产品介绍封面示意",
+        "type": "text"
+      },
+      {
+        "id": "H6yCzb",
+        "name": "使用教程封面示意",
+        "type": "text"
+      },
+      {
+        "id": "jFhgf",
+        "name": "功能更新封面示意",
+        "type": "text"
+      },
+      {
+        "id": "j9GMyH",
+        "name": "活动预告封面示意",
+        "type": "text"
+      },
+      {
+        "id": "pEWdm",
+        "name": "录屏教学封面示意",
+        "type": "text"
+      }
+    ],
+    "#F5D75D": [
+      {
+        "id": "oOtN6",
+        "name": "黄字强调字幕文字",
+        "type": "text"
+      },
+      {
+        "id": "iCZkk",
+        "name": "简洁黄字字幕文字",
+        "type": "text"
+      }
+    ],
+    "#EAC79A": [
+      {
+        "id": "gWdxI",
+        "name": "简约标题标题预览",
+        "type": "text"
+      },
+      {
+        "id": "kIDVq",
+        "name": "双语标题标题预览",
+        "type": "text"
+      }
+    ],
+    "#E8E2D6": [
+      {
+        "id": "YhM9s",
+        "name": "清透留白视觉预览",
+        "type": "frame"
+      },
+      {
+        "id": "VsmLW",
+        "name": "居中黑字视觉预览",
+        "type": "frame"
+      }
+    ],
+    "#242420": [
+      {
+        "id": "cFb33",
+        "name": "清透留白标题预览",
+        "type": "text"
+      },
+      {
+        "id": "w2USD",
+        "name": "居中黑字标题预览",
+        "type": "text"
+      }
+    ],
+    "#F2E9DC": [
+      {
+        "id": "cdSxZ",
+        "name": "双语封面副标题",
+        "type": "text"
+      }
+    ],
+    "#202523": [
+      {
+        "id": "aHl3w",
+        "name": "横屏封面视觉预览",
+        "type": "frame"
+      }
+    ],
+    "#2D3739": [
+      {
+        "id": "V8ees2",
+        "name": "深色背景.png视觉预览",
+        "type": "frame"
+      }
+    ],
+    "#1A1A1A": [
+      {
+        "id": "h0WHga",
+        "name": "蒙版颜色色块",
+        "type": "rectangle"
+      }
+    ],
+    "#1A1A1A80": [
+      {
+        "id": "Hyxcy",
+        "name": "字幕纯色横带蒙版",
+        "type": "rectangle"
+      }
+    ]
+  },
+  "bounds": [
+    {
+      "id": "KENjC",
+      "name": "首页 · 我的任务 V12",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 900
+      }
+    },
+    {
+      "id": "jDLBW",
+      "name": "任务满高网格 · 四列两行均分余高",
+      "bounds": {
+        "x": 24,
+        "y": 104,
+        "width": 1296,
+        "height": 716
+      }
+    },
+    {
+      "id": "mZec5",
+      "name": "共享沉底分页栏",
+      "bounds": {
+        "x": 24,
+        "y": 836,
+        "width": 1296,
+        "height": 40
+      }
+    },
+    {
+      "id": "UnOpS",
+      "name": "三列顶底对齐的满高编辑区",
+      "bounds": {
+        "x": 24,
+        "y": 96,
+        "width": 1296,
+        "height": 456
+      }
+    },
+    {
+      "id": "MMfSX",
+      "name": "剪辑页手机外壳",
+      "bounds": {
+        "x": 224,
+        "y": 0,
+        "width": 224,
+        "height": 456
+      }
+    },
+    {
+      "id": "e1Wh9",
+      "name": "配音与背景音乐联动面板",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 293,
+        "height": 456
+      }
+    },
+    {
+      "id": "ISCLY",
+      "name": "字幕转场与底部继续操作列",
+      "bounds": {
+        "x": 307,
+        "y": 0,
+        "width": 293,
+        "height": 456
+      }
+    },
+    {
+      "id": "lh6H3",
+      "name": "按阶段对齐的三轨编辑区",
+      "bounds": {
+        "x": 24,
+        "y": 568,
+        "width": 1296,
+        "height": 308
+      }
+    },
+    {
+      "id": "kZ32O",
+      "name": "共享视频预览实例 · 封面导出",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 500,
+        "height": 780
+      }
+    },
+    {
+      "id": "dtbMl",
+      "name": "与视频预览等高的发布设置面板",
+      "bounds": {
+        "x": 520,
+        "y": 0,
+        "width": 776,
+        "height": 780
+      }
+    },
+    {
+      "id": "AoCnM",
+      "name": "共享编辑页保存配置按钮",
+      "bounds": {
+        "x": 1192,
+        "y": 4,
+        "width": 104,
+        "height": 40
+      }
+    },
+    {
+      "id": "owUc5",
+      "name": "编辑配音配置单列表单卡片",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 660,
+        "height": 780
+      }
+    },
+    {
+      "id": "m4p3R",
+      "name": "编辑配音配置等高预览卡片",
+      "bounds": {
+        "x": 684,
+        "y": 0,
+        "width": 612,
+        "height": 780
+      }
+    },
+    {
+      "id": "YucN5",
+      "name": "编辑字幕样式单列表单卡片",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 660,
+        "height": 780
+      }
+    },
+    {
+      "id": "T4z84e",
+      "name": "编辑字幕样式等高预览卡片",
+      "bounds": {
+        "x": 684,
+        "y": 0,
+        "width": 612,
+        "height": 780
+      }
+    }
+  ],
+  "geometry": {
+    "beforeNodeCount": 2232,
+    "afterNodeCount": 2232,
+    "missing": [],
+    "added": [],
+    "differences": []
+  },
+  "tokens": {
+    "declared": 45,
+    "actual": 45,
+    "differences": []
+  },
+  "nativeMessages": []
+}

@@ -1,0 +1,136 @@
+{
+  "version": "V12",
+  "date": "2026-12-01",
+  "algorithm": "SHA256",
+  "root": "design/exports/studio-v12",
+  "excludes": [
+    "checksums.json"
+  ],
+  "files": [
+    {
+      "path": "approval.md",
+      "bytes": 1841,
+      "sha256": "9fdec72bda0a31c97b19ad91862960d8448e251d9b259784237c918b84cfc224"
+    },
+    {
+      "path": "asset-manifest.json",
+      "bytes": 1259,
+      "sha256": "901b6ecf150cfe34da5b157a4cbdfcbabeafc36ca82dfe11020fc2cf78226f42"
+    },
+    {
+      "path": "assets/config-reference-v11.png",
+      "bytes": 509982,
+      "sha256": "622550256f814102c2df99e544f2ee33089459dd3612fb00e61b4b97afe84297"
+    },
+    {
+      "path": "assets/editor-reference-v2.png",
+      "bytes": 623277,
+      "sha256": "066d2dc3ed3e45f08471e25385440b3a8608803861cd44b591e9492dd476abd6"
+    },
+    {
+      "path": "assets/export-reference-v2.png",
+      "bytes": 426026,
+      "sha256": "fd140cc6473b37677c5e25cd819ff19152c7b30793f5069c06133259dda1822b"
+    },
+    {
+      "path": "assets/result-reference-v6.png",
+      "bytes": 333759,
+      "sha256": "c65042f40f6827723ebc925a12491aba0dc522b3100fb028ec79af0a93b74922"
+    },
+    {
+      "path": "assets/task-list-reference.png",
+      "bytes": 2504178,
+      "sha256": "08765682787d494bc74b191a5647a69f4b795a7c6c25834279b21ce93fc93688"
+    },
+    {
+      "path": "before-editable-nodes.json",
+      "bytes": 1191828,
+      "sha256": "e6cc46dad0aa388eb7d77e767f0670011ed5a50bef9829ec9ca5fd22fab2367a"
+    },
+    {
+      "path": "e9rKsD.png",
+      "bytes": 884099,
+      "sha256": "a97ab51bd0787cdf68a09f0ea4aea047be400bdb2bffd835b3b1d6bb3b94c57a"
+    },
+    {
+      "path": "editable-nodes.json",
+      "bytes": 1244132,
+      "sha256": "588d83378e2e31310c1c4929558935c1fd708e38d7d4812ed73caf8f56708ad0"
+    },
+    {
+      "path": "F0qKtN.png",
+      "bytes": 442934,
+      "sha256": "2fdb0edba06158e61c938c29bf2c48911a89be7a379769ff155e91cd36507692"
+    },
+    {
+      "path": "GGq2s.png",
+      "bytes": 503243,
+      "sha256": "2e0bf3e4b927737fb647804f450476b7be96864974f1b2c06d541d10990438f1"
+    },
+    {
+      "path": "i58lkJ.png",
+      "bytes": 676084,
+      "sha256": "e4a35c818641ec7970ff185305db320874e5b46d1b44aba4ee08e9be31293206"
+    },
+    {
+      "path": "KENjC.png",
+      "bytes": 1082208,
+      "sha256": "ae3db20d40fd82574e7427147d456536b4ec67eec4504054b12cd822b01b0aca"
+    },
+    {
+      "path": "lB0ZA.png",
+      "bytes": 615032,
+      "sha256": "76725ddd1022aac599b435e99e988bcfe275c3104d5a8b6370edf4b6872f8e43"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 3043,
+      "sha256": "de6abf23273909e90ab985f2b2d465a4a33f352013c4acda470276d4e8a0be54"
+    },
+    {
+      "path": "nSr8P.png",
+      "bytes": 1024429,
+      "sha256": "2a4d2089ca46f163db8a7a2c7c4708d1b9b84bd70025895a70e0ab215a432afb"
+    },
+    {
+      "path": "Qg8NB.png",
+      "bytes": 472268,
+      "sha256": "14f4df2b5d3519078b0d9c729373d5ae90a932b08fb978cc10575db8f49ffc97"
+    },
+    {
+      "path": "theme.css",
+      "bytes": 3384,
+      "sha256": "8cfd92684a75e1c955d568e3a74efcfca00d3181cb2f43a7a1798d1d95cef5a0"
+    },
+    {
+      "path": "tokens.json",
+      "bytes": 5281,
+      "sha256": "f4f626b3a9934d4e3825292a9d3ab6efb32026f65899c1c74be5aee9caf9afa1"
+    },
+    {
+      "path": "V9Ddfb.png",
+      "bytes": 578125,
+      "sha256": "707864df69edf834c2c0eb01cf629b9fec982c79fe39d5ffab61819e7692e58f"
+    },
+    {
+      "path": "visual-checks.json",
+      "bytes": 20728,
+      "sha256": "27561d7794b24855d5ac620bbf28bf01bf09345e2cd5db9f6fbdeb8e12298286"
+    },
+    {
+      "path": "wupS7.png",
+      "bytes": 501363,
+      "sha256": "2c92cf8c83dc2d01d3ae0285b86c1285e9192a0a8fb6969211a6238c1e827aed"
+    },
+    {
+      "path": "YvSro.png",
+      "bytes": 942056,
+      "sha256": "36e4163b51cbd67546cff7e0105505e225b2d37b73557e8528dc35a990776240"
+    },
+    {
+      "path": "YzZ3k.png",
+      "bytes": 859433,
+      "sha256": "fe0574fbd7fe5aadf7060302602ac2c510fb13a054983179d30c9d3318129d7f"
+    }
+  ]
+}

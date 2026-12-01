@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-02",
+  "branch": "feat/ui-stage1-home",
+  "baselineFiles": 81,
+  "changedBaselineFiles": [
+    "src/App.vue",
+    "src/StudioIcon.vue",
+    "desktop/main.cjs",
+    "tests/app-draft.test.cjs",
+    "tests/helpers/electron-ui-harness.cjs",
+    "tests/ui-smoke.cjs",
+    "tests/ui-templates.cjs",
+    "vite.config.js"
+  ],
+  "mainOnlyBackground": true,
+  "laterPageTemplateAndStylesIdentical": true,
+  "pythonAndMediaCoreIdentical": true,
+  "hashes": {
+    "src/App.vue": "7fda648afb176f96bc207203d51a10e93fb0ea63e15c7b00d218b792edadd997",
+    "src/StudioIcon.vue": "ab298c482fe120a162f1a3187bf1a551862c550df4994812504d0f0c8ae61db4",
+    "desktop/main.cjs": "6ae54ffe0445cdd98d5975e9ac14c7c35e5787a59bd661a86fc76d36046e21d5",
+    "tests/app-draft.test.cjs": "0c197b3ddc6c2ca82544a478ab749eb47857ac33a2d898a51c21650141b72eba",
+    "tests/helpers/electron-ui-harness.cjs": "4d5c97b3003a58c9070d1aafcc464441a1e177a7ea6b48921e0d451ee7dbe24f",
+    "tests/ui-smoke.cjs": "7e79fa8c5bc54312fc16fa551f559d6b17db382cd10007c28ec1351c606adfd0",
+    "tests/ui-templates.cjs": "9b4317a114f94296c33b50bfd7f4b396c2dc37e122ac1801c31791dea9aac0f4",
+    "vite.config.js": "634b9d0d36276d49451c155f05874c1bfe2ef0ccd2ee3fe6f109cb8248c9b777"
+  }
+}

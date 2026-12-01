@@ -1,0 +1,36 @@
+{
+  "version": "V12",
+  "scope": "本版项目设计素材快照，不自动转为公共资产",
+  "assets": [
+    {
+      "source": "design/assets/config-reference-v11.png",
+      "archived": "assets/config-reference-v11.png",
+      "bytes": 509982,
+      "sha256": "622550256f814102c2df99e544f2ee33089459dd3612fb00e61b4b97afe84297"
+    },
+    {
+      "source": "design/assets/editor-reference-v2.png",
+      "archived": "assets/editor-reference-v2.png",
+      "bytes": 623277,
+      "sha256": "066d2dc3ed3e45f08471e25385440b3a8608803861cd44b591e9492dd476abd6"
+    },
+    {
+      "source": "design/assets/export-reference-v2.png",
+      "archived": "assets/export-reference-v2.png",
+      "bytes": 426026,
+      "sha256": "fd140cc6473b37677c5e25cd819ff19152c7b30793f5069c06133259dda1822b"
+    },
+    {
+      "source": "design/assets/result-reference-v6.png",
+      "archived": "assets/result-reference-v6.png",
+      "bytes": 333759,
+      "sha256": "c65042f40f6827723ebc925a12491aba0dc522b3100fb028ec79af0a93b74922"
+    },
+    {
+      "source": "design/assets/task-list-reference.png",
+      "archived": "assets/task-list-reference.png",
+      "bytes": 2504178,
+      "sha256": "08765682787d494bc74b191a5647a69f4b795a7c6c25834279b21ce93fc93688"
+    }
+  ]
+}

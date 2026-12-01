@@ -109,7 +109,7 @@ test('缺失图片可见；损坏或未知版本不被覆盖', async t => {
   await fs.writeFile(db, '{broken');
   await assert.rejects(lib.saveConfig({ type: 'voice', name: 'a', settings: {} }), /无法解析/);
   assert.equal(await fs.readFile(db, 'utf8'), '{broken');
-  await fs.writeFile(db, JSON.stringify({ version: 2, configs: [], images: [], migrations: {} }));
+  await fs.writeFile(db, JSON.stringify({ version: 99, configs: [], images: [], migrations: {} }));
   await assert.rejects(lib.list(), /版本/);
 });
 

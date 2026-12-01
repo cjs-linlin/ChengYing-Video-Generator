@@ -1,0 +1,1055 @@
+{
+  "screens": [
+    {
+      "type": "frame",
+      "id": "KENjC",
+      "x": 0,
+      "y": 0,
+      "name": "首页 · 我的任务 V7",
+      "context": "默认入口为任务列表；卡片底部同一行显示任务状态、查看任务图标与删除图标，不再使用查看成品或恢复重试文字按钮。",
+      "clip": true,
+      "width": 1536,
+      "height": 900,
+      "fill": "#F5F0E7",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Td5c4",
+          "name": "任务首页侧栏",
+          "width": 192,
+          "height": "fill_container",
+          "fill": "#F1EBE180",
+          "stroke": "#E3D9CA",
+          "strokeWidth": {
+            "right": 1
+          },
+          "layout": "vertical",
+          "padding": [
+            24,
+            14
+          ],
+          "justifyContent": "space_between",
+          "children": [
+            {
+              "type": "frame",
+              "id": "qMcsL",
+              "name": "品牌与三项导航",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 36,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "LWLPw",
+                  "name": "视频生产品牌",
+                  "width": "fill_container",
+                  "height": 48,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    5
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BHTyw",
+                      "name": "品牌图标背景",
+                      "width": 40,
+                      "height": 40,
+                      "fill": "#252522",
+                      "cornerRadius": 20,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "kNKr0",
+                          "name": "视频生产标志",
+                          "width": 25,
+                          "height": 25,
+                          "icon": "sun",
+                          "library": "lucide",
+                          "fill": "#FFFFFF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "O7zOG",
+                      "name": "品牌名称",
+                      "layout": "vertical",
+                      "gap": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "k6N1mZ",
+                          "name": "视频生产文字",
+                          "fill": "#181815",
+                          "content": "视频生产",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 21,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "URttE",
+                          "name": "视频生产英文",
+                          "fill": "#79746C",
+                          "content": "VIDEO STUDIO",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 9
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "GMoUf",
+                  "name": "仅三个侧栏入口",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "k3ocJ",
+                      "name": "首页导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "fill": "#FFFCF7",
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "v4ghW",
+                          "name": "首页图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "house",
+                          "library": "lucide",
+                          "fill": "#B8612A"
+                        },
+                        {
+                          "type": "text",
+                          "id": "AhHPx",
+                          "name": "首页文字",
+                          "fill": "#B8612A",
+                          "content": "首页",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "700"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tbgJi",
+                      "name": "素材库导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "lJzoZ",
+                          "name": "素材库图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "book-marked",
+                          "library": "lucide",
+                          "fill": "#79746C"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Eln8w",
+                          "name": "素材库文字",
+                          "fill": "#1B1A17",
+                          "content": "素材库",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Naruv",
+                      "name": "设置导航",
+                      "width": "fill_container",
+                      "height": 48,
+                      "cornerRadius": 14,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        17
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Ynp4e",
+                          "name": "设置图标",
+                          "width": 20,
+                          "height": 20,
+                          "icon": "settings-2",
+                          "library": "lucide",
+                          "fill": "#79746C"
+                        },
+                        {
+                          "type": "text",
+                          "id": "L9sfd",
+                          "name": "设置文字",
+                          "fill": "#1B1A17",
+                          "content": "设置",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Mn2tN",
+              "name": "侧栏本地制作说明",
+              "width": "fill_container",
+              "stroke": "#E3D9CA",
+              "strokeWidth": {
+                "top": 1
+              },
+              "padding": [
+                16,
+                10,
+                0,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "e2ryOp",
+                  "name": "本地制作说明文字",
+                  "fill": "#79746C",
+                  "content": "本地制作，安心创作",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 11
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "T6T2Az",
+          "name": "任务列表主内容",
+          "width": "fill_container",
+          "height": "fill_container",
+          "layout": "vertical",
+          "gap": 20,
+          "padding": [
+            0,
+            24,
+            24,
+            24
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "W7e1q",
+              "name": "任务列表页顶栏",
+              "width": "fill_container",
+              "height": 64,
+              "gap": 12,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "vyo0c",
+                  "name": "项目名称",
+                  "fill": "#1B1A17",
+                  "content": "我的任务",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 26,
+                  "fontWeight": "700"
+                },
+                {
+                  "type": "icon",
+                  "id": "v3MNVx",
+                  "x": 117,
+                  "y": 24.5,
+                  "name": "编辑项目名",
+                  "enabled": false,
+                  "width": 15,
+                  "height": 15,
+                  "icon": "pencil",
+                  "library": "lucide",
+                  "fill": "#79746C"
+                },
+                {
+                  "type": "frame",
+                  "id": "HQMad",
+                  "name": "顶栏弹性间距",
+                  "width": "fill_container",
+                  "height": 1
+                },
+                {
+                  "type": "frame",
+                  "id": "AVUbH",
+                  "name": "刷新任务列表按钮",
+                  "width": 36,
+                  "height": 36,
+                  "fill": "#F8F4EC",
+                  "cornerRadius": 10,
+                  "stroke": "#E3D9CA",
+                  "strokeWidth": 1,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Z2MyUC",
+                      "name": "刷新任务图标",
+                      "width": 17,
+                      "height": 17,
+                      "icon": "refresh-cw",
+                      "library": "lucide",
+                      "fill": "#79746C"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "A8wsr",
+                  "name": "右上角新增视频入口",
+                  "height": 40,
+                  "fill": "#AF5D2C",
+                  "cornerRadius": 12,
+                  "gap": 7,
+                  "padding": [
+                    0,
+                    17
+                  ],
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "JtXEn",
+                      "name": "新增任务加号",
+                      "width": 17,
+                      "height": 17,
+                      "icon": "plus",
+                      "library": "lucide",
+                      "fill": "#FFFFFF"
+                    },
+                    {
+                      "type": "text",
+                      "id": "pYb62",
+                      "name": "新增视频按钮文字",
+                      "fill": "#FFFFFF",
+                      "content": "新增视频",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "700"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "G8rRo",
+              "name": "全部任务与数量",
+              "width": "fill_container",
+              "height": 24,
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Hb1E8",
+                  "name": "全部任务标题",
+                  "fill": "#1B1A17",
+                  "content": "全部任务",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 15,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "text",
+                  "id": "k93yz",
+                  "name": "任务数量",
+                  "fill": "#8C8173",
+                  "content": "4",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Y3c8wT",
+              "name": "已有视频任务卡片列表",
+              "width": "fill_container",
+              "gap": 18,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "LXD3t",
+                  "name": "任务卡片1 · 录屏工具使用指南",
+                  "width": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 18,
+                  "stroke": "#E3D9CA",
+                  "strokeWidth": 1,
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "LrLzK",
+                      "name": "录屏工具使用指南缩略图",
+                      "clip": true,
+                      "width": "fill_container",
+                      "height": 162,
+                      "fill": [
+                        "#202223",
+                        {
+                          "type": "image",
+                          "enabled": true,
+                          "url": "../../AI-Workspace/Projects/短视频工具/design/assets/task-list-reference.png",
+                          "mode": "cover",
+                          "transform": [
+                            7.074498567335244,
+                            0,
+                            0,
+                            8.338129496402878,
+                            -1.833810888252149,
+                            -1.2733812949640289
+                          ]
+                        }
+                      ],
+                      "cornerRadius": 10,
+                      "layout": "none"
+                    },
+                    {
+                      "type": "text",
+                      "id": "cnd1t",
+                      "name": "录屏工具使用指南任务名称",
+                      "fill": "#1B1A17",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "录屏工具使用指南",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "fKeQW",
+                      "name": "录屏工具使用指南创建时间",
+                      "fill": "#8C8173",
+                      "content": "2026/12/01 14:25",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Eyht1",
+                      "name": "录屏工具使用指南状态与图标操作同一行",
+                      "width": "fill_container",
+                      "height": 34,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "z6ndoy",
+                          "name": "录屏工具使用指南底部状态",
+                          "height": 32,
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "mykzy",
+                              "name": "录屏工具使用指南状态圆点",
+                              "width": 6,
+                              "height": 6,
+                              "fill": "#557D40",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "text",
+                              "id": "WqsG8",
+                              "name": "录屏工具使用指南状态文字",
+                              "fill": "#557D40",
+                              "content": "已完成",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "A3B82",
+                          "name": "录屏工具使用指南查看与删除图标组",
+                          "height": 32,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "vsN74",
+                              "name": "录屏工具使用指南查看任务详情",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3E8D8",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "ZRTCn",
+                                  "name": "录屏工具使用指南查看任务眼睛图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "eye",
+                                  "library": "lucide",
+                                  "fill": "#96562F"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "hPHju",
+                              "name": "录屏工具使用指南删除任务",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3EEE5",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "l0sehd",
+                                  "name": "录屏工具使用指南删除垃圾桶图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "#79746C"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "qHQMC",
+                  "name": "任务卡片2 · 操作流程演示",
+                  "width": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 18,
+                  "stroke": "#E3D9CA",
+                  "strokeWidth": 1,
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "WPHyO",
+                      "name": "操作流程演示缩略图",
+                      "clip": true,
+                      "width": "fill_container",
+                      "height": 162,
+                      "fill": [
+                        "#202223",
+                        {
+                          "type": "image",
+                          "enabled": true,
+                          "url": "../../AI-Workspace/Projects/短视频工具/design/assets/task-list-reference.png",
+                          "mode": "cover",
+                          "transform": [
+                            7.074498567335244,
+                            0,
+                            0,
+                            8.459854014598541,
+                            -3.0458452722063036,
+                            -1.3065693430656935
+                          ]
+                        }
+                      ],
+                      "cornerRadius": 10,
+                      "layout": "none"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lrkW8",
+                      "name": "操作流程演示任务名称",
+                      "fill": "#1B1A17",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "操作流程演示",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "mkczX",
+                      "name": "操作流程演示创建时间",
+                      "fill": "#8C8173",
+                      "content": "2026/12/01 14:12",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "frame",
+                      "id": "y5sG6",
+                      "name": "操作流程演示状态与图标操作同一行",
+                      "width": "fill_container",
+                      "height": 34,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Ahiho",
+                          "name": "操作流程演示底部状态",
+                          "height": 32,
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "j7HO8v",
+                              "name": "操作流程演示状态圆点",
+                              "width": 6,
+                              "height": 6,
+                              "fill": "#94483C",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "text",
+                              "id": "PoVBv",
+                              "name": "操作流程演示状态文字",
+                              "fill": "#94483C",
+                              "content": "生成失败",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "LLFGk",
+                          "name": "操作流程演示查看与删除图标组",
+                          "height": 32,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "g2jEvb",
+                              "name": "操作流程演示查看任务详情",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3E8D8",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "G1jSE",
+                                  "name": "操作流程演示查看任务眼睛图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "eye",
+                                  "library": "lucide",
+                                  "fill": "#96562F"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "VlXW9",
+                              "name": "操作流程演示删除任务",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3EEE5",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Qj0qK",
+                                  "name": "操作流程演示删除垃圾桶图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "#79746C"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DGV33",
+                  "name": "任务卡片3 · 产品功能介绍",
+                  "width": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 18,
+                  "stroke": "#E3D9CA",
+                  "strokeWidth": 1,
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "b1gWvW",
+                      "name": "产品功能介绍缩略图",
+                      "clip": true,
+                      "width": "fill_container",
+                      "height": 162,
+                      "fill": [
+                        "#202223",
+                        {
+                          "type": "image",
+                          "enabled": true,
+                          "url": "../../AI-Workspace/Projects/短视频工具/design/assets/task-list-reference.png",
+                          "mode": "cover",
+                          "transform": [
+                            7.074498567335244,
+                            0,
+                            0,
+                            8.459854014598541,
+                            -4.257879656160458,
+                            -1.3065693430656935
+                          ]
+                        }
+                      ],
+                      "cornerRadius": 10,
+                      "layout": "none"
+                    },
+                    {
+                      "type": "text",
+                      "id": "jdFW2",
+                      "name": "产品功能介绍任务名称",
+                      "fill": "#1B1A17",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "产品功能介绍",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rwgxD",
+                      "name": "产品功能介绍创建时间",
+                      "fill": "#8C8173",
+                      "content": "2026/12/01 14:11",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "frame",
+                      "id": "F0Ujve",
+                      "name": "产品功能介绍状态与图标操作同一行",
+                      "width": "fill_container",
+                      "height": 34,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "jEON1",
+                          "name": "产品功能介绍底部状态",
+                          "height": 32,
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "vzRTL",
+                              "name": "产品功能介绍状态圆点",
+                              "width": 6,
+                              "height": 6,
+                              "fill": "#94483C",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "text",
+                              "id": "G1Wrd",
+                              "name": "产品功能介绍状态文字",
+                              "fill": "#94483C",
+                              "content": "生成失败",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ycOWE",
+                          "name": "产品功能介绍查看与删除图标组",
+                          "height": 32,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "PWqcb",
+                              "name": "产品功能介绍查看任务详情",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3E8D8",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "FB8SD",
+                                  "name": "产品功能介绍查看任务眼睛图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "eye",
+                                  "library": "lucide",
+                                  "fill": "#96562F"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l74cq",
+                              "name": "产品功能介绍删除任务",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3EEE5",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "s9Q3R",
+                                  "name": "产品功能介绍删除垃圾桶图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "#79746C"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "pEcpF",
+                  "name": "任务卡片4 · 快捷键使用技巧",
+                  "width": "fill_container",
+                  "fill": "#FFFCF7",
+                  "cornerRadius": 18,
+                  "stroke": "#E3D9CA",
+                  "strokeWidth": 1,
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "igQvM",
+                      "name": "快捷键使用技巧缩略图",
+                      "clip": true,
+                      "width": "fill_container",
+                      "height": 162,
+                      "fill": [
+                        "#202223",
+                        {
+                          "type": "image",
+                          "enabled": true,
+                          "url": "../../AI-Workspace/Projects/短视频工具/design/assets/editor-reference-v2.png",
+                          "mode": "contain",
+                          "transform": [
+                            6.198198198198198,
+                            0,
+                            0,
+                            5.818181818181818,
+                            -1.2567567567567568,
+                            -1.6742424242424243
+                          ]
+                        }
+                      ],
+                      "cornerRadius": 10,
+                      "layout": "none"
+                    },
+                    {
+                      "type": "text",
+                      "id": "f1PMDd",
+                      "name": "快捷键使用技巧任务名称",
+                      "fill": "#1B1A17",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "快捷键使用技巧",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "cSYr7",
+                      "name": "快捷键使用技巧创建时间",
+                      "fill": "#8C8173",
+                      "content": "2026/11/17 16:41",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dkhc9",
+                      "name": "快捷键使用技巧状态与图标操作同一行",
+                      "width": "fill_container",
+                      "height": 34,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Knx0P",
+                          "name": "快捷键使用技巧底部状态",
+                          "height": 32,
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "BMJx6",
+                              "name": "快捷键使用技巧状态圆点",
+                              "width": 6,
+                              "height": 6,
+                              "fill": "#557D40",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "text",
+                              "id": "c38JAi",
+                              "name": "快捷键使用技巧状态文字",
+                              "fill": "#557D40",
+                              "content": "已完成",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "HPHf5",
+                          "name": "快捷键使用技巧查看与删除图标组",
+                          "height": 32,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "qJa7c",
+                              "name": "快捷键使用技巧查看任务详情",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3E8D8",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "sZD8H",
+                                  "name": "快捷键使用技巧查看任务眼睛图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "eye",
+                                  "library": "lucide",
+                                  "fill": "#96562F"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "uIqcY",
+                              "name": "快捷键使用技巧删除任务",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "#F3EEE5",
+                              "cornerRadius": 8,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "lfchm",
+                                  "name": "快捷键使用技巧删除垃圾桶图标",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "trash-2",
+                                  "library": "lucide",
+                                  "fill": "#79746C"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

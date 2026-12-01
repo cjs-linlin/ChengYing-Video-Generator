@@ -1,0 +1,5 @@
+{
+  "ExitCode": 0,
+  "Reason": "复测沙箱内创建 junction 遇到 EPERM 的单项测试",
+  "TemporaryRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\tmp"
+}

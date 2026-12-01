@@ -1,0 +1,11 @@
+{
+  "Date": "2026-12-01",
+  "Source": "D:\\VScode\\02项目\\短视频工具",
+  "Destination": "D:\\AI-Workspace\\Projects\\短视频工具",
+  "Files": 18809,
+  "Bytes": 1403644134.0,
+  "CopyVerificationMismatches": [],
+  "SourceFilePathDifferences": [],
+  "SourceRetained": true,
+  "HashMethod": "复制时对写入流计算 SHA256，复制后独立重读全部目标文件核验；原目录文件集合再次核对。"
+}

@@ -1,0 +1,75 @@
+{"python": "3.12.10", "executable": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\.venv\\Scripts\\python.exe", "edge_tts": "7.3.1", "Pillow": "11.3.0"}
+✔ 导出目录采用标题并处理 Windows 禁用名称和空名称 (3.8002ms)
+✔ 同名导出不覆盖 (40.8642ms)
+✔ 首次初始化提供四类预设，配乐复制到用户库且全部配置可重新保存 (479.4063ms)
+✔ 多实例初始化不重复创建，修改和删除的内置预设不会被恢复 (137.0387ms)
+✔ 已有同名自定义配置保持原样，其他类别仍可补齐 (116.9034ms)
+✔ 初始化遇到损坏数据时保留原文件 (30.6332ms)
+✔ 配置可并发创建、重启读取、更新和另存；同分类重名被拒绝 (125.8111ms)
+✔ 图片引用阻止删除；解除引用后软删除且保留文件 (129.0027ms)
+✔ 缺失图片可见；损坏或未知版本不被覆盖 (68.896ms)
+✔ 多个存储实例不会覆盖彼此的并发写入 (300.5553ms)
+✔ 旧单项图片迁移可重复执行，不改写旧文件，缺失时提示 (83.3354ms)
+✔ 配置范围、未知字段和图片引用均经过校验 (18.7562ms)
+✔ 字体引用受保护，字体文件缺失时提示 (91.4619ms)
+✔ 独立进程写入同一个素材库不会丢失配置 (365.855ms)
+✔ 确认后只回收指定任务，重复删除提示，其他文件保留并可恢复 (80.2984ms)
+✔ 拒绝越界、异常记录、运行中及回收站权限失败 (94.7221ms)
+✖ 拒绝任务目录和内部目录重解析点 (12.3813ms)
+✔ 视频选择返回真实大小；移除后取消选择不会恢复旧视频，可重新选择新文件 (78.986ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2255.7024
+
+✖ failing tests:
+
+test at tests\task-safety.test.cjs:29:1
+✖ 拒绝任务目录和内部目录重解析点 (12.3813ms)
+  Error: EPERM: operation not permitted, symlink 'D:\AI-Workspace\Projects\短视频工具\tests\.cache\tmp\task-safe-test-mccwAh\共享素材' -> 'D:\AI-Workspace\Projects\短视频工具\tests\.cache\tmp\task-safe-test-mccwAh\任务\2026-11-02T12-00-00-000Z-dddddddd'
+      at async Object.symlink (node:internal/fs/promises:1059:10)
+      at async TestContext.<anonymous> (D:\AI-Workspace\Projects\短视频工具\src\app\tests\task-safety.test.cjs:30:73)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'symlink',
+    path: 'D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\tmp\\task-safe-test-mccwAh\\共享素材',
+    dest: 'D:\\AI-Workspace\\Projects\\短视频工具\\tests\\.cache\\tmp\\task-safe-test-mccwAh\\任务\\2026-11-02T12-00-00-000Z-dddddddd'
+  }
+test_preserves_spaces_and_numeric_tokens (test_subtitle_timing.SubtitleTimingTests.test_preserves_spaces_and_numeric_tokens) ... ok
+test_rejects_missing_words (test_subtitle_timing.SubtitleTimingTests.test_rejects_missing_words) ... ok
+test_splits_by_pause_and_length_without_overlap (test_subtitle_timing.SubtitleTimingTests.test_splits_by_pause_and_length_without_overlap) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK
+
+> short-video-desktop@0.2.0 build
+> vite build --outDir ../../tests/.cache/vite-build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1620 modules transformed.
+
+(!) outDir D:\AI-Workspace\Projects\短视频工具\tests\.cache\vite-build is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../tests/.cache/vite-build/index.html                                      0.36 kB │ gzip:   0.29 kB
+../../tests/.cache/vite-build/assets/creation-mascot-orange-BpQ1DH9g.png  1,001.59 kB
+../../tests/.cache/vite-build/assets/studio-paper-CZYxpsfm.png            1,927.14 kB
+../../tests/.cache/vite-build/assets/index-DOpjqjly.css                     440.62 kB │ gzip:  62.20 kB
+../../tests/.cache/vite-build/assets/index-cPHFf_Mz.js                    1,106.24 kB │ gzip: 360.15 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 27.73s

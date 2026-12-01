@@ -1,0 +1,628 @@
+<script setup>
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import MaterialLibrary from './MaterialLibrary.vue';
+import { voiceLabel } from './voice-label.js';
+import creationMascot from './assets/creation-mascot-orange.png';
+import StudioIcon from './StudioIcon.vue';
+import { ElMessageBox } from 'element-plus';
+import { VideoCamera, List, Collection, UploadFilled, VideoPlay, ArrowRight, ArrowLeft, Delete, Refresh, Picture, MagicStick } from '@element-plus/icons-vue';
+const script = ref(''), video = ref(null), music = ref(null), volume = ref(0.1), voice = ref('zh-CN-XiaoxiaoNeural'), rate = ref(1), subtitle = ref(true);
+const videoAspect = ref('9:16');
+const subtitleFont = ref('Microsoft YaHei'), subtitleSize = ref(14), subtitleColor = ref('white'), subtitlePosition = ref('bottom'), subtitleMask = ref(true);
+const subtitleMaskMode = ref('color'), subtitleMaskColor = ref('#000000'), subtitleMaskOpacity = ref(50), subtitleMaskImage = ref(null), subtitleMaskImageId = ref(''), subtitleLegacyMask = ref(false);
+const subtitleExample = computed(() => (script.value.trim().split(/[。！？!?\n]/).find(Boolean) || '这里是字幕预览效果').trim().slice(0, 30));
+const previewStyle = computed(() => ({ fontFamily: `"${subtitleFont.value}", sans-serif`, fontSize: `${subtitleSize.value / 384 * 100}cqh`, color: subtitleColor.value === 'yellow' ? '#ffff00' : '#fff', bottom: `${({ low: 12, bottom: 25, raised: 45, higher: 65 }[subtitlePosition.value] / 384) * 100}%` }));
+const subtitleBandStyle = computed(() => ({ height:`${(subtitleSize.value * 2.2 + 8) / 384 * 100}%`, bottom:`${({low:12,bottom:25,raised:45,higher:65}[subtitlePosition.value] / 384) * 100}%`, opacity:subtitleMaskOpacity.value / 100, backgroundColor:subtitleMaskMode.value === 'color' ? subtitleMaskColor.value : 'transparent', backgroundImage:subtitleMaskMode.value === 'image' && subtitleMaskImage.value ? `url("${subtitleMaskImage.value.url}")` : 'none' }));
+const page = ref('create'), tasks = ref([]), warning = ref(''), cancelPending = ref(false);
+const busy = ref(false), status = ref(''), error = ref(''), result = ref(null);
+const manualSettingsOpen = ref(false), coverStyleOpen = ref(false), currentTaskId = ref(''), resultSourceVideo = ref(null), resultPlatforms = ref([]), savedPlatformStates = ref({}), platformAssetDirty = ref({});
+const platformOptions = [{ id:'xiaohongshu', name:'小红书' }, { id:'douyin', name:'抖音' }, { id:'shipinhao', name:'视频号' }];
+const sourcePlayer = ref(null);
+const sourceDuration = ref(0), sourcePlaying = ref(false), voiceAuditionPlayer = ref(null), voiceAuditionPlaying = ref(false);
+const creationPlatformOptions = ['douyin', 'xiaohongshu', 'shipinhao'].map(id => platformOptions.find(x => x.id === id));
+const configEntries = [{ id:'voice', label:'配音', icon:'mic' }, { id:'subtitle', label:'字幕样式', icon:'subtitle' }, { id:'music', label:'背景音乐', icon:'music' }, { id:'cover', label:'封面样式', icon:'image' }];
+const sourceDurationLabel = computed(() => `${String(Math.floor(sourceDuration.value / 60)).padStart(2,'0')}:${String(Math.floor(sourceDuration.value % 60)).padStart(2,'0')}`);
+const sourceFileDetails = computed(() => {
+  const type = video.value?.name?.split('.').pop()?.toUpperCase() || '视频';
+  const size = video.value?.size;
+  return type + (Number.isFinite(size) ? (size < 1024 * 1024 ? ` · ${(size / 1024).toFixed(1)} KB` : ` · ${(size / 1024 / 1024).toFixed(1)} MB`) : ' · 本地素材');
+});
+function setVideoMetadata(event) { sourceDuration.value = Number.isFinite(event.target.duration) ? event.target.duration : 0; }
+async function toggleSourcePreview() {
+  if (!sourcePlayer.value) return;
+  try { if (sourcePlayer.value.paused) await sourcePlayer.value.play(); else sourcePlayer.value.pause(); }
+  catch { error.value = '视频暂时无法播放，请检查原文件或稍后重试。'; }
+}
+async function removeSourceVideo() {
+  try { const response = await window.studio.clearVideo(); if (response?.error) throw new Error(response.error); video.value = null; sourceDuration.value = 0; sourcePlaying.value = false; previewNotice.value = ''; }
+  catch (e) { error.value = e.message; }
+}
+function configSummary(type) {
+  if (type === 'voice') return `${voiceLabel(voice.value)} · ${rate.value === 1 ? '标准语速' : rate.value.toFixed(2) + ' 倍速'}`;
+  if (type === 'subtitle') return subtitle.value ? `${subtitleColor.value === 'yellow' ? '黄字' : '极简白字'} · ${subtitleMask.value ? '底部蒙版' : '无底色'}` : '不显示字幕';
+  if (type === 'music') return music.value ? '已选择音乐 · ' + Math.round(volume.value * 100) + '% 音量' : '无背景音乐';
+  return `${titleAlign.value === 'left' ? '左对齐' : titleAlign.value === 'right' ? '右对齐' : '简约标题'} · ${titleWeight.value === 'bold' ? '大字突出' : '居中排版'}`;
+}
+async function listenToVoice() {
+  await previewVoice();
+  if (!voicePreview.value) return;
+  await nextTick();
+  try { await voiceAuditionPlayer.value.play(); voiceAuditionPlaying.value = true; }
+  catch { error.value = '试听音频无法播放，请稍后重试。'; }
+}
+watch(video, () => { sourceDuration.value = 0; sourcePlaying.value = false; });
+
+const previewNotice = ref('');
+const previewRequests = new Map();
+const exportDirectory = ref('');
+const coverTitle = ref(''), logo = ref(null), maskImage = ref(null), maskMode = ref('white'), maskOpacity = ref(50), logoPosition = ref('right'), logoSize = ref(22), titlePosition = ref('middle'), titleAlign = ref('center'), titleColor = ref('#161616'), titleFont = ref('Microsoft YaHei'), titleSize = ref(84), titleWeight = ref('normal'), titleOutline = ref(true), titleEffect = ref('plain');
+const coverFonts = ref([]), customFont = ref(null);
+let loadedFontFace = null;
+async function installPreviewFont(item, select = false) {
+  if (!item) return;
+  if (item.error) { error.value = item.error; return; }
+  try {
+    const bytes = new Uint8Array(item.bytes);
+    const face = new FontFace('PersonalCoverFont', bytes);
+    await face.load();
+    if (loadedFontFace) document.fonts.delete(loadedFontFace);
+    document.fonts.add(face); loadedFontFace = face; customFont.value = { name: item.name };
+    if (select) titleFont.value = 'custom';
+  } catch { error.value = '字体无法预览，请选择有效的 TTF 或 OTF 字体文件。'; }
+}
+async function selectCoverFont() { const font = await window.studio.selectCoverFont(); await installPreviewFont(font, true); if (font && !font.error) markAssetDirty(); }
+const liveTitleStyle = computed(() => {
+  const rgb = /^#[0-9a-f]{6}$/i.test(titleColor.value) ? titleColor.value : '#161616';
+  const dark = [1,3,5].reduce((sum, i) => sum + parseInt(rgb.slice(i, i + 2), 16), 0) < 384;
+  const off = `${Math.max(3, Math.round(titleSize.value * .07)) / 1080 * 100}cqw`;
+  const shadows = { plain: 'none', shadow: `${off} ${off} 1px rgba(0,0,0,.6)`, stereo: `${off} ${off} #1e2326`, double: `-${off} 0 #00b7ca, ${off} 0 #ef4a6a` };
+  const channels = [1,3,5].map(i => parseInt(rgb.slice(i, i + 2), 16));
+  const light = '#' + channels.map(c => Math.round(c * .45 + 255 * .55).toString(16).padStart(2, '0')).join('');
+  return { top: ({top:20, middle:50, bottom:70})[titlePosition.value] + '%', color: rgb, textAlign: titleAlign.value, fontFamily: `"${titleFont.value === 'custom' ? 'PersonalCoverFont' : titleFont.value}", sans-serif`, fontSize: `${titleSize.value / 1080 * 100}cqw`, fontWeight: titleWeight.value === 'bold' ? '700' : '400', WebkitTextStroke: titleOutline.value ? `0.4px ${dark ? '#fff' : '#000'}` : '0', textShadow: shadows[titleEffect.value] || 'none', backgroundImage: titleEffect.value === 'gradient' ? `linear-gradient(90deg, ${rgb}, ${light})` : 'none', WebkitBackgroundClip: titleEffect.value === 'gradient' ? 'text' : 'border-box', WebkitTextFillColor: titleEffect.value === 'gradient' ? 'transparent' : rgb };
+});
+const liveLogoStyle = computed(() => ({ width: `${logoSize.value}%`, left: logoPosition.value === 'left' ? '4.5%' : logoPosition.value === 'center' ? '50%' : 'auto', right: logoPosition.value === 'right' ? '4.5%' : 'auto', transform: logoPosition.value === 'center' ? 'translateX(-50%)' : 'none', objectPosition: `${logoPosition.value} bottom` }));
+function coverSettings(row) { return { ...row, mask_mode: maskMode.value, mask_opacity: maskOpacity.value, logo_position: logoPosition.value, logo_size: logoSize.value, title_position: titlePosition.value, title_color: titleColor.value, title_align: titleAlign.value, title_font: titleFont.value, title_size: titleSize.value, title_weight: titleWeight.value, title_outline: titleOutline.value, title_effect: titleEffect.value }; }
+const selectedPlatforms = ref(platformOptions.map(x => x.id)), activePlatform = ref('xiaohongshu'), platformData = ref({}), platformBusy = ref(false), platformNotice = ref(''), platformAssetsReady = ref(true);
+const currentPlatform = computed(() => platformData.value[activePlatform.value]);
+const resultPlatformOptions = computed(() => platformOptions.filter(item => resultPlatforms.value.includes(item.id)));
+const coverKeys = ['cover_text','frame_seconds','mask_mode','mask_opacity','logo_position','logo_size','title_position','title_color','title_align','title_font','title_size','title_weight','title_outline','title_effect'];
+function coverSnapshot(row) { return JSON.stringify(Object.fromEntries(coverKeys.map(key => [key, row?.[key] ?? null]))); }
+function platformDirty(key) {
+  const row = platformData.value[key]; if (!row) return false;
+  const current = key === activePlatform.value && page.value === 'cover-edit' ? coverSettings(row) : row;
+  return !!platformAssetDirty.value[key] || (!!savedPlatformStates.value[key] && savedPlatformStates.value[key] !== coverSnapshot(current));
+}
+function markAssetDirty() { if (page.value === 'cover-edit') platformAssetDirty.value[activePlatform.value] = true; }
+async function navigateTo(target) {
+  if ((page.value === 'cover-edit' || page.value === 'result') && Object.keys(platformData.value).some(platformDirty) && ['create','tasks','library'].includes(target)) {
+    try { await ElMessageBox.confirm('当前平台有未保存的封面调整。离开后草稿可能在打开其他任务或重新生成时丢失，确定继续吗？', '未保存的调整', { type:'warning', confirmButtonText:'继续离开', cancelButtonText:'留在当前页' }); }
+    catch { return; }
+  }
+  if ((page.value === 'cover-edit' || page.value === 'result') && currentPlatform.value && platformAssetsReady.value) {
+    Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
+    const captured = await window.studio.capturePlatformDraft(activePlatform.value);
+    if (captured.error) { platformNotice.value = captured.error; return; }
+  }
+  if (target === 'tasks') await showTasks(); else { error.value = ''; page.value = target; }
+}
+function openCoverEditor() { if (currentPlatform.value) { page.value = 'cover-edit'; nextTick(() => window.scrollTo(0, 0)); } }
+async function showResult() {
+  if (page.value === 'cover-edit' && currentPlatform.value && platformAssetsReady.value) {
+    Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
+    const captured = await window.studio.capturePlatformDraft(activePlatform.value);
+    if (captured.error) { platformNotice.value = captured.error; return; }
+  } else if (page.value === 'create' && currentPlatform.value && resultPlatforms.value.length) {
+    applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value);
+  }
+  page.value = 'result'; nextTick(() => window.scrollTo(0, 0));
+}
+function applyCoverStyle(row) {
+  if (!row?.title_position) return;
+  maskMode.value = row.mask_mode === 'custom' ? 'custom' : 'white'; maskOpacity.value = row.mask_opacity ?? 50;
+  logoPosition.value = row.logo_position || 'right'; logoSize.value = row.logo_size ?? 22;
+  titlePosition.value = row.title_position || 'middle'; titleColor.value = row.title_color === 'white' ? '#ffffff' : row.title_color === 'black' ? '#161616' : row.title_color || '#161616';
+  titleAlign.value = row.title_align || 'center'; titleFont.value = row.title_font || 'Microsoft YaHei'; titleSize.value = row.title_size ?? 84;
+  titleWeight.value = row.title_weight || 'normal'; titleOutline.value = row.title_outline ?? true; titleEffect.value = row.title_effect || 'plain';
+}
+async function activatePlatformAssets(key) {
+  const assets = await window.studio.activatePlatformAssets(key);
+  if (assets.error) { platformAssetsReady.value = false; platformNotice.value = `${assets.error} 请重新选择所需素材后确认使用当前素材。`; return; }
+  platformAssetsReady.value = true;
+  if (!assets.legacy) { logo.value = assets.logo; maskImage.value = assets.mask; customFont.value = null; if (assets.font) await installPreviewFont(assets.font); }
+}
+async function switchPlatform(key) {
+  if (platformBusy.value || key === activePlatform.value) return;
+  platformBusy.value = true;
+  try {
+    if (currentPlatform.value && platformAssetsReady.value) {
+      const captured = await window.studio.capturePlatformDraft(activePlatform.value);
+      if (captured.error) throw new Error(captured.error);
+      Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
+    }
+    activePlatform.value = key; platformNotice.value = '';
+    applyCoverStyle(currentPlatform.value); await activatePlatformAssets(key);
+  }
+  catch (e) { platformAssetsReady.value = false; platformNotice.value = e.message; }
+  finally { platformBusy.value = false; }
+}
+const liveCoverTitle = computed(() => ['result','cover-edit'].includes(page.value) && currentPlatform.value ? currentPlatform.value.cover_text : coverTitle.value);
+const projectMusic = ref([]), selectedTrack = ref(''), musicSpeed = ref(1), musicPlayer = ref(null);
+const voices = ref([]), voiceLive = ref(true), voiceLoading = ref(true), previewLoading = ref(false), voicePreview = ref('');
+let voiceLoadPromise = null;
+const libraryConfigs = ref([]), libraryImages = ref([]), chosenConfigs = ref({ voice:'', subtitle:'', music:'', cover:'' });
+async function refreshLibrary() {
+  const result = await window.studio.libraryList();
+  if (result.error) { error.value = `素材库读取失败：${result.error}`; return; }
+  libraryConfigs.value = result.configs;
+  libraryImages.value = result.images;
+  for (const key of Object.keys(chosenConfigs.value)) if (!result.configs.some(x => x.id === chosenConfigs.value[key])) chosenConfigs.value[key] = '';
+}
+async function applyLibraryConfig(item, navigate = true) {
+  if (!item) return;
+  error.value = '';
+  try {
+    if (item.missingAssets?.length) throw new Error(`配置缺少${item.missingAssets.join('、')}，请在素材库中重新选择。`);
+    const s = item.settings;
+    if (item.type === 'voice') {
+      if (voiceLoading.value) await loadVoices();
+      if (!voices.value.some(v => v.id === s.voice)) throw new Error('该音色暂不可用，请联网刷新音色或编辑配置。');
+      voice.value = s.voice; rate.value = s.rate;
+    } else if (item.type === 'subtitle') {
+      const image = await window.studio.libraryUseSubtitleMask(s.maskMode === 'image' ? s.maskImageId : null);
+      if (image.error) throw new Error(image.error);
+      subtitle.value = s.enabled; subtitleFont.value = s.font; subtitleSize.value = s.size; subtitleColor.value = s.color; subtitlePosition.value = s.position; subtitleMask.value = s.maskEnabled;
+      subtitleMaskMode.value = s.maskMode; subtitleMaskColor.value = s.maskColor; subtitleMaskOpacity.value = s.maskOpacity; subtitleMaskImageId.value = s.maskImageId || ''; subtitleMaskImage.value = s.maskMode === 'image' ? image : null; subtitleLegacyMask.value = false;
+    } else if (item.type === 'music') {
+      if (s.enabled) { const selected = await window.studio.libraryUseMusic(item.id); if (selected.error) throw new Error(selected.error); music.value = selected; }
+      else music.value = null;
+      selectedTrack.value = ''; volume.value = s.volume; musicSpeed.value = s.speed;
+    } else if (item.type === 'cover') {
+      const applied = await window.studio.libraryUseCover(item.id); if (applied.error) throw new Error(applied.error);
+      if (applied.font) await installPreviewFont(applied.font); else customFont.value = null;
+      maskImage.value = applied.mask; logo.value = applied.logo; maskMode.value = s.maskMode; maskOpacity.value = s.maskOpacity;
+      logoPosition.value = s.logoPosition; logoSize.value = s.logoSize; titlePosition.value = s.titlePosition; titleAlign.value = s.titleAlign;
+      titleColor.value = s.titleColor; titleFont.value = s.titleFont; titleSize.value = s.titleSize; titleWeight.value = s.titleWeight; titleOutline.value = s.titleOutline; titleEffect.value = s.titleEffect;
+    }
+    chosenConfigs.value[item.type] = item.id; if (navigate) page.value = 'create'; return true;
+  } catch (e) { chosenConfigs.value[item.type] = ''; error.value = e.message; return false; }
+}
+async function libraryChanged(id) {
+  await refreshLibrary();
+  if (id && Object.values(chosenConfigs.value).includes(id)) {
+    const item = libraryConfigs.value.find(x => x.id === id);
+    if (item) await applyLibraryConfig(item, false);
+  }
+}
+function selectConfig(type, id) { if (id) applyLibraryConfig(libraryConfigs.value.find(x => x.type === type && x.id === id)); }
+function loadVoices() {
+  if (voiceLoadPromise) return voiceLoadPromise;
+  voiceLoading.value = true;
+  voiceLoadPromise = (async () => {
+    try { const result = await window.studio.listVoices(); voices.value = result.voices; voiceLive.value = result.live; if (!voices.value.some(v => v.id === voice.value)) voice.value = voices.value[0]?.id || ''; }
+    catch { voiceLive.value = false; }
+    finally { voiceLoading.value = false; voiceLoadPromise = null; }
+  })();
+  return voiceLoadPromise;
+}
+onMounted(async () => { await Promise.all([window.studio.getExportDirectory().then(x => { exportDirectory.value = x.directory || ''; }), window.studio.listMusic().then(items => { projectMusic.value = items; }), window.studio.getLogo().then(item => { logo.value = item; }), window.studio.getMask().then(item => { maskImage.value = item; if (item) maskMode.value = 'custom'; }), window.studio.listCoverFonts().then(items => { coverFonts.value = items; }), window.studio.getCoverFont().then(item => installPreviewFont(item)), loadVoices(), refreshLibrary()]); });
+let taskMonitor;
+onMounted(() => { taskMonitor = setInterval(async () => {
+  if (!currentTaskId.value || !['result','cover-edit'].includes(page.value) || busy.value || platformBusy.value) return;
+  const id = currentTaskId.value;
+  try { if (await window.studio.taskExists(id) === false && currentTaskId.value === id) { result.value = null; resultSourceVideo.value = null; currentTaskId.value = ''; platformData.value = {}; resultPlatforms.value = []; page.value = 'tasks'; await showTasks(); error.value = '该任务已不存在或已被删除，请刷新任务列表。'; } } catch {}
+}, 3000); });
+onUnmounted(() => clearInterval(taskMonitor));
+watch([musicSpeed, music], async () => { await nextTick(); if (musicPlayer.value) { musicPlayer.value.preservesPitch = true; musicPlayer.value.playbackRate = musicSpeed.value; } });
+watch([voice, rate], () => { voicePreview.value = ''; });
+async function previewVoice() { error.value = ''; voicePreview.value = ''; previewLoading.value = true; const requestedVoice = voice.value, requestedRate = rate.value; try { const response = await window.studio.previewVoice(requestedVoice, requestedRate); if (response.error) error.value = response.error; else if (voice.value === requestedVoice && rate.value === requestedRate) voicePreview.value = response.url; } catch (e) { error.value = e.message; } finally { previewLoading.value = false; } }
+window.studio?.onProgress(message => { status.value = message.trim(); });
+async function selectVideo() { const selected = await window.studio.selectVideo(); if (selected?.error) error.value = selected.error; else if (selected) { video.value = selected; previewNotice.value = ''; } }
+async function prepareVideoPreview(item) {
+  if (!item) return;
+  if (item.previewFallback || item.previewFailed) { previewNotice.value = '预览播放失败，仍可尝试使用原视频生成。'; return; }
+  const url = item.url;
+  if (previewRequests.has(url)) return;
+  previewNotice.value = '正在为此视频准备兼容预览，原文件不会改变…';
+  const work = window.studio.videoPreview(url); previewRequests.set(url, work);
+  try {
+    const response = await work;
+    if (item.url !== url) return;
+    if (response.error) { item.previewFailed = true; previewNotice.value = response.error + '；仍可尝试使用原视频生成。'; }
+    else { item.previewFallback = true; item.url = response.url; previewNotice.value = '已使用兼容预览，生成时仍使用原视频。'; }
+  } catch { item.previewFailed = true; previewNotice.value = '无法创建兼容预览，仍可尝试使用原视频生成。'; }
+  finally { previewRequests.delete(url); }
+}
+async function selectMusic() { const selected = await window.studio.selectMusic(); if (selected) { music.value = selected; selectedTrack.value = ''; } }
+async function selectLogo() { const item = await window.studio.selectLogo(); if (item?.error) error.value = item.error; else if (item) { logo.value = item; error.value = ''; markAssetDirty(); } }
+async function clearLogo() { const response = await window.studio.clearLogo(); if (response.error) error.value = response.error; else { logo.value = null; markAssetDirty(); } }
+async function selectMask() { const item = await window.studio.selectMask(); if (item?.error) error.value = item.error; else if (item) { maskImage.value = item; maskMode.value = 'custom'; error.value = ''; markAssetDirty(); } }
+async function selectSubtitleMask(id) { const selected = await window.studio.libraryUseSubtitleMask(id || null); if (selected.error) { error.value = selected.error; subtitleMaskImageId.value = ''; subtitleMaskImage.value = null; } else subtitleMaskImage.value = id ? selected : null; subtitleLegacyMask.value = false; }
+async function uploadSubtitleMask() { const item = await window.studio.libraryImportImage('background'); if (item.error) error.value = item.error; else if (!item.cancelled) { await refreshLibrary(); subtitleMaskImageId.value = item.id; await selectSubtitleMask(item.id); } }
+async function clearMask() { const response = await window.studio.clearMask(); if (response.error) error.value = response.error; else { maskImage.value = null; maskMode.value = 'white'; markAssetDirty(); } }
+async function chooseProjectMusic(name) { if (!name) { music.value = null; return; } const selected = await window.studio.selectProjectMusic(name); if (selected) music.value = selected; else { music.value = null; selectedTrack.value = ''; error.value = '无法读取选中的项目音乐。'; } }
+function openFolder() { window.studio.openFolder(); }
+let taskListVersion = 0;
+async function showTasks() {
+  const version = ++taskListVersion;
+  error.value = ''; page.value = 'tasks';
+  try {
+    const rows = await window.studio.listTasks(); if (version !== taskListVersion) return;
+    tasks.value = rows.map(item => ({ ...item, thumbnail:'', thumbnailState:'loading' }));
+    for (const item of tasks.value) {
+      window.studio.taskThumbnail(item.id).then(result => {
+        if (version !== taskListVersion || !tasks.value.includes(item)) return;
+        item.thumbnail = result.url || ''; item.thumbnailState = result.url ? 'ready' : 'unavailable'; item.thumbnailSource = result.source;
+      }).catch(() => { if (version === taskListVersion) item.thumbnailState = 'unavailable'; });
+    }
+  } catch (e) { error.value = `任务列表读取失败：${e.message}`; }
+}
+async function removeTask(task) {
+  try { await ElMessageBox.confirm(`“${task.name || '未命名任务'}”将连同该任务文件夹内的成片、封面、任务记录和口播稿副本一起移入系统回收站。原始视频、任务文件夹外的原始稿件、共享素材以及另存或导出的文件不会删除。`, '删除任务及生成文件', { type:'warning', confirmButtonText:'移入回收站', cancelButtonText:'取消', confirmButtonClass:'el-button--danger' }); }
+  catch { return; }
+  const response = await window.studio.deleteTask(task.id);
+  if (response.error) { error.value = response.error; return; }
+  tasks.value = tasks.value.filter(item => item.id !== task.id);
+  if (currentTaskId.value === task.id) { currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null; resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; }
+}
+async function loadTask(id) {
+  error.value = ''; warning.value = '';
+  const data = await window.studio.loadTask(id);
+  if (data.error) { error.value = data.error; return; }
+  script.value = data.script; video.value = data.video; resultSourceVideo.value = data.result ? data.video : null; music.value = data.music; selectedTrack.value = ''; result.value = data.result; currentTaskId.value = data.id || id;
+  const s = data.settings || {};
+  chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' };
+  if (data.taskAssets) { logo.value = data.taskAssets.logo; maskImage.value = data.taskAssets.mask; customFont.value = null; if (data.taskAssets.font) await installPreviewFont(data.taskAssets.font); }
+  if (s.coverStyle && typeof s.coverStyle === 'object') {
+    const c = s.coverStyle;
+    maskMode.value = c.mask_mode || 'white'; maskOpacity.value = c.mask_opacity ?? 50;
+    logoPosition.value = c.logo_position || 'right'; logoSize.value = c.logo_size ?? 22;
+    titlePosition.value = c.title_position || 'middle'; titleColor.value = c.title_color || '#161616';
+    titleAlign.value = c.title_align || 'center'; titleFont.value = c.title_font || 'Microsoft YaHei';
+    titleSize.value = c.title_size ?? 84; titleWeight.value = c.title_weight || 'normal';
+    titleOutline.value = c.title_outline ?? true; titleEffect.value = c.title_effect || 'plain';
+  }
+  videoAspect.value = ['9:16', '16:9', '4:3', '1:1', '3:4'].includes(s.videoAspect) ? s.videoAspect : '9:16';
+  const legacyPlatforms = !Array.isArray(s.platforms);
+  coverTitle.value = typeof s.coverTitle === 'string' ? s.coverTitle : ''; selectedPlatforms.value = legacyPlatforms ? [] : s.platforms.filter(id => platformOptions.some(x => x.id === id));
+  resultPlatforms.value = [...selectedPlatforms.value];
+  voice.value = s.voice || 'zh-CN-XiaoxiaoNeural'; rate.value = s.rate ?? 1; subtitle.value = s.subtitle ?? true;
+  volume.value = s.volume ?? .1; musicSpeed.value = s.musicSpeed ?? 1;
+  subtitleFont.value = s.subtitleFont || 'Microsoft YaHei'; subtitleSize.value = s.subtitleSize ?? 14;
+  subtitleColor.value = s.subtitleColor || 'white'; subtitlePosition.value = ['low', 'bottom', 'raised', 'higher'].includes(s.subtitlePosition) ? s.subtitlePosition : 'bottom'; subtitleMask.value = s.subtitleMask ?? true;
+  subtitleLegacyMask.value = !s.subtitleMaskStyle; subtitleMaskMode.value = s.subtitleMaskStyle?.mode || 'color'; subtitleMaskColor.value = s.subtitleMaskStyle?.color || '#000000'; subtitleMaskOpacity.value = s.subtitleMaskStyle?.opacity ?? 50; subtitleMaskImageId.value = ''; subtitleMaskImage.value = data.taskAssets?.subtitleMask || null;
+  warning.value = data.warning || (!voices.value.some(v => v.id === voice.value) ? '原配音音色暂不可用，请选择其他音色后重试。' : '');
+  platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
+  if (data.result) {
+    activePlatform.value = selectedPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(false);
+    if (legacyPlatforms) { resultPlatforms.value = platformOptions.filter(item => platformData.value[item.id]?.coverUrl).map(item => item.id); selectedPlatforms.value = [...resultPlatforms.value]; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); } }
+  }
+  page.value = data.result ? 'result' : 'create'; nextTick(() => window.scrollTo(0, 0));
+}
+async function cancelJob() { cancelPending.value = true; try { await window.studio.cancel(); status.value = '正在取消任务…'; } finally { cancelPending.value = false; } }
+async function initPlatforms(automatic) {
+  platformNotice.value = ''; const response = await window.studio.loadPlatforms();
+  if (response.error) { platformNotice.value = `平台素材未准备好：${response.error}`; return; }
+  platformData.value = response.data;
+  for (const row of Object.values(platformData.value)) if (!row.title_position) Object.assign(row, coverSettings(row));
+  if (automatic) {
+    platformBusy.value = true;
+    const failures = [];
+    try { for (const key of selectedPlatforms.value) { const row = platformData.value[key]; if (!row.coverUrl) { status.value = `正在生成${platformOptions.find(x=>x.id===key).name}封面…`; const settings = coverSettings(row); const saved = await window.studio.savePlatform(key, settings); if (saved.error) failures.push(`${platformOptions.find(x=>x.id===key).name}：${saved.error}`); else { Object.assign(row, settings); row.coverUrl = saved.coverUrl; } } } }
+    finally { platformBusy.value = false; }
+    platformNotice.value = failures.length ? `成片已生成，部分平台封面失败：${failures.join('；')}` : selectedPlatforms.value.length ? '已生成所选平台封面，可继续修改。' : '';
+  }
+  savedPlatformStates.value = Object.fromEntries(Object.entries(platformData.value).map(([key, row]) => [key, coverSnapshot(row)])); platformAssetDirty.value = {};
+  if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); }
+}
+function applyWhiteBoldTitle() {
+  titleColor.value = '#ffffff';
+  titleWeight.value = 'bold';
+  titleOutline.value = true;
+  platformNotice.value = '已设置白色粗字，请保存并生成封面。';
+}
+const platformCoverConfigId = ref('');
+async function applyPlatformCoverConfig(id) {
+  const config = libraryConfigs.value.find(item => item.type === 'cover' && item.id === id);
+  if (!config || !currentPlatform.value) return;
+  platformNotice.value = '';
+  if (await applyLibraryConfig(config, false)) {
+    platformAssetsReady.value = true;
+    platformAssetDirty.value[activePlatform.value] = true;
+    platformNotice.value = '已应用封面样式到当前平台草稿，点击保存并生成封面后生效。';
+  } else platformNotice.value = error.value;
+  platformCoverConfigId.value = '';
+}
+async function savePlatform() {
+  if (!platformAssetsReady.value) { platformNotice.value = '请先确认当前平台要使用的素材。'; return; }
+  platformNotice.value = ''; platformBusy.value = true;
+  try { const settings = coverSettings(currentPlatform.value); const saved = await window.studio.savePlatform(activePlatform.value, settings); if (saved.error) platformNotice.value = saved.error; else { Object.assign(currentPlatform.value, settings); currentPlatform.value.coverUrl = saved.coverUrl; savedPlatformStates.value[activePlatform.value] = coverSnapshot(currentPlatform.value); platformAssetDirty.value[activePlatform.value] = false; platformNotice.value = '封面已保存到任务文件夹。'; } }
+  catch (e) { platformNotice.value = e.message; } finally { platformBusy.value = false; }
+}
+async function exportPlatform(kind) { const response = await window.studio.exportPlatform(activePlatform.value, kind); if (response.ok) platformNotice.value = `文件已导出。${response.openError ? ` 无法自动打开文件夹：${response.openError}；位置：${response.folder}` : ''}`; else if (response.error) platformNotice.value = response.error; }
+async function selectExportDirectory() {
+  const response = await window.studio.selectExportDirectory();
+  if (response.error) platformNotice.value = response.error;
+  else if (response.directory) exportDirectory.value = response.directory;
+}
+async function exportDeliverables() {
+  platformBusy.value = true; platformNotice.value = '';
+  try {
+    const response = await window.studio.exportDeliverables();
+    if (response.ok) { exportDirectory.value = response.directory; markResultExported(response); platformNotice.value = `已导出视频${response.platforms.length ? '和 ' + response.platforms.join('、') + '封面' : ''}：${response.folder}${response.openError ? `；无法自动打开文件夹：${response.openError}` : ''}`; }
+    else if (response.error) platformNotice.value = response.error;
+  } catch (e) { platformNotice.value = `导出未完成：${e.message}`; }
+  finally { platformBusy.value = false; }
+}
+async function exportAll() { const response = await window.studio.exportAll(); if (response.ok) platformNotice.value = `已导出 ${response.platforms.join('、')}：${response.folder}${response.openError ? `；无法自动打开文件夹：${response.openError}` : ''}`; else if (response.error) platformNotice.value = response.error; }
+async function generate() {
+  error.value = ''; warning.value = ''; platformNotice.value = '';
+  if (!script.value.trim() || !video.value) { error.value = '请填写口播稿并选择一段视频。'; return; }
+  if (selectedPlatforms.value.length && !coverTitle.value.trim()) { error.value = '请填写封面标题，或取消选择平台后只生成视频。'; return; }
+  if (selectedPlatforms.value.length && maskMode.value === 'custom' && !maskImage.value) { error.value = '请先上传蒙版图片，或选择白色蒙版。'; return; }
+  if (subtitle.value && subtitleMask.value && !subtitleLegacyMask.value && subtitleMaskMode.value === 'image' && !subtitleMaskImage.value) { error.value = '请先选择字幕蒙版图片。'; return; }
+  busy.value = true; status.value = '正在准备任务…';
+  try { const response = await window.studio.start({ script: script.value, voice: voice.value, rate: rate.value, subtitle: subtitle.value, music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value, subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value, subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value }, videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value] }); if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。'; else if (response.error) error.value = response.error; else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(true); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); } }
+  catch (e) { error.value = e.message; }
+  finally { busy.value = false; }
+}
+// Insert in App.vue's <script setup>, after the existing state declarations.
+// In exportDeliverables(), call markResultExported(response) only in response.ok.
+const finishedPlayer = ref(null);
+const finishedVideoMetadata = ref({ width: 0, height: 0, duration: 0 });
+const lastResultExport = ref(null);
+const savedCoverCount = computed(() => resultPlatforms.value.filter(id => !!platformData.value[id]?.coverUrl).length);
+const resultExportSignature = computed(() => JSON.stringify([
+  currentTaskId.value,
+  result.value?.video,
+  ...resultPlatforms.value.map(id => [id, platformData.value[id]?.coverUrl || ''])
+]));
+const resultExported = computed(() => !!lastResultExport.value
+  && lastResultExport.value.signature === resultExportSignature.value
+  && lastResultExport.value.directory === exportDirectory.value);
+function markResultExported(response) {
+  lastResultExport.value = { signature: resultExportSignature.value, folder: response.folder, directory: response.directory || exportDirectory.value };
+}
+watch(() => result.value?.video, () => {
+  finishedVideoMetadata.value = { width: 0, height: 0, duration: 0 };
+});
+function readFinishedVideoMetadata(event) {
+  const media = event.target;
+  finishedVideoMetadata.value = { width: media.videoWidth, height: media.videoHeight, duration: media.duration };
+}
+const finishedDuration = computed(() => {
+  const seconds = result.value?.report?.output_seconds ?? finishedVideoMetadata.value.duration;
+  return Number.isFinite(seconds) && seconds > 0 ? `${seconds.toFixed(1)} 秒` : '待解析';
+});
+const finishedAspect = computed(() => {
+  const report = result.value?.report;
+  if (typeof report?.aspect === 'string') return report.aspect;
+  const width = report?.width || finishedVideoMetadata.value.width;
+  const height = report?.height || finishedVideoMetadata.value.height;
+  if (!width || !height) return '待解析';
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const divisor = gcd(width, height);
+  return `${width / divisor}:${height / divisor}`;
+});
+const finishedSpeed = computed(() => {
+  const speed = result.value?.report?.speed;
+  return Number.isFinite(speed) && speed > 0 ? `${speed.toFixed(2)} 倍` : '未知';
+});
+const finishedResolution = computed(() => {
+  const width = result.value?.report?.width || finishedVideoMetadata.value.width;
+  const height = result.value?.report?.height || finishedVideoMetadata.value.height;
+  return width && height ? `${width} × ${height}` : '待解析';
+});
+const resultCoverSpec = computed(() => activePlatform.value === 'xiaohongshu'
+  ? { aspect: '3 / 4', label: '3:4（竖版）', dimensions: '1080 × 1440' }
+  : { aspect: '9 / 16', label: '9:16（竖版）', dimensions: '1080 × 1920' });
+const resultCoverName = computed(() => resultPlatformOptions.value.find(item => item.id === activePlatform.value)?.name || '平台');
+const resultFeedback = computed(() => [warning.value, platformNotice.value]
+  .filter(message => message && !['已生成所选平台封面，可继续修改。', '封面已保存到任务文件夹。'].includes(message)).join('；'));
+async function playFinishedFullscreen() {
+  const player = finishedPlayer.value;
+  if (!player) return;
+  try {
+    if (player.requestFullscreen) await player.requestFullscreen();
+    await player.play();
+  } catch {
+    platformNotice.value = '暂时无法进入完整播放，可使用播放器上的播放和全屏按钮。';
+  }
+}
+
+</script>
+<template>
+  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result' }"><aside><div class="brand"><span><StudioIcon name="logo"/></span><div><strong>视频生产</strong><small>VIDEO STUDIO</small></div></div><button class="nav" :class="{active:page==='create'}" @click="navigateTo('create')" :disabled="busy"><StudioIcon name="video"/><span>创建视频</span></button><button class="nav" :class="{active:['tasks','result','cover-edit'].includes(page)}" @click="navigateTo('tasks')" :disabled="busy"><StudioIcon name="tasks"/><span>我的任务</span></button><button class="nav" :class="{active:page==='library'}" @click="navigateTo('library')" :disabled="busy"><StudioIcon name="library"/><span>素材库</span></button><div class="side-note">安心创作<br>本地制作，内容由你掌控</div></aside>
+  <main><header class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div class="content"><div v-if="page === 'tasks'"><div class="heading"><div><p class="eyebrow">YOUR PROJECTS</p><h1>我的任务</h1><p>打开已有任务，查看成片或恢复设置后重试。</p></div><el-button @click="showTasks"><el-icon><Refresh /></el-icon>刷新</el-button></div><el-alert v-if="error" :title="error" type="error" :closable="false"/><section v-if="!tasks.length" class="helper">暂无可恢复的任务。此功能上线前的任务未保存完整参数，不会显示在列表里。</section><div class="tasks-grid"><article v-for="task in tasks" :key="task.id" class="task-card"><div class="task-thumbnail"><img v-if="task.thumbnail" :src="task.thumbnail" :alt="`${task.thumbnailSource}截图`"/><div v-else class="task-placeholder"><el-icon aria-hidden="true"><Picture /></el-icon><span>{{ task.thumbnailState === 'loading' ? '正在加载截图' : '暂无可用视频截图' }}</span></div><span class="task-status">{{ ({running:'生成中',completed:'已完成',failed:'失败',cancelled:'已取消',interrupted:'已中断'})[task.status] || '状态未知' }}</span></div><div class="task-card-body"><strong class="task-name" :title="task.name || '未命名任务'">{{ task.name || '未命名任务' }}</strong><p class="helper">{{ Number.isNaN(Date.parse(task.created)) ? '时间未知' : new Date(task.created).toLocaleString() }}</p><div class="task-card-actions"><el-button link type="danger" :disabled="busy || task.status === 'running'" :aria-label="`删除任务：${task.name || '未命名任务'}`" @click="removeTask(task)"><el-icon><Delete /></el-icon>删除</el-button><el-button link type="primary" :disabled="busy || task.status === 'running'" @click="loadTask(task.id)">{{ task.status === 'completed' ? '查看成品' : '恢复并重试' }}<el-icon><ArrowRight /></el-icon></el-button></div></div></article></div></div><MaterialLibrary v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="page === 'result' && result" class="deliverable result-page">
+  <div class="result-page-heading">
+    <div class="result-page-title"><h1>成品管理</h1><p>视频已生成，可检查成片、管理各平台封面并导出。</p></div>
+    <div class="result-heading-actions">
+      <button type="button" @click="navigateTo('tasks')"><StudioIcon name="arrowleft"/>返回任务</button>
+      <button type="button" @click="openFolder"><StudioIcon name="folder"/>打开任务文件夹</button>
+    </div>
+  </div>
+
+  <section class="result-status" aria-label="制作状态">
+    <div class="result-status-title"><span class="result-success-mark"><StudioIcon name="check"/></span><strong>视频制作完成</strong></div>
+    <div class="result-status-item"><StudioIcon name="video"/><span>视频：<strong class="result-success-text">已生成<StudioIcon name="check"/></strong></span></div>
+    <div class="result-status-item"><StudioIcon name="image"/><span>封面：<strong :class="{'result-success-text': savedCoverCount === resultPlatforms.length}">{{ resultPlatforms.length ? `已保存 (${savedCoverCount}/${resultPlatforms.length})` : '未选择' }}<StudioIcon v-if="resultPlatforms.length && savedCoverCount === resultPlatforms.length" name="check"/></strong></span></div>
+    <div class="result-status-item"><StudioIcon name="download"/><span>导出：<strong :class="resultExported ? 'result-success-text' : 'result-pending-text'">{{ resultExported ? '已导出' : '待导出' }}<StudioIcon v-if="resultExported" name="check"/><i v-else class="result-pending-dot"></i></strong></span></div>
+  </section>
+
+  <section class="result-export-panel" aria-label="导出设置">
+    <div class="result-export-label"><StudioIcon name="folder"/><h2>导出设置</h2></div>
+    <div class="result-export-location" :title="exportDirectory || '尚未选择导出目录'">保存位置：<span>{{ exportDirectory || '请选择导出目录' }}</span></div>
+    <button class="result-change-directory" type="button" @click="selectExportDirectory" :disabled="platformBusy">更换目录</button>
+    <button class="result-primary-button result-export-all" type="button" @click="exportDeliverables" :disabled="platformBusy"><StudioIcon name="download"/>{{ platformBusy ? '正在处理…' : resultPlatforms.length ? '导出视频与全部封面' : '导出视频' }}</button>
+  </section>
+
+  <p v-if="resultFeedback" class="result-feedback" role="status" :title="resultFeedback">{{ resultFeedback }}</p>
+
+  <div class="result-body">
+    <section class="result-video-panel" aria-label="成片预览">
+      <div class="result-panel-heading"><h2><span class="result-play-icon"><StudioIcon name="play"/></span>成片预览</h2><button class="result-fullscreen" type="button" @click="playFinishedFullscreen"><StudioIcon name="expand"/>完整播放</button></div>
+      <div class="result-video-frame"><video ref="finishedPlayer" :key="result.video" :src="result.video" controls playsinline preload="metadata" @loadedmetadata="readFinishedVideoMetadata"></video></div>
+      <div class="result-video-stats">
+        <div><StudioIcon name="timer"/><span>时长</span><strong>{{ finishedDuration }}</strong></div>
+        <div><StudioIcon name="aspect"/><span>比例</span><strong>{{ finishedAspect }}</strong></div>
+        <div><StudioIcon name="speed"/><span>播放速度</span><strong>{{ finishedSpeed }}</strong></div>
+        <div><StudioIcon name="hd"/><span>分辨率</span><strong>{{ finishedResolution }}</strong></div>
+      </div>
+    </section>
+
+    <section class="result-cover-panel" aria-label="平台封面">
+      <div class="result-covers-heading"><h2><StudioIcon name="image"/>平台封面</h2><p>管理各平台的封面，可单独编辑或导出。</p></div>
+      <template v-if="resultPlatforms.length">
+        <div class="result-platform-tabs" role="tablist" aria-label="选择平台封面">
+          <button v-for="item in resultPlatformOptions" :key="item.id" type="button" role="tab" :aria-selected="activePlatform === item.id" :class="['result-platform-tab', {active: activePlatform === item.id}]" :disabled="platformBusy" @click="switchPlatform(item.id)">
+            <span :class="['result-platform-brand', item.id]"><span v-if="item.id === 'xiaohongshu'">小红</span><StudioIcon v-else :name="item.id === 'shipinhao' ? 'xiaohongshu' : 'douyin'"/></span>
+            <span>{{ item.name }}</span><span v-if="platformData[item.id]?.coverUrl" class="result-tab-check"><StudioIcon name="check"/></span>
+          </button>
+        </div>
+        <div v-if="currentPlatform" class="result-cover-content">
+          <div class="result-cover-image" :style="{aspectRatio:resultCoverSpec.aspect}"><img v-if="currentPlatform.coverUrl" :src="currentPlatform.coverUrl" :alt="`${resultCoverName}已保存封面`"/><div v-else class="result-cover-empty"><StudioIcon name="image"/><span>尚未生成封面</span></div></div>
+          <div class="result-cover-details">
+            <div class="result-cover-title-row"><h3>{{ resultCoverName }}封面</h3><span :class="['result-cover-state', {pending: platformDirty(activePlatform) || !currentPlatform.coverUrl}]"><StudioIcon v-if="currentPlatform.coverUrl && !platformDirty(activePlatform)" name="check"/>{{ platformDirty(activePlatform) ? '未保存调整' : currentPlatform.coverUrl ? '已保存' : '未生成' }}</span></div>
+            <dl class="result-cover-specs"><div><dt><StudioIcon name="aspect"/>封面比例</dt><dd>{{ resultCoverSpec.label }}</dd></div><div><dt><StudioIcon name="image"/>尺寸</dt><dd>{{ resultCoverSpec.dimensions }}</dd></div></dl>
+            <div class="result-cover-actions"><button class="result-primary-button" type="button" @click="openCoverEditor" :disabled="platformBusy"><StudioIcon name="edit"/>编辑封面</button><button class="result-secondary-button" type="button" @click="exportPlatform('cover')" :disabled="platformBusy || !currentPlatform.coverUrl"><StudioIcon name="download"/>导出当前封面</button></div>
+          </div>
+        </div>
+        <div v-else class="result-no-covers"><StudioIcon name="image"/><strong>平台封面信息暂不可用</strong><p>请返回任务重新打开，或稍后重试。</p></div>
+      </template>
+      <div v-else class="result-no-covers"><StudioIcon name="image"/><strong>本次未选择发布平台</strong><p>已生成视频，可直接导出。创建新视频时可选择平台并生成封面。</p><button type="button" class="result-secondary-button" @click="navigateTo('create')">返回创建视频</button></div>
+    </section>
+  </div>
+</div>
+
+  <div v-else-if="page === 'cover-edit' && result && currentPlatform" class="cover-editor-page"><div class="heading"><div><p class="eyebrow">PLATFORM COVER</p><h1>编辑平台封面</h1><p>从原视频选帧，修改后保存当前平台。</p></div><div class="platform-tabs"><el-button v-for="item in resultPlatformOptions" :key="item.id" :type="activePlatform===item.id?'primary':'default'" :disabled="platformBusy" @click="switchPlatform(item.id)">{{ item.name }}<span v-if="platformDirty(item.id)"> · 未保存</span></el-button></div></div><el-alert v-if="warning" :title="warning" type="warning" :closable="false"/><el-alert v-if="platformNotice" :title="platformNotice" :type="!platformAssetsReady || platformNotice.includes('失败') ? 'warning' : 'info'" :closable="false"/><div class="cover-edit-grid"><section class="source-panel"><p class="preview-kicker">SOURCE</p><h2>选择原视频画面</h2><p>封面截帧来自原视频，不是合成后的成片。</p><p v-if="previewNotice" class="helper" role="status">{{ previewNotice }}</p><p v-if="resultSourceVideo" class="source-name" :title="resultSourceVideo.name">原视频：{{ resultSourceVideo.name }}</p><video v-if="resultSourceVideo" ref="sourcePlayer" :src="resultSourceVideo.url" controls @error="prepareVideoPreview(resultSourceVideo)"></video><div v-else class="source-missing">原视频不可用，请返回创建页重新选择。</div><el-button @click="currentPlatform.frame_seconds = Math.max(0, Number((sourcePlayer?.currentTime || 0).toFixed(2)))" :disabled="platformBusy || !resultSourceVideo">使用原视频当前画面</el-button><p>原视频移动后需恢复原路径，或重新选择后生成新任务。</p></section><section class="cover-edit-panel"><h2>{{ resultPlatformOptions.find(x=>x.id===activePlatform)?.name }}封面</h2><p class="helper">{{ activePlatform === 'xiaohongshu' ? '3:4' : '9:16' }} · {{ platformDirty(activePlatform) ? '有未保存的调整' : currentPlatform.coverUrl ? '已保存' : '尚未生成' }}</p><div class="cover-edit-content"><div class="final-cover-frame" :style="{aspectRatio: activePlatform === 'xiaohongshu' ? '3 / 4' : '9 / 16'}"><img v-if="currentPlatform.coverUrl" :src="currentPlatform.coverUrl" alt="最后保存的封面"/><span v-else>尚未生成封面</span></div><div class="cover-edit-form"><label>应用素材库封面样式</label><el-select v-model="platformCoverConfigId" placeholder="选择已保存的封面样式" :disabled="platformBusy" @change="applyPlatformCoverConfig"><el-option v-for="item in libraryConfigs.filter(x=>x.type==='cover')" :key="item.id" :label="item.name + (item.missingAssets?.length ? '（素材缺失）' : '')" :value="item.id"/></el-select><p class="helper">选择后需保存当前平台；其他平台和已导出文件不变。</p><label>封面标题</label><el-input v-model="currentPlatform.cover_text" maxlength="40" show-word-limit :disabled="platformBusy"/><label>截帧时间（秒）</label><el-input-number v-model="currentPlatform.frame_seconds" :min="0" :step="0.1" :precision="2" :disabled="platformBusy"/><label>标题样式</label><div class="cover-quick-style"><span class="cover-color-indicator" :style="{background:titleColor}" aria-hidden="true"></span><span class="helper">{{ titleColor }} · {{ titleWeight === 'bold' ? '加粗' : '常规' }}</span><el-button @click="applyWhiteBoldTitle" :disabled="platformBusy">设为白色粗字</el-button></div><label>标题、蒙版与 IP</label><el-button @click="coverStyleOpen=true" :disabled="platformBusy">调整样式<el-icon><ArrowRight /></el-icon></el-button><p class="helper">右侧图片显示最后保存的版本；调整后点击保存更新。</p><el-button v-if="!platformAssetsReady" @click="platformAssetsReady = true; platformNotice = '已确认使用当前所选素材，请检查样式后保存。'">使用当前素材继续编辑</el-button></div></div></section></div><div class="cover-edit-actions"><el-button @click="showResult">返回成品</el-button><el-button @click="exportPlatform('cover')" :disabled="platformBusy || !currentPlatform.coverUrl">导出已保存封面</el-button><el-button type="primary" :loading="platformBusy" :disabled="!platformAssetsReady" @click="savePlatform">保存并生成封面</el-button></div><p class="helper">切换平台时草稿暂存于当前会话；关闭或打开其他任务前请保存。</p></div>
+  <div v-else class="creation-page">
+    <div class="creation-heading">
+      <div><h1>创建短视频 <StudioIcon name="play"/></h1><p>输入内容，配置参数，一键生成高质量短视频。</p></div>
+      <div class="creation-heading-side"><img :src="creationMascot" alt="" class="creation-mascot"/><el-button v-if="result" @click="showResult">返回当前成品</el-button></div>
+    </div>
+    <div class="create-shell">
+      <div class="create-form">
+        <section class="creation-card materials-card">
+          <div class="section-title"><span>01</span><h2>准备素材</h2><p>输入口播稿并上传视频素材</p></div>
+          <div class="materials">
+            <div class="script-field"><label for="creation-script">口播稿 <em>*</em></label><el-input id="creation-script" v-model="script" type="textarea" :rows="3" maxlength="30000" show-word-limit placeholder="在这里输入你的口播稿……" :disabled="busy"/><p class="material-notice"><StudioIcon name="info"/>配音时文字会发送到 Edge TTS，需要网络连接。</p></div>
+            <div class="source-field"><label>原始视频</label>
+              <div v-if="video" class="source-file">
+                <button class="source-thumb" aria-label="播放原始视频" @click="toggleSourcePreview" :disabled="busy"><video :key="video.url" :src="video.url" muted preload="metadata" @loadedmetadata="setVideoMetadata" @error="prepareVideoPreview(video)"></video><StudioIcon name="play"/><span>{{ sourceDurationLabel }}</span></button>
+                <div class="source-details"><strong :title="video.name">{{ video.name }}</strong><span>{{ sourceFileDetails }}</span><span class="source-ready"><i><StudioIcon name="check"/></i>已选择</span></div>
+                <div class="source-actions"><button @click="selectVideo" :disabled="busy"><StudioIcon name="swap"/>更换</button><button @click="removeSourceVideo" :disabled="busy" aria-label="移除原始视频"><StudioIcon name="trash"/></button></div>
+              </div>
+              <button v-else class="source-upload" @click="selectVideo" :disabled="busy"><StudioIcon name="video"/><span>选择一段本地视频</span><small>支持 MP4、MOV、MKV、AVI</small></button>
+              <p v-if="previewNotice" class="source-notice" role="status">{{ previewNotice }}</p>
+            </div>
+          </div>
+        </section>
+        <section class="creation-card configuration-card">
+          <div class="section-title"><span>02</span><h2>制作配置</h2><p>设置配音、字幕、音乐和封面风格</p></div>
+          <div class="config-selects">
+            <div v-for="entry in configEntries" :key="entry.id" class="config-field" :class="'config-' + entry.id">
+              <StudioIcon :name="entry.icon" class="config-icon"/>
+              <div class="config-copy"><label :for="'config-' + entry.id">{{ entry.label }}</label><el-select :id="'config-' + entry.id" v-model="chosenConfigs[entry.id]" :aria-label="entry.label" :placeholder="configSummary(entry.id)" :disabled="busy" @change="selectConfig(entry.id, $event)"><el-option v-for="item in libraryConfigs.filter(x=>x.type===entry.id)" :key="item.id" :label="item.name + (item.missingAssets?.length ? '（素材缺失）' : '')" :value="item.id"/></el-select></div>
+              <button v-if="entry.id === 'voice'" class="voice-listen" @click="listenToVoice" :disabled="busy || previewLoading || voiceLoading"><StudioIcon name="play"/>{{ previewLoading ? '加载' : '试听' }}</button>
+            </div>
+          </div>
+          <div class="config-actions"><button class="library-link" @click="navigateTo('library')" :disabled="busy">管理素材库<StudioIcon name="chevron"/></button><span></span><button @click="manualSettingsOpen=true" :disabled="busy"><StudioIcon name="subtitle"/>临时调整声音与字幕</button><span></span><button @click="coverStyleOpen=true" :disabled="busy"><StudioIcon name="image"/>临时调整封面样式</button></div>
+          <audio ref="voiceAuditionPlayer" class="voice-audition" :src="voicePreview || undefined" @ended="voiceAuditionPlaying = false"></audio>
+        </section>
+        <section class="creation-card publishing-card">
+          <div class="section-title"><span>03</span><h2>发布平台与参数</h2><p>选择发布平台并设置视频参数</p></div>
+          <div class="platform-setting"><label>发布平台</label><el-checkbox-group class="platform-pills" v-model="selectedPlatforms" :disabled="busy || platformBusy"><el-checkbox v-for="item in creationPlatformOptions" :key="item.id" :value="item.id"><StudioIcon :name="item.id"/><span>{{ item.name }}</span><StudioIcon v-if="selectedPlatforms.includes(item.id)" name="check" class="platform-check"/></el-checkbox></el-checkbox-group></div>
+          <div class="publish-parameters"><div class="aspect-setting"><label for="creation-aspect">视频比例</label><el-select id="creation-aspect" v-model="videoAspect" :disabled="busy"><template #prefix><StudioIcon name="phone"/></template><el-option label="竖屏 9:16" value="9:16"/><el-option label="横屏 16:9" value="16:9"/><el-option label="横屏 4:3" value="4:3"/><el-option label="方形 1:1" value="1:1"/><el-option label="竖屏 3:4" value="3:4"/></el-select></div><span class="parameter-divider"></span><div class="task-cover-title"><label for="creation-cover">封面标题</label><el-input id="creation-cover" v-model="coverTitle" maxlength="40" show-word-limit :placeholder="selectedPlatforms.length ? '输入封面上的标题（必填）' : '未选平台时可留空'" :disabled="busy || platformBusy"/></div></div>
+        </section>
+      </div>
+      <div class="create-side">
+        <div class="side-preview"><h2>视频预览</h2><p>当前为原始素材预览，生成后将应用配音、字幕等配置。</p><div class="preview-device" :class="{ 'has-video': !!video }" :style="{ '--preview-aspect': videoAspect.replace(':', ' / ') }"><video v-if="video" ref="sourcePlayer" :key="video.url" :src="video.url" controls playsinline preload="metadata" @loadedmetadata="setVideoMetadata" @play="sourcePlaying=true" @pause="sourcePlaying=false" @ended="sourcePlaying=false" @error="prepareVideoPreview(video)"></video><button v-if="video && !sourcePlaying" class="preview-play" @click="toggleSourcePreview" aria-label="播放视频"><StudioIcon name="play"/></button><button v-else-if="!video" class="preview-empty" @click="selectVideo" :disabled="busy"><StudioIcon name="play"/><span>选择视频后预览</span><small>原始画面完整保留</small></button></div></div>
+        <div class="side-create"><button class="generate-button" :disabled="busy" @click="generate"><StudioIcon name="sparkles"/><span>{{ busy ? '正在生成视频' : '开始生成视频' }}</span><StudioIcon name="chevron"/></button><button v-if="busy && !platformBusy" class="cancel-button" @click="cancelJob" :disabled="cancelPending">{{ cancelPending ? '正在取消…' : '取消任务' }}</button></div>
+      </div>
+    </div>
+    <div v-if="error || warning || busy" class="creation-feedback" :class="{ 'is-error': !!error }" role="status"><StudioIcon :name="error ? 'info' : 'sparkles'"/><span>{{ error || warning || status }}</span><button v-if="!busy" aria-label="关闭提示" @click="error='';warning=''">×</button></div>
+  </div>
+  </div>    <el-dialog v-model="manualSettingsOpen" title="临时调整声音、字幕与音乐" width="min(920px, 94vw)" append-to-body>
+    <details class="advanced"><summary>声音与字幕 · 手动调整</summary>    <section><div class="section-title"><span>03</span><h2>声音与字幕</h2><p>可先使用默认设置</p></div><div class="settings"><div><label>配音音色 <small>{{ voiceLoading ? '获取中…' : voiceLive ? `${voices.length} 个中文音色` : '暂用基础音色' }}</small></label><el-select v-model="voice" :disabled="busy || voiceLoading"><el-option v-for="v in voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select><el-button style="margin-top:10px" @click="previewVoice" :loading="previewLoading" :disabled="busy || voiceLoading || !voice">试听音色</el-button> <el-button v-if="!voiceLive" link @click="loadVoices">重新获取</el-button></div><div><label>口播语速 <small>{{ rate.toFixed(2) }} 倍</small></label><el-slider v-model="rate" :min="0.75" :max="1.5" :step="0.05" :disabled="busy"/></div><div><label>字幕</label><div class="switch"><el-switch v-model="subtitle" :disabled="busy"/> <span>{{ subtitle ? '开启字幕' : '关闭字幕' }}</span></div></div></div><p v-if="!voiceLive" class="helper">无法联网获取完整音色列表，暂显示基础音色；试听及配音仍需要网络。</p><audio v-if="voicePreview" :src="voicePreview" controls autoplay style="max-width:100%;height:36px;margin-top:12px"></audio><div class="info">根据实际配音时长自动调整画面速度。试听使用固定示例文字。</div></section></details>
+    <details class="advanced"><summary>字幕样式 · 手动调整</summary>    <section v-if="subtitle"><div class="section-title"><span>04</span><h2>字幕样式</h2><p>调整后可在右侧预览</p></div><div class="subtitle-layout"><div><div class="subtitle-settings"><div><label>字体</label><el-select v-model="subtitleFont" :disabled="busy"><el-option label="微软雅黑" value="Microsoft YaHei"/><el-option label="黑体" value="SimHei"/><el-option label="宋体" value="SimSun"/></el-select></div><div><label>字号</label><el-select v-model="subtitleSize" :disabled="busy"><el-option label="小" :value="12"/><el-option label="标准" :value="14"/><el-option label="大" :value="17"/><el-option label="特大" :value="20"/><el-option label="超大" :value="24"/><el-option label="超大 +" :value="28"/><el-option label="超大 ++" :value="32"/></el-select></div><div><label>颜色</label><el-select v-model="subtitleColor" :disabled="busy"><el-option label="白色" value="white"/><el-option label="黄色" value="yellow"/></el-select></div><div><label>位置</label><el-select v-model="subtitlePosition" :disabled="busy"><el-option label="底部 · 更低" value="low"/><el-option label="底部 · 标准" value="bottom"/><el-option label="底部 · 稍高" value="raised"/><el-option label="底部 · 更高" value="higher"/></el-select></div><div><label>字幕蒙版</label><div class="switch"><el-switch v-model="subtitleMask" :disabled="busy"/><span>{{ subtitleMask ? (subtitleLegacyMask ? '旧任务字幕框' : '开启') : '关闭' }}</span></div></div><template v-if="subtitleMask"><div><label>蒙版类型</label><el-select v-model="subtitleMaskMode" :disabled="busy" @change="subtitleLegacyMask = false"><el-option label="纯色" value="color"/><el-option label="背景图片" value="image"/></el-select></div><div v-if="subtitleMaskMode==='color'"><label>颜色</label><el-color-picker v-model="subtitleMaskColor" color-format="hex" :disabled="busy" @change="subtitleMaskColor = $event || '#000000'; subtitleLegacyMask = false"/></div><div v-else><label>背景图片</label><el-select v-model="subtitleMaskImageId" placeholder="选择素材库背景图" :disabled="busy" @change="selectSubtitleMask"><el-option v-for="item in libraryImages.filter(x=>x.category==='background')" :key="item.id" :label="item.name" :value="item.id" :disabled="item.missing"/></el-select><el-button @click="uploadSubtitleMask" :disabled="busy">上传图片</el-button><p class="helper">{{ subtitleMaskImage?.name || '尚未选择图片' }}</p></div><div><label>不透明度 · {{ subtitleMaskOpacity }}%</label><el-slider v-model="subtitleMaskOpacity" :min="0" :max="100" :disabled="busy" @input="subtitleLegacyMask = false"/></div></template></div><p class="helper">蒙版是字幕位置的全宽横带，视频全程显示；图片居中填满并裁切，自身透明度与所选不透明度相乘。旧任务保留原字幕框，调整蒙版设置后改用横带。</p></div><div class="subtitle-preview-wrap"><label>字幕预览 <small>{{ videoAspect }} 黑边填充示意</small></label><div class="subtitle-preview" :style="{ aspectRatio: videoAspect.replace(':', ' / ') }"><video v-if="video" :key="video.url" :src="video.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="subtitle-placeholder">选择视频后<br>在这里预览画面</div><div v-if="subtitleMask && !subtitleLegacyMask" class="subtitle-band" :style="subtitleBandStyle"></div><div class="preview-text" :style="previewStyle"><span :class="{ 'preview-mask': subtitleMask && subtitleLegacyMask }">{{ subtitleExample }}</span></div></div><p class="helper">示例文字取自口播稿首句；预览与成片可能略有差异。</p></div></div></section></details>
+    <details class="advanced"><summary>背景音乐 · 手动调整</summary>    <section><div class="section-title"><span>05</span><h2>背景音乐</h2><p>可选，音乐不足时将循环</p></div><div class="settings"><div><label>项目音乐</label><el-select v-model="selectedTrack" placeholder="不使用项目音乐" :disabled="busy || !projectMusic.length" clearable @change="chooseProjectMusic"><el-option v-for="track in projectMusic" :key="track" :label="track" :value="track"/></el-select><p class="helper">{{ projectMusic.length ? '来自本机 MoneyPrinterTurbo，逐曲授权尚未核实。' : '未找到本机项目音乐，可选择本地音乐。' }}</p></div><div><label>本地音乐</label><el-button @click="selectMusic" :disabled="busy">选择本地音乐</el-button> <el-button v-if="music" link @click="music = null; selectedTrack = ''" :disabled="busy">移除</el-button><p class="helper filename" :title="music?.name || '默认不使用背景音乐'">{{ music?.name || '默认不使用背景音乐' }}</p></div><div><label>音乐音量 <small>{{ Math.round(volume * 100) }}%</small></label><el-slider v-model="volume" :min="0" :max="0.5" :step="0.01" :disabled="busy || !music"/></div><div><label>音乐速度 <small>{{ musicSpeed.toFixed(2) }} 倍</small></label><el-slider v-model="musicSpeed" :min="0.5" :max="4" :step="0.05" :disabled="busy || !music"/></div></div><audio v-if="music" ref="musicPlayer" :src="music.url" controls style="max-width:100%;height:36px"></audio><p class="helper">试听使用所选速度；合成时只改变背景音乐速度，不影响配音。项目音乐授权需另行确认。</p></section></details>
+    </el-dialog>
+<el-dialog v-model="coverStyleOpen" title="调整封面样式" width="min(900px, 94vw)" append-to-body><div class="cover-studio"><div><div class="cover-options"><div><label>标题位置</label><el-select v-model="titlePosition" :disabled="busy || platformBusy"><el-option label="上方" value="top"/><el-option label="中间" value="middle"/><el-option label="下方" value="bottom"/></el-select></div><div><label>标题水平位置</label><el-select v-model="titleAlign" :disabled="busy || platformBusy"><el-option label="靠左" value="left"/><el-option label="居中" value="center"/><el-option label="靠右" value="right"/></el-select></div><div><label>标题字体</label><el-select v-model="titleFont" :disabled="busy || platformBusy" filterable><el-option v-for="item in coverFonts" :key="item.id" :label="item.name" :value="item.id"/><el-option v-if="customFont" :label="`自定义 · ${customFont.name}`" value="custom"/></el-select><div class="cover-action"><el-button @click="selectCoverFont" :disabled="busy || platformBusy">导入字体</el-button></div><p class="helper">显示本机已有字体；可导入 TTF、OTF。自定义字体保留最近导入的一款。</p></div><div><label>标题字号 <small>{{ titleSize }}</small></label><el-slider v-model="titleSize" :min="48" :max="240" :step="2" :disabled="busy || platformBusy"/><p class="helper">长标题会自动缩小以防溢出。</p></div><div><label>标题颜色</label><div class="title-color-row"><el-color-picker v-model="titleColor" color-format="hex" :predefine="['#161616','#ffffff','#ffdd00','#ff4d4f','#3b82f6','#20a464']" :disabled="busy || platformBusy" @change="titleColor = $event || '#161616'"/><span>{{ titleColor }}</span></div></div><div><label>标题字重</label><el-select v-model="titleWeight" :disabled="busy || platformBusy"><el-option label="常规" value="normal"/><el-option label="加粗" value="bold"/></el-select></div><div><label>标题描边</label><div class="switch"><el-switch v-model="titleOutline" :disabled="busy || platformBusy"/><span>{{ titleOutline ? '开启' : '关闭' }}</span></div></div><div><label>艺术字效果</label><el-select v-model="titleEffect" :disabled="busy || platformBusy"><el-option label="无" value="plain"/><el-option label="柔和投影" value="shadow"/><el-option label="立体叠影" value="stereo"/><el-option label="双色叠影" value="double"/><el-option label="渐变文字" value="gradient"/></el-select><p class="helper">可与字体、颜色和描边搭配。</p></div><div><label>蒙版图片</label><el-select v-model="maskMode" :disabled="busy || platformBusy"><el-option label="纯白蒙版" value="white"/><el-option label="自定义图片" value="custom" :disabled="!maskImage"/></el-select><div class="cover-action"><el-button @click="selectMask" :disabled="busy || platformBusy">{{ maskImage ? '更换蒙版图片' : '上传蒙版图片' }}</el-button><el-button v-if="maskImage" link @click="clearMask" :disabled="busy || platformBusy">移除</el-button></div><p class="helper">{{ maskImage?.name || '支持 PNG、JPG' }}；按比例填充，可能裁切边缘。</p></div><div><label>蒙版不透明度 <small>{{ maskOpacity }}%</small></label><el-slider v-model="maskOpacity" :min="0" :max="100" :step="1" :disabled="busy || platformBusy"/><p class="helper">0% 为完全透明；100% 为原图不透明度。</p></div><div><label>个人 IP 图片 <small>透明背景 PNG</small></label><div class="logo-row"><div v-if="logo" class="logo-preview"><img :src="logo.url" alt="个人 IP 图片"/></div><div><el-button @click="selectLogo" :disabled="busy || platformBusy">{{ logo ? '更换 IP 图片' : '上传 IP 图片' }}</el-button><el-button v-if="logo" link @click="clearLogo" :disabled="busy || platformBusy">移除</el-button><p class="helper">{{ logo?.name || '未上传' }}</p></div></div><p v-if="logo?.opaque" class="helper logo-warning">这张 PNG 未检测到透明区域，背景也会显示。</p></div><div><label>IP 图片位置 <small>固定在画面底部</small></label><el-select v-model="logoPosition" :disabled="busy || platformBusy"><el-option label="底部偏左" value="left"/><el-option label="底部居中" value="center"/><el-option label="底部偏右" value="right"/></el-select><p class="helper">IP 独立于蒙版，按比例缩放，不会被拉伸。</p></div><div><label>IP 图片大小 <small>{{ logoSize }}%</small></label><el-slider v-model="logoSize" :min="5" :max="50" :step="1" :disabled="busy || platformBusy || !logo"/><p class="helper">按封面宽度设置，过高的图片会自动等比缩小。</p></div></div><p class="helper">这些样式适用于接下来生成或保存的封面；不勾选平台可只生成视频。</p></div><div><label>封面叠加预览 <small>竖屏示意</small></label><div class="cover-live"><video v-if="page === 'cover-edit' ? resultSourceVideo : video" :key="(page === 'cover-edit' ? resultSourceVideo : video)?.url" :src="(page === 'cover-edit' ? resultSourceVideo : video)?.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="cover-live-placeholder">选择视频后<br>在这里预览封面</div><img v-if="maskMode === 'custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity: maskOpacity / 100}" alt=""/><div v-else class="cover-live-mask" :style="{background: '#fff', opacity: maskOpacity / 100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle || '封面标题' }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><p class="helper">示意画面为原视频首帧；平台比例及最终渲染可能略有差异。</p></div></div></el-dialog></main></div>
+</template>
+<style>
+:root{font-family:'Microsoft YaHei',system-ui,sans-serif;color:#202720;background:#f2f3ef;--el-color-primary:#537b57}*{box-sizing:border-box}body{margin:0}.app{display:flex;min-height:100vh}aside{width:218px;flex:none;background:#263a2c;color:#e7eee6;padding:27px 16px;display:flex;flex-direction:column}.brand{display:flex;gap:11px;align-items:center;padding:0 9px 32px}.brand>span{background:#b9d598;color:#263a2c;border-radius:9px;width:36px;height:36px;display:grid;place-items:center;font-size:19px;font-weight:bold}.brand strong,.brand small{display:block}.brand small{font-size:10px;color:#9db0a0}.nav{background:transparent;color:#bfd0c0;border:0;text-align:left;cursor:pointer;padding:12px;border-radius:7px;font-size:14px}.nav.active{background:#405949;color:white}.task-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.side-note{margin-top:auto;border-top:1px solid #49604e;padding:18px 8px;color:#abc0ad;font-size:12px;line-height:2}main{flex:1;min-width:0}header{height:65px;background:white;border-bottom:1px solid #e4e8e1;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-size:13px}header i{font-style:normal;color:#9aa49a}.badge{background:#f2f5ef;border:1px solid #e3eae0;color:#638065;padding:5px 10px;border-radius:5px;font-size:12px}.content{max-width:1100px;padding:30px 36px 60px;margin:auto}.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.heading h1{font-size:25px;margin:0 0 5px}.heading p{color:#7b857c;margin:0}.heading .eyebrow{font-size:10px;letter-spacing:.16em;color:#63866a;font-weight:bold;margin-bottom:5px}.heading>span{color:#9aa59a;font-size:12px}section{background:white;border:1px solid #e4e8e1;border-radius:9px;padding:20px 22px;margin-bottom:15px}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:19px}.section-title span{background:#edf4eb;color:#668568;border-radius:4px;padding:3px 6px;font-weight:bold;font-size:11px}.section-title h2{font-size:15px;margin:0}.section-title p{margin:0 0 0 auto;color:#929c92;font-size:12px}.materials{display:grid;grid-template-columns:1fr 1fr;gap:25px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:9px}label small{font-weight:normal;color:#8b978c;margin-left:5px}.helper{font-size:12px;color:#89958a;line-height:1.6}.video-box{height:193px;border:1px dashed #cbd8c9;border-radius:6px;background:#f8faf7;overflow:hidden}.video-box video{width:100%;height:100%;object-fit:contain;background:#19231b}.placeholder{text-align:center;color:#839084;font-size:12px;padding:18px}.placeholder b{display:block;color:#58765b;font-size:13px}.placeholder p{margin:5px 0 10px}.video-icon{font-size:25px;color:#8da68c}.video-foot{display:flex;justify-content:space-between;color:#89958a;font-size:12px;margin-top:5px;gap:5px}.video-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.settings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:25px}.el-select{width:100%}.switch{height:32px;display:flex;align-items:center;gap:8px;font-size:13px}.info{background:#f5f8f3;border-radius:5px;color:#718171;font-size:12px;padding:12px;margin-top:20px}.bottom{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bottom p{font-size:12px;color:#8b978c}.working{display:flex;gap:13px;align-items:center}.working p{color:#7b857c;font-size:13px;margin:4px 0;white-space:pre-wrap}.dot{width:10px;height:10px;background:#6e9a70;border-radius:50%;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}.result{display:grid;grid-template-columns:240px 1fr;gap:25px}.result video{width:100%;height:300px;background:#18231a}.result p{font-size:13px;color:#778278}.el-alert{margin-bottom:15px;white-space:pre-wrap}@media(max-width:950px){aside{width:150px;padding:20px 8px}.brand div,.side-note{display:none}.brand{padding:0 6px 20px}.materials,.settings{grid-template-columns:1fr}.heading>span{display:none}.content{padding:24px 18px}.result{grid-template-columns:1fr}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+<style scoped>
+.cover-studio{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:30px;margin-top:20px}.cover-live{position:relative;container-type:inline-size;aspect-ratio:9/16;width:100%;max-width:200px;overflow:hidden;background:#28362b;border-radius:7px}.cover-live video,.cover-live-mask{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cover-live-placeholder{position:absolute;inset:0;display:grid;place-content:center;color:#a8baaa;text-align:center;font-size:12px}.cover-live-title{position:absolute;left:8%;right:8%;text-align:center;transform:translateY(-50%);font-size:14px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;text-shadow:0 0 1px #888}.cover-live-logo{position:absolute;bottom:3.5%;height:35%;object-fit:contain}.cover-action{margin-top:10px}.title-color-row{display:flex;gap:10px;align-items:center;color:#69786a;font-size:12px}.cover-options{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}.logo-row{display:flex;gap:12px;align-items:center}.logo-preview{width:64px;height:64px;flex:none;border:1px solid #dce4db;border-radius:6px;background-color:#fff;background-image:linear-gradient(45deg,#e8ece6 25%,transparent 25%),linear-gradient(-45deg,#e8ece6 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e8ece6 75%),linear-gradient(-45deg,transparent 75%,#e8ece6 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}.logo-preview img{width:100%;height:100%;object-fit:contain}.logo-warning{color:#a66a34}.platform-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.platform-tabs .el-button+.el-button{margin-left:0}.platform-layout{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:30px}.cover-box{height:300px;background:#edf2eb;border:1px solid #dce4db;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#889589;overflow:hidden}.cover-box img{width:100%;height:100%;object-fit:contain}.platform-form label{margin-top:16px}.platform-form label:first-child{margin-top:0}.notice-text{color:#537b57;white-space:pre-wrap}.platform-layout .el-input-number{width:120px;margin-bottom:8px}
+.aspect-setting{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:22px;align-items:end}.aspect-setting p{margin-bottom:6px}
+.subtitle-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:28px;align-items:start}
+.subtitle-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.subtitle-preview-wrap{min-width:0}
+.subtitle-preview{position:relative;container-type:size;aspect-ratio:9/16;width:100%;max-width:200px;background:#28362b;overflow:hidden;border-radius:7px}
+.subtitle-preview video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.subtitle-placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#a8baaa;font-size:12px;line-height:1.6}
+.subtitle-band{position:absolute;left:0;right:0;background-size:cover;background-position:center}.preview-mask{background:rgba(0,0,0,.5);padding:.12em .25em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.preview-text{position:absolute;left:5%;right:5%;text-align:center;font-weight:normal;line-height:1.2;overflow-wrap:anywhere;text-shadow:-1px -1px 1px #000,1px -1px 1px #000,-1px 1px 1px #000,1px 1px 1px #000}
+@media(max-width:1000px){.subtitle-layout{grid-template-columns:minmax(0,1fr) 180px}}
+@media(max-width:1000px){.cover-studio{grid-template-columns:minmax(0,1fr) 160px}}
+@media(max-width:720px){.aspect-setting{grid-template-columns:1fr}.cover-studio{grid-template-columns:1fr}.cover-options{grid-template-columns:1fr}.platform-layout{grid-template-columns:1fr}.subtitle-layout{grid-template-columns:1fr}.subtitle-settings{grid-template-columns:1fr 1fr}.subtitle-preview{max-width:180px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+
+<style>
+:root{--studio-bg:#efede6;--studio-surface:#faf9f5;--studio-border:#e1ded4;--studio-text:#242824;--studio-muted:#77746b;--studio-accent:#ca8969;--el-color-primary:#ca8969;--el-color-primary-light-3:#d8a994;--el-color-primary-light-9:#faf0eb;color:var(--studio-text);background:var(--studio-bg)}
+body{background:var(--studio-bg)}.video-box{height:127px;border:0;border-radius:14px}.placeholder{padding:5px}.placeholder p{margin:2px 0 5px}.placeholder .video-icon{font-size:19px}.materials textarea{background:#f0efe9;box-shadow:none;border-radius:14px}aside{background:#e3e2d9;color:#30352f;padding-top:25px}.brand>span{background:#242824;color:#fff;border-radius:50%}.brand small{color:#88867c}.nav{color:#686a60}.nav:hover{background:#eeede6}.nav.active{background:#faf9f5;color:#242824;font-weight:700;border-radius:23px}.side-note{border-color:#cecec3;color:#79796f}header{background:transparent;border-color:var(--studio-border);height:55px}.badge{background:#e7e5dc;border-color:#dedbcf;color:#77766c}.content{max-width:1160px;padding:24px 32px 55px}.heading h1{font-size:24px}.heading .eyebrow{color:#9b8b7d}.heading p,.helper{color:var(--studio-muted)}section{background:var(--studio-surface);border-color:transparent;border-radius:12px;padding:18px 20px}.section-title{margin-bottom:14px}.section-title span{background:#f0e9e1;color:#b67859}.video-box{background:#efede6;border-color:#d5d1c6}.placeholder,.placeholder b{color:#77756c}.info{background:#f0eee7;color:#77746b}.dot{background:var(--studio-accent)}.create-shell{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(220px,1fr);gap:24px;align-items:start}.create-form{min-width:0;background:#faf9f5;border-radius:22px;padding:10px 8px}.create-form>section{background:transparent;border-radius:0;border-bottom:1px solid #e7e5de;margin:0}.create-form>.advanced{background:transparent;border-bottom:1px solid #e7e5de;border-radius:0;margin:0}.create-side{position:sticky;top:18px}.side-preview{background:#252926;color:#f5f2e9;border-radius:13px;padding:18px}.side-preview h2{font-size:15px;margin:5px 0}.side-preview p{font-size:11px;color:#aaa99f;line-height:1.5}.side-preview .preview-kicker{font-size:9px;letter-spacing:.12em}.preview-device{width:min(100%,208px);aspect-ratio:9/16;max-height:344px;background:#353a36;border-radius:8px;display:grid;place-items:center;margin:18px auto;text-align:center;color:#a6a79e;font-size:12px;line-height:2}.preview-device video{width:100%;height:100%;object-fit:cover}.side-create{margin-top:12px;padding:16px;background:#e6e3d9;border-radius:12px}.side-create strong{font-size:13px}.side-create p{font-size:11px;color:#7f7b71}.side-create .el-button{width:100%;margin:5px 0 0}.side-create .side-error{color:#a33d30;white-space:pre-wrap}.side-create .side-status{white-space:pre-wrap}.config-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;margin-bottom:10px}.advanced{margin:10px 0;background:var(--studio-surface);border-radius:12px}.advanced>summary,.cover-advanced>summary{padding:15px 20px;color:#57574f;font-size:13px;font-weight:600;cursor:pointer}.advanced>section{margin:0;padding-top:5px}.platform-pills{display:flex;gap:8px;flex-wrap:wrap}.platform-pills .el-checkbox{margin:0;padding:0 16px;border-radius:22px;background:#ecebe4;height:38px}.platform-pills .el-checkbox.is-checked{background:#252625}.platform-pills .el-checkbox__input{position:absolute;opacity:0}.platform-pills .el-checkbox__label{padding:0;color:#62635a}.platform-pills .el-checkbox.is-checked .el-checkbox__label{color:white}.task-cover-title{max-width:100%;margin-top:16px}.cover-advanced{margin-top:15px;border-top:1px solid var(--studio-border)}.cover-advanced>summary{padding-left:0}.cover-live,.subtitle-preview{background:#262a27}.el-button:focus-visible,.nav:focus-visible,summary:focus-visible{outline:2px solid #b76845;outline-offset:2px}@media(max-width:1000px){.create-shell{grid-template-columns:minmax(0,1fr) 190px}.preview-device{margin:12px auto;max-height:220px}}@media(max-height:850px){.preview-device{max-height:190px}}@media(max-width:720px){.create-shell{grid-template-columns:1fr}.create-side{position:static;grid-row:1}.side-preview{display:none}.config-selects{grid-template-columns:1fr}.content{padding:20px 14px}aside{width:110px}.nav{font-size:12px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+
+<style>
+/* Compact desktop rhythm; content keeps natural height and scrolls when needed. */
+header{height:42px;padding:0 26px}.content{padding:14px 26px 28px}.heading{margin-bottom:12px}.heading h1{font-size:22px;margin-bottom:3px}.heading p{font-size:12px}.heading .eyebrow{margin-bottom:3px}aside{padding-top:20px}.brand{padding-bottom:22px}.nav{padding:10px 12px}
+.create-shell{gap:16px;grid-template-columns:minmax(0,2.1fr) minmax(200px,1fr)}.create-form{padding:4px 8px;border-radius:16px}.create-form>section{padding:10px 14px}.section-title{margin-bottom:7px}.section-title h2{font-size:14px}.section-title p{font-size:11px}.materials{gap:16px}.materials label,.config-selects label,.aspect-setting label,.task-cover-title label{margin-bottom:4px}.materials .helper{margin:5px 0 0}.materials .el-textarea__inner{min-height:96px!important;height:96px;resize:vertical}.video-box{height:96px}.placeholder{padding:2px}.placeholder .video-icon{font-size:16px;line-height:18px}.placeholder p{margin:0 0 3px}.placeholder .el-button{height:26px}.video-foot{margin-top:2px}.config-selects{gap:8px 16px;margin:0 0 3px}.config-selects + .el-button{height:22px}.aspect-setting{gap:12px;align-items:center}.aspect-setting p{margin:0}.platform-pills{gap:6px}.platform-pills .el-checkbox{height:29px;padding:0 13px}.task-cover-title{margin-top:8px}.cover-advanced{margin-top:7px}.advanced-group>summary,.advanced>summary,.cover-advanced>summary{cursor:pointer;color:#5e6057;font-size:12px;font-weight:600;padding:8px 14px}.advanced-group{border-top:1px solid #e7e5de}.advanced-group>.advanced{margin:0 8px}.advanced>section{margin:0;padding:8px 14px 14px}.bottom{margin-top:8px}.bottom p{margin:0;font-size:11px}
+.side-preview{padding:13px 16px}.side-preview h2{font-size:14px}.side-preview p{margin:4px 0}.preview-device{margin:9px auto;max-height:240px}.side-create{padding:11px 14px;margin-top:8px}.side-create p{margin:5px 0}.side-create .el-button{height:36px}.task-row{padding:11px 16px;margin-bottom:7px}.task-row>div{min-width:0}.task-row strong,.filename{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.task-row .helper{margin:4px 0 0}
+.el-input__wrapper,.el-select__wrapper,.el-textarea__inner{background:#f0efe9;box-shadow:0 0 0 1px transparent inset;border-radius:9px}.el-input__wrapper:hover,.el-select__wrapper:hover,.el-textarea__inner:hover{box-shadow:0 0 0 1px #d4d0c4 inset}.el-input__wrapper.is-focus,.el-select__wrapper.is-focused,.el-textarea__inner:focus{box-shadow:0 0 0 2px #b97050 inset}.el-input__wrapper,.el-select__wrapper{min-height:32px}.el-button:not(.is-link):not(.el-button--primary){background:#eeece5;border-color:transparent;color:#44463f;border-radius:9px}.el-button:not(.is-link):not(.el-button--primary):hover{background:#e5e1d7;color:#292a26}.el-button--primary{border-radius:10px}.el-button:focus-visible,.el-checkbox:focus-within{outline:2px solid #b76845;outline-offset:2px}
+@media(max-height:850px){.preview-device{max-height:155px}.side-preview{padding:10px 14px}.side-create{padding:9px 12px}.create-form>section{padding-top:8px;padding-bottom:8px}}
+@media(min-width:840px) and (max-width:950px){.materials{grid-template-columns:repeat(2,minmax(0,1fr))}.create-shell{grid-template-columns:minmax(0,1fr) 180px}.content{padding-left:18px;padding-right:18px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+
+<style>
+@media(min-width:1100px){.config-selects{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.task-cover-title{display:flex;align-items:center;gap:10px}.task-cover-title label{margin:0;white-space:nowrap}.task-cover-title .el-input{flex:1;min-width:0}}
+@media(max-height:850px){header{height:34px}.content{padding-top:8px}.heading{margin-bottom:8px}.heading .eyebrow{display:none}.heading h1{font-size:20px}.heading p{font-size:11px}.create-form>section{padding:6px 12px}.create-form .section-title{margin-bottom:5px}.create-form .section-title p{display:none}.materials .el-textarea__inner{min-height:80px!important;height:80px}.video-box{height:80px}.placeholder .video-icon{display:none}.placeholder p{font-size:10px}.placeholder .el-button{height:23px}.config-selects label,.materials label,.task-cover-title label,.aspect-setting label{font-size:12px;margin-bottom:3px}.config-selects + .el-button{height:19px}.side-preview p{font-size:10px}.side-preview{padding:9px 12px}.side-create{margin-top:6px}.cover-advanced{margin-top:3px}.cover-advanced>summary,.advanced-group>summary{padding-top:5px;padding-bottom:5px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+
+<style>
+@media(min-width:840px) and (max-width:1099px){.config-selects>div{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:4px}.config-selects>div label{margin:0}.task-cover-title{display:flex;align-items:center;gap:8px}.task-cover-title label{margin:0;white-space:nowrap}.task-cover-title .el-input{flex:1;min-width:0}.aspect-setting{grid-template-columns:minmax(120px,.85fr) minmax(0,1fr);gap:8px}.aspect-setting .helper{font-size:10px;line-height:1.35}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+
+<style>
+/* Creation, finished video and per-platform editing remain separate workflows. */
+.config-selects{grid-template-columns:repeat(2,minmax(0,1fr))}.config-actions{display:flex;flex-wrap:wrap;gap:6px 12px}.config-actions .el-button+.el-button{margin-left:0}.create-form .aspect-setting{margin-top:9px}.create-form .aspect-setting label{margin-bottom:4px}.preview-device{overflow:hidden}.preview-device video{object-fit:contain;background:#000}.heading-actions{display:flex;gap:8px;flex-wrap:wrap}.heading-actions .el-button+.el-button{margin-left:0}
+.deliverable-grid,.cover-edit-grid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.2fr);gap:16px;align-items:stretch}.final-video,.source-panel{background:#242524;color:#f7f5ec;border-radius:16px;padding:20px;margin:0}.final-video h2,.source-panel h2,.final-covers h2,.cover-edit-panel h2{font-size:16px;margin:5px 0}.final-video p,.source-panel p{font-size:12px;line-height:1.5;color:#b5b5a9}.final-video video{display:block;width:auto;height:auto;max-width:100%;max-height:min(42vh,350px);background:#353834;border-radius:10px;object-fit:contain;margin:14px auto}.final-video .final-meta{margin:5px 0}.final-covers,.cover-edit-panel{background:#faf9f5;border-radius:16px;padding:20px;margin:0}.final-header{display:flex;justify-content:space-between;gap:10px;align-items:start}.final-header .helper{margin:4px 0 12px}.final-cover-content,.cover-edit-content{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:20px;align-items:start}.final-cover-frame{width:100%;max-height:330px;background:#e7e5dc;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:#7c7c72;font-size:12px}.final-cover-frame img{width:100%;height:100%;object-fit:contain}.final-cover-info h3{font-size:15px;margin:4px 0}.cover-status{font-size:12px;color:#af7557}.final-cover-info .el-button{display:block;margin:10px 0;max-width:100%}.no-platform{padding:36px 12px;color:#77766d;font-size:13px}.return-create{margin-top:14px}.task-id{margin-left:14px}.source-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.source-panel video{width:100%;height:min(38vh,310px);object-fit:contain;background:#353834;border-radius:10px}.source-panel .el-button{width:100%;margin-top:10px}.source-missing{display:grid;place-items:center;min-height:180px;background:#353834;border-radius:10px;color:#c7c7ba;font-size:12px}.cover-edit-form label{margin-top:12px;margin-bottom:6px}.cover-edit-form label:first-child{margin-top:0}.cover-edit-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px}.cover-edit-actions .el-button+.el-button{margin-left:0}.cover-editor-page>.helper{margin-top:8px}.cover-edit-form .el-input-number{width:150px;max-width:100%}.cover-edit-form .el-button{max-width:100%}.cover-edit-grid .final-cover-frame{max-width:200px}.el-dialog .cover-studio{margin-top:0}.el-dialog .advanced{margin:6px 0}
+@media(max-width:950px){.deliverable-grid,.cover-edit-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.final-cover-content,.cover-edit-content{grid-template-columns:minmax(100px,140px) minmax(0,1fr);gap:12px}.config-selects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.deliverable-grid,.cover-edit-grid{grid-template-columns:1fr}.heading-actions{margin-top:8px}.result-heading{align-items:start;flex-direction:column}.final-video video,.source-panel video{height:240px}.final-cover-content,.cover-edit-content{grid-template-columns:120px minmax(0,1fr)}.task-id{display:block;margin:8px 0}.config-selects>div{display:block}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+<style>
+.creation-heading-side{display:flex;align-items:center;gap:8px}.creation-mascot{width:68px;height:68px;object-fit:contain}@media(max-height:850px){.creation-mascot{width:48px;height:48px}}@media(max-width:720px){.creation-mascot{width:38px;height:38px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+<style>
+.platform-pills .el-checkbox__input{pointer-events:none}.platform-pills .el-checkbox{cursor:pointer}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+<style>
+@media(max-width:950px){.cover-edit-content{grid-template-columns:1fr}.cover-edit-grid .final-cover-frame{max-width:140px}.cover-edit-form .el-input{width:100%}.final-header{flex-wrap:wrap}.final-header .helper{margin-bottom:4px}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+</style>
+<style>
+.nav{display:flex;align-items:center;gap:10px}.nav .el-icon{font-size:18px;flex:none}.el-button .el-icon{font-size:16px;margin-right:5px}.el-button .el-icon:last-child:not(:first-child){margin:0 0 0 5px}.video-icon .el-icon{font-size:24px;color:#807e74}.preview-empty .el-icon{font-size:28px}.tasks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:14px}.task-card{background:#faf9f5;border:1px solid #e7e4db;border-radius:14px;padding:9px;min-width:0}.task-thumbnail{height:130px;background:#e8e6de;border-radius:9px;position:relative;overflow:hidden}.task-thumbnail img{width:100%;height:100%;object-fit:cover}.task-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#777a70;font-size:12px}.task-placeholder .el-icon{font-size:26px}.task-status{position:absolute;right:8px;top:8px;background:#faf9f5;color:#4e514a;border-radius:12px;padding:3px 8px;font-size:11px}.task-card-body{padding:8px 3px 2px}.task-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.task-card-body .helper{margin:4px 0 8px}.task-card-actions{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eceae3;padding-top:5px}.task-card-actions .el-button+.el-button{margin:0}.el-color-picker__color{border:1px solid #aaa79d!important}.el-select__caret{font-size:16px}.el-button:disabled{opacity:.6}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.export-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#faf9f5;border-radius:12px;padding:10px 16px;margin-bottom:12px}.export-destination>div:first-child{min-width:0}.export-destination p{margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.export-destination>div:last-child{display:flex;flex-wrap:wrap;gap:8px}.export-destination .el-button+.el-button{margin-left:0}@media(max-width:720px){.export-destination{align-items:flex-start;flex-direction:column}}
+.cover-quick-style{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cover-color-indicator{width:17px;height:17px;border:1px solid #aaa79d;border-radius:4px;flex:none}
+</style>
+
+<style src="./studio-theme.css"></style>
+<style src="./creation-page.css"></style>
+<style src="./result-page.css"></style>

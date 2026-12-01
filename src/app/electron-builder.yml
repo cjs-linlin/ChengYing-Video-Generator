@@ -1,0 +1,19 @@
+appId: local.shortvideostudio.desktop
+productName: 短视频工作台
+directories:
+  output: output/packaged-app-utf8-ratio
+electronDist: node_modules/electron/dist
+asar: false
+files:
+  - dist/**
+  - desktop/**
+  - package.json
+  - '!node_modules/**'
+extraResources:
+  - from: output/packaging/backend/studio-backend
+    to: backend
+  - from: output/packaging/ffmpeg
+    to: ffmpeg
+win:
+  target: dir
+  signAndEditExecutable: false

@@ -1,0 +1,48 @@
+{
+  "NodeVersion": "v24.19.0",
+  "NpmVersion": "11.17.0",
+  "PythonEnvironmentExitCode": 0,
+  "PythonEnvironment": {
+    "python": "3.12.10",
+    "executable": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\.venv\\Scripts\\python.exe",
+    "edge_tts": "7.3.1",
+    "Pillow": "11.3.0"
+  },
+  "NodeTestsExitCode": 1,
+  "PythonTestsExitCode": 0,
+  "BuildExitCode": 0,
+  "BuildIndexExists": true,
+  "FFmpegOnPath": false,
+  "FFprobeOnPath": false,
+  "RootRepositoryExists": true,
+  "RootSkeleton": [
+    {
+      "Name": "AGENTS.md",
+      "Exists": true
+    },
+    {
+      "Name": "README.md",
+      "Exists": true
+    },
+    {
+      "Name": "docs",
+      "Exists": true
+    },
+    {
+      "Name": "design",
+      "Exists": true
+    },
+    {
+      "Name": "src",
+      "Exists": true
+    },
+    {
+      "Name": "tests",
+      "Exists": true
+    }
+  ],
+  "RootReadmeHasPlaceholders": false,
+  "RootAgentsHasPlaceholders": false,
+  "DesktopAutomationUsed": false,
+  "DependenciesInstalled": false
+}

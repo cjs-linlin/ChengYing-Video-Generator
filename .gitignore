@@ -1,0 +1,49 @@
+# 通用 .gitignore —— 项目初始化时使用，按实际技术栈补充
+# 原则：只忽略可再生成的产物、依赖和本机私有配置；docs/、design/、src/、tests/ 必须入库
+
+# 依赖
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 构建产物
+dist/
+build/
+out/
+.next/
+coverage/
+.nyc_output/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo
+
+# 日志与临时文件
+*.log
+*.tmp
+*.bak
+tmp/
+.cache/
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 原工程缓存、安装包与复制快照
+.tool-cache/
+output/
+releases/
+tests/复制文件清单.json
+

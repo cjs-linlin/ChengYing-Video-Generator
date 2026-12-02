@@ -26,7 +26,7 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   };
   try { require('../desktop/main.cjs'); } finally { Module._load = original; }
   await new Promise(resolve => setImmediate(resolve));
-  const call = (name, ...args) => handlers.get(name)({ sender: { send(_name, value) { onProgress(value); } } }, ...args);
+  const call = (name, ...args) => handlers.get(name)({ sender: { id: 1, isDestroyed: () => false, send(channel, value) { if (channel === 'progress') onProgress(value); } } }, ...args);
   const userData = dirs.userData;
   const assetId = '12345678-1234-4234-8234-123456789abc.png';
   for (const folder of ['logos', 'masks']) await fs.mkdir(path.join(userData, folder), { recursive: true });
@@ -70,8 +70,10 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   const job = { script: '这是一个隔离环境的短视频测试。', voice: 'zh-CN-XiaoxiaoNeural', rate: 1, subtitle: true, subtitleMask: true, subtitleMaskStyle: { mode: 'image', color: '#ff0000', opacity: 40 }, subtitleFont: 'Microsoft YaHei', subtitleSize: 14, subtitleColor: 'white', subtitlePosition: 'bottom', music: true, volume: .1, musicSpeed: 1.5, videoAspect: '9:16', coverTitle: '验证封面', platforms: ['xiaohongshu','douyin'], coverStyle: { title_position: 'top', mask_mode: 'custom', title_font: 'custom' } };
   const result = await call('start-job', job);
   assert.ok(!result.error, result.error);
-  const record = JSON.parse(await fs.readFile(path.join(result.folder, 'task.json'), 'utf8'));
+  const record = JSON.parse(await fs.readFile(path.join(result.folder, 'meta.json'), 'utf8'));
   assert.equal(record.status, 'completed');
+  assert.equal(record.schemaVersion, 1);
+  assert.deepEqual(await fs.readFile(path.join(result.folder, record.source.relative)), await fs.readFile(path.join(sample, '示例视频.mp4')));
   assert.ok(record.assets.music);
   assert.ok(record.assets.logo && record.assets.mask && record.assets.font);
   assert.ok(record.assets.subtitleMask);
@@ -81,7 +83,7 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   const originalBytes = await fs.readFile(originalLogo);
   assert.deepEqual(await fs.readFile(snapshotLogo), originalBytes);
   await fs.writeFile(originalLogo, 'changed');
-  assert.deepEqual(await fs.readFile(record.inputMusic), await fs.readFile(path.join(sample, '音乐.wav')));
+  assert.deepEqual(await fs.readFile(path.join(result.folder, record.assets.music)), await fs.readFile(path.join(sample, '音乐.wav')));
   const loaded = await call('load-task', record.id);
   assert.equal(loaded.settings.coverStyle.title_position, 'top');
   assert.ok(loaded.result && loaded.music);
@@ -177,10 +179,13 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   const mediaReady = new Promise(resolve => { onProgress = value => { if (value.includes('fixture-tts-ready')) resolve(); }; });
   const running = call('start-job', { ...job, platforms: [], coverTitle: '' });
   await mediaReady;
-  assert.equal(await call('cancel-job'), true);
+  const active = (await call('get-active-job')).active;
+  const accepted = await call('cancel-job', { jobId: active.jobId });
+  assert.deepEqual(accepted, { accepted: true, jobId: active.jobId });
   const cancelled = await running;
   assert.equal(cancelled.cancelled, true);
-  const tasks = await call('list-tasks');
+  const { items: tasks, warnings: taskWarnings } = await call('list-tasks');
+  assert.ok(Array.isArray(taskWarnings));
   assert.ok(tasks.some(x => x.status === 'completed'));
   assert.ok(tasks.some(x => x.status === 'cancelled'));
   const legacyId = '2026-01-01T00-00-00-000Z-12345678';

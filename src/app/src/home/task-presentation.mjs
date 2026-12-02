@@ -8,7 +8,10 @@ export function taskDate(value, now = new Date()) {
   return sameDay ? `今天 ${clock}` : `${date.getFullYear() === now.getFullYear() ? '' : date.getFullYear() + '-'}${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${clock}`;
 }
 
-export function taskStatus(status) {
+export function taskStatus(status, kind) {
+  if (kind === 'future' || status === 'future') return { text: '较新版本', tone: 'warning' };
+  if (kind === 'corrupt' || status === 'corrupt') return { text: '记录损坏', tone: 'error' };
+  if (kind === 'conflict' || status === 'conflict') return { text: '任务冲突', tone: 'error' };
   if (status === 'completed') return null;
   return ({
     failed: { text: '生成失败', tone: 'error' },

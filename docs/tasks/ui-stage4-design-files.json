@@ -1,0 +1,190 @@
+{
+  "version": "stage4-draft1",
+  "date": "2026-12-02",
+  "status": "设计待用户确认；阶段4业务未改",
+  "branch": "feat/ui-stage4-archive-settings",
+  "base": "77ca7173ae3235397cd640d8bbedb014936d4ff9",
+  "productionAndFrozenDiff": [],
+  "verification": {
+    "report": "docs/tasks/evidence/ui-stage4-design/preview-report.json",
+    "checks": 5,
+    "exit": {
+      "pid": 24924,
+      "code": 0,
+      "signal": null
+    },
+    "layouts": [
+      {
+        "name": "standard",
+        "width": 1536,
+        "height": 900,
+        "zoom": 1
+      },
+      {
+        "name": "minimum",
+        "width": 826,
+        "height": 614,
+        "zoom": 1
+      },
+      {
+        "name": "125",
+        "width": 1229,
+        "height": 720,
+        "zoom": 1.25
+      },
+      {
+        "name": "150",
+        "width": 1024,
+        "height": 600,
+        "zoom": 1.5
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": "AGENTS.md",
+      "bytes": 3021,
+      "sha256": "712269193423371c873c81c977a5fcde9daf064a5852d6e6f375d9ab2d1bc2a2"
+    },
+    {
+      "file": "README.md",
+      "bytes": 4900,
+      "sha256": "4013bcdba922ad586f6034f8bd54defa4fe001c15e60db5f4511a6c55864ab8b"
+    },
+    {
+      "file": "design/check-ui-stage4-preview.cjs",
+      "bytes": 11587,
+      "sha256": "6ef8d999ee9069b18875d386de2149855c061bd0ad4067e70b472e3cbe6e5a7e"
+    },
+    {
+      "file": "design/stage4-design-draft1.md",
+      "bytes": 7371,
+      "sha256": "1b702e623fb6e86a8bc578c0a433eacf4db52991b87288f31265127ec9efc2e4"
+    },
+    {
+      "file": "design/ui-baseline.md",
+      "bytes": 6642,
+      "sha256": "eab66b34f8221cd67a1eec70f28a9be5bc494f727e99e0a40f14c10873188413"
+    },
+    {
+      "file": "design/ui-stage4-preview.html",
+      "bytes": 31370,
+      "sha256": "73de5539436be0377514164f0da75169d1218c7eabb2f653fc3acab06dff3b5d"
+    },
+    {
+      "file": "docs/development-plan.md",
+      "bytes": 35580,
+      "sha256": "e0e21d25ad80653a8c3c344ce321e6196777c1294556aa95cc4707743976afe3"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/B7Yy7w.png",
+      "bytes": 1007799,
+      "sha256": "e0a3332b4c675a0cfa44d8321937c9bced446c4bd6734ceadfca6aadbbfb8b7d"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/DdcDJ.png",
+      "bytes": 1257326,
+      "sha256": "0f2fa454ebf88d97ebe7c2329c203ea4a9d73d8bedbfa22c1029c76186bd44b1"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/RMnlX.png",
+      "bytes": 303244,
+      "sha256": "e8cd197b393df2ce0783fc966d115f8085394f6b8c4c94599b42af20d63c18a0"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/pencil-snapshot.json",
+      "bytes": 250251,
+      "sha256": "348918defbda783bfda2cb9d8c25ae7f66cc301d86429587edbfa53fc2952695"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/preview-check.txt",
+      "bytes": 3040,
+      "sha256": "4bae5105342382b672f22e85c6fa7fba861f2a4e05e8b8f168a9860aca4a4115"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/preview-report.json",
+      "bytes": 19883,
+      "sha256": "189928fc559fffb8a4488ebc1d6e0e527cbd19aa8bf280ba8033cd412f58d864"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-copy-cancelled.png",
+      "bytes": 662590,
+      "sha256": "d07ce127b92108efeef7ede3c00357934ba4b2674040521df33a0b2d047fe8cd"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-copy-failed.png",
+      "bytes": 665760,
+      "sha256": "7a3449a0db897cea4bbe193dddd5da2442850a60fd138b1c9533aaf7ad7c1a66"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-copy-progress.png",
+      "bytes": 649465,
+      "sha256": "17ca4d97191e5d7e6b2c0bf6c14631b8f937e5752e13938bd219f6f4a27631c5"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-delete-confirm.png",
+      "bytes": 425870,
+      "sha256": "edb9cd7133e25700a1ad99d6b2d586d9a1348f17fdf10e1be78b298e8ffa022c"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-delete-failed.png",
+      "bytes": 410283,
+      "sha256": "d977be64f9cb7472f4a3ec3ee3d8862e824b95a2a81f30d7ab06e911e3da2f43"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-future-task.png",
+      "bytes": 482141,
+      "sha256": "ad477c2e4a32c2a6bbe0ad958d2496641a22e8923621fdcf36caebdce09f4b35"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-legacy-task.png",
+      "bytes": 475247,
+      "sha256": "cc050e221c5d6eec8fb2138cd1cbf883ba4f6f7d9b6da9f3677c9a93fc660aba"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings-125.png",
+      "bytes": 368870,
+      "sha256": "f7ecec2b2b31ccc7726189884603048a841631b002a872ec309b44e4ffc95b96"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings-150.png",
+      "bytes": 384069,
+      "sha256": "4164e3698d0130aac6deebf5ffe82ca111a1772834fc1febc53be885ee5d20cd"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings-invalid.png",
+      "bytes": 297390,
+      "sha256": "bdc8f94f4c201956e9abf19bcadd690713f8caa607d3fe27a2242a0a013aa3ce"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings-minimum.png",
+      "bytes": 166984,
+      "sha256": "705a4d064f091dc36a5926b355a1f8d1d93cb500bdd7e8283e3be76bf8744ece"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings-standard.png",
+      "bytes": 295537,
+      "sha256": "c940f2e75294b3d075aacec38a8d42c51c0828377a52f022e73b7f012d27c450"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-design/stage4-settings.png",
+      "bytes": 295666,
+      "sha256": "02a3b589febfae15d9f2e6f8c8b38d44234bb111dbdc6f667a715d92427e4967"
+    },
+    {
+      "file": "docs/tasks/ui-stage4-brief.md",
+      "bytes": 6628,
+      "sha256": "3b443f7b74a45570e95af35714b37674178760c0f93b43e58c26c692e1085f41"
+    },
+    {
+      "file": "docs/需求状态.md",
+      "bytes": 21644,
+      "sha256": "f0fab8bcb56d108f0579e18fe8d47f6f5e6b31f3a4a18326782418e3f828f272"
+    },
+    {
+      "file": "docs/项目状态.md",
+      "bytes": 12271,
+      "sha256": "6e2316748059715029e7bd316e1afb906e17dacf854c5fc77be4808f5c771b0b"
+    }
+  ]
+}

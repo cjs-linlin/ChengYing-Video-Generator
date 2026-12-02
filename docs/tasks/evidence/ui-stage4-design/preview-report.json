@@ -1,0 +1,555 @@
+{
+  "version": "stage4-draft1",
+  "kind": "设计交互模拟，非业务实施验证",
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf",
+  "checks": [
+    "目录选择、取消、校验失败和未保存离开均可操作；保存后保留旧位置，既有任务路径不变，导出目录可留空",
+    "复制反馈为非模态，模拟进度时可切设置；复制中禁止删除当前任务；取消/失败/重试状态明确且不标假完成",
+    "删除确认列出归档内容；取消保留任务，回收失败保留卡片可重试；成功模拟为任务与归档一起回收，外部源/导出保留",
+    "旧任务视图与原位置入口可操作；较新版本显示只读且禁止删除；此项仅验证设计状态，不代表真实旧数据兼容实现",
+    "设置标准/最小/稳定125%/150%无外壳溢出、44px单列表单右边对齐、操作栏分层；无新增业务调用、网络或越界写入"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings.png",
+      "bytes": 295666,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-invalid.png",
+      "bytes": 297390,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-progress.png",
+      "bytes": 649465,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-cancelled.png",
+      "bytes": 662590,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-failed.png",
+      "bytes": 665760,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-delete-confirm.png",
+      "bytes": 425870,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-delete-failed.png",
+      "bytes": 410283,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-legacy-task.png",
+      "bytes": 475247,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-future-task.png",
+      "bytes": 482141,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-standard.png",
+      "bytes": 295537,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-minimum.png",
+      "bytes": 166984,
+      "width": 1239,
+      "height": 921
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-125.png",
+      "bytes": 368870,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-150.png",
+      "bytes": 384069,
+      "width": 2304,
+      "height": 1350
+    }
+  ],
+  "layouts": [
+    {
+      "name": "standard",
+      "zoom": 1,
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "scrollHeight": 900,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "panel": {
+        "x": 216,
+        "y": 104,
+        "width": 1296,
+        "height": 772,
+        "top": 104,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "directories": [
+        {
+          "x": 388.66668701171875,
+          "y": 172.6666717529297,
+          "width": 1098.666748046875,
+          "height": 44,
+          "top": 172.6666717529297,
+          "right": 1487.3334350585938,
+          "bottom": 216.6666717529297,
+          "left": 388.66668701171875
+        },
+        {
+          "x": 388.66668701171875,
+          "y": 232.6666717529297,
+          "width": 1098.666748046875,
+          "height": 44,
+          "top": 232.6666717529297,
+          "right": 1487.3334350585938,
+          "bottom": 276.6666717529297,
+          "left": 388.66668701171875
+        }
+      ],
+      "controls": [
+        {
+          "label": "返回",
+          "rect": {
+            "x": 216,
+            "y": 44,
+            "width": 70.33333587646484,
+            "height": 40,
+            "top": 44,
+            "right": 286.33333587646484,
+            "bottom": 84,
+            "left": 216
+          }
+        },
+        {
+          "label": "取消",
+          "rect": {
+            "x": 1349.3333740234375,
+            "y": 44,
+            "width": 61.333335876464844,
+            "height": 40,
+            "top": 44,
+            "right": 1410.6667098999023,
+            "bottom": 84,
+            "left": 1349.3333740234375
+          }
+        },
+        {
+          "label": "保存设置",
+          "rect": {
+            "x": 1422.666748046875,
+            "y": 44,
+            "width": 89.33333587646484,
+            "height": 40,
+            "top": 44,
+            "right": 1512.0000839233398,
+            "bottom": 84,
+            "left": 1422.666748046875
+          }
+        }
+      ],
+      "settingsScroll": {
+        "height": 723,
+        "scrollHeight": 723
+      }
+    },
+    {
+      "name": "minimum",
+      "zoom": 1,
+      "width": 826,
+      "height": 614,
+      "scrollWidth": 826,
+      "scrollHeight": 614,
+      "main": {
+        "x": 160,
+        "y": 0,
+        "width": 666,
+        "height": 614,
+        "top": 0,
+        "right": 826,
+        "bottom": 614,
+        "left": 160
+      },
+      "panel": {
+        "x": 176,
+        "y": 96,
+        "width": 634,
+        "height": 502,
+        "top": 96,
+        "right": 810,
+        "bottom": 598,
+        "left": 176
+      },
+      "directories": [
+        {
+          "x": 324.66668701171875,
+          "y": 152.6666717529297,
+          "width": 458.66668701171875,
+          "height": 44,
+          "top": 152.6666717529297,
+          "right": 783.3333740234375,
+          "bottom": 196.6666717529297,
+          "left": 324.66668701171875
+        },
+        {
+          "x": 324.66668701171875,
+          "y": 212.6666717529297,
+          "width": 458.66668701171875,
+          "height": 44,
+          "top": 212.6666717529297,
+          "right": 783.3333740234375,
+          "bottom": 256.6666717529297,
+          "left": 324.66668701171875
+        }
+      ],
+      "controls": [
+        {
+          "label": "返回",
+          "rect": {
+            "x": 176,
+            "y": 42,
+            "width": 70.33333587646484,
+            "height": 40,
+            "top": 42,
+            "right": 246.33333587646484,
+            "bottom": 82,
+            "left": 176
+          }
+        },
+        {
+          "label": "取消",
+          "rect": {
+            "x": 647.3333740234375,
+            "y": 42,
+            "width": 61.333335876464844,
+            "height": 40,
+            "top": 42,
+            "right": 708.6667098999023,
+            "bottom": 82,
+            "left": 647.3333740234375
+          }
+        },
+        {
+          "label": "保存设置",
+          "rect": {
+            "x": 720.6666870117188,
+            "y": 42,
+            "width": 89.33333587646484,
+            "height": 40,
+            "top": 42,
+            "right": 810.0000228881836,
+            "bottom": 82,
+            "left": 720.6666870117188
+          }
+        }
+      ],
+      "settingsScroll": {
+        "height": 469,
+        "scrollHeight": 625
+      }
+    },
+    {
+      "name": "125",
+      "zoom": 1.25,
+      "width": 1229,
+      "height": 720,
+      "scrollWidth": 1229,
+      "scrollHeight": 720,
+      "main": {
+        "x": 192.00001525878906,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720.0000610351562,
+        "top": 0,
+        "right": 1228.800064086914,
+        "bottom": 720.0000610351562,
+        "left": 192.00001525878906
+      },
+      "panel": {
+        "x": 216.00001525878906,
+        "y": 96.00000762939453,
+        "width": 988.800048828125,
+        "height": 608.0000610351562,
+        "top": 96.00000762939453,
+        "right": 1204.800064086914,
+        "bottom": 704.0000686645508,
+        "left": 216.00001525878906
+      },
+      "directories": [
+        {
+          "x": 380.5333557128906,
+          "y": 156.53334045410156,
+          "width": 799.7333984375,
+          "height": 44.000003814697266,
+          "top": 156.53334045410156,
+          "right": 1180.2667541503906,
+          "bottom": 200.53334426879883,
+          "left": 380.5333557128906
+        },
+        {
+          "x": 380.5333557128906,
+          "y": 216.53334045410156,
+          "width": 799.7333984375,
+          "height": 44.000003814697266,
+          "top": 216.53334045410156,
+          "right": 1180.2667541503906,
+          "bottom": 260.5333442687988,
+          "left": 380.5333557128906
+        }
+      ],
+      "controls": [
+        {
+          "label": "返回",
+          "rect": {
+            "x": 216.00001525878906,
+            "y": 42.000003814697266,
+            "width": 70.0666732788086,
+            "height": 40.000003814697266,
+            "top": 42.000003814697266,
+            "right": 286.06668853759766,
+            "bottom": 82.00000762939453,
+            "left": 216.00001525878906
+          }
+        },
+        {
+          "label": "取消",
+          "rect": {
+            "x": 1042.666748046875,
+            "y": 42.000003814697266,
+            "width": 61.06666946411133,
+            "height": 40.000003814697266,
+            "top": 42.000003814697266,
+            "right": 1103.7334175109863,
+            "bottom": 82.00000762939453,
+            "left": 1042.666748046875
+          }
+        },
+        {
+          "label": "保存设置",
+          "rect": {
+            "x": 1115.7333984375,
+            "y": 42.000003814697266,
+            "width": 89.0666732788086,
+            "height": 40.000003814697266,
+            "top": 42.000003814697266,
+            "right": 1204.8000717163086,
+            "bottom": 82.00000762939453,
+            "left": 1115.7333984375
+          }
+        }
+      ],
+      "settingsScroll": {
+        "height": 575,
+        "scrollHeight": 645
+      }
+    },
+    {
+      "name": "150",
+      "zoom": 1.5,
+      "width": 1024,
+      "height": 600,
+      "scrollWidth": 1024,
+      "scrollHeight": 600,
+      "main": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "panel": {
+        "x": 176,
+        "y": 96,
+        "width": 832,
+        "height": 488,
+        "top": 96,
+        "right": 1008,
+        "bottom": 584,
+        "left": 176
+      },
+      "directories": [
+        {
+          "x": 324.8888854980469,
+          "y": 152.88888549804688,
+          "width": 659.5555419921875,
+          "height": 44,
+          "top": 152.88888549804688,
+          "right": 984.4444274902344,
+          "bottom": 196.88888549804688,
+          "left": 324.8888854980469
+        },
+        {
+          "x": 324.8888854980469,
+          "y": 212.88888549804688,
+          "width": 659.5555419921875,
+          "height": 44,
+          "top": 212.88888549804688,
+          "right": 984.4444274902344,
+          "bottom": 256.8888854980469,
+          "left": 324.8888854980469
+        }
+      ],
+      "controls": [
+        {
+          "label": "返回",
+          "rect": {
+            "x": 176,
+            "y": 42,
+            "width": 70.77777862548828,
+            "height": 40,
+            "top": 42,
+            "right": 246.77777862548828,
+            "bottom": 82,
+            "left": 176
+          }
+        },
+        {
+          "label": "取消",
+          "rect": {
+            "x": 844.4444580078125,
+            "y": 42,
+            "width": 61.77777862548828,
+            "height": 40,
+            "top": 42,
+            "right": 906.2222366333008,
+            "bottom": 82,
+            "left": 844.4444580078125
+          }
+        },
+        {
+          "label": "保存设置",
+          "rect": {
+            "x": 918.2222290039062,
+            "y": 42,
+            "width": 89.77777862548828,
+            "height": 40,
+            "top": 42,
+            "right": 1008.0000076293945,
+            "bottom": 82,
+            "left": 918.2222290039062
+          }
+        }
+      ],
+      "settingsScroll": {
+        "height": 454,
+        "scrollHeight": 625
+      }
+    }
+  ],
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf",
+    "pid": 24924,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 40892,
+        "title": "短视频工作台 · 阶段4交互设计预览",
+        "size": [
+          1536,
+          900
+        ],
+        "bounds": {
+          "x": 77,
+          "y": 39,
+          "width": 1551,
+          "height": 938
+        },
+        "contentBounds": {
+          "x": 85,
+          "y": 69,
+          "width": 1536,
+          "height": 900
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\music\\d73f5f45-8caf-4294-b999-c07ba9d57b79.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\music\\d3c8c848-7880-4f18-8381-88d32ffad193.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\music\\fb5e01de-1943-441b-8357-25219c596ca3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\library-9444ab8e-de4d-4d0d-8993-17c803178c41.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-invalid.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-progress.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-cancelled.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-copy-failed.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-delete-confirm.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-delete-failed.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-legacy-task.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-future-task.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-standard.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\0377ff8c-a715-4a8d-94e1-4202827011bf\\screenshots\\stage4-settings-150.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 24924,
+    "code": 0,
+    "signal": null
+  }
+}

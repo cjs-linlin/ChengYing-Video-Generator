@@ -38,7 +38,7 @@ async function fixture(t, override) {
   return { root, taskRoot, userDataDir, sourceVideo, service, request, calls };
 }
 
-async function record(result) { return JSON.parse(await fs.readFile(path.join(result.folder, 'task.json'), 'utf8')); }
+async function record(result) { return JSON.parse(await fs.readFile(path.join(result.folder, 'meta.json'), 'utf8')); }
 const coverRow = title => ({ frame_seconds: 0, cover_text: title, mask_mode: 'white', mask_opacity: 50, logo_position: 'right', logo_size: 22, title_position: 'middle', title_color: '#161616', title_align: 'center', title_font: 'Microsoft YaHei', title_size: 84, title_weight: 'normal', title_outline: true, title_effect: 'plain' });
 
 test('普通 Node 核心冻结请求并制作三平台，原片不被修改', async t => {
@@ -85,7 +85,7 @@ test('媒体取消记录 cancelled，并等待运行器后释放锁', async t =>
   const f = await fixture(t, async () => { controller.abort(); throw abortError(); });
   await assert.rejects(f.service.runTask(f.request(), { signal: controller.signal }), { name: 'AbortError' });
   const [id] = await fs.readdir(f.taskRoot);
-  const saved = JSON.parse(await fs.readFile(path.join(f.taskRoot, id, 'task.json'), 'utf8'));
+  const saved = JSON.parse(await fs.readFile(path.join(f.taskRoot, id, 'meta.json'), 'utf8'));
   assert.equal(saved.status, 'cancelled');
   await assert.rejects(fs.stat(path.join(f.userDataDir, 'task-locks', id)), { code: 'ENOENT' });
 });
@@ -105,14 +105,14 @@ test('制作期间同一任务不能被另一次封面保存获取锁', async t 
   releaseMedia(); await running;
 });
 
-test('手动封面保留未知旧字段，损坏编辑记录不改变有效封面', async t => {
+test('新任务手动封面剔除未知字段，损坏编辑记录不改变有效封面', async t => {
   const f = await fixture(t), request = f.request(); request.settings.platforms = [];
   const result = await f.service.runTask(request);
   await f.service.savePlatform({ taskId: result.id, platform: 'xiaohongshu', row: coverRow('first'), assets: {} });
   const base = path.join(result.folder, '平台素材', '小红书'), meta = path.join(base, '编辑数据.json'), image = path.join(base, '封面.jpg');
   const previous = JSON.parse(await fs.readFile(meta, 'utf8')); previous.legacyField = 'keep'; await fs.writeFile(meta, JSON.stringify(previous));
   await f.service.savePlatform({ taskId: result.id, platform: 'xiaohongshu', row: coverRow('second'), assets: {} });
-  assert.equal(JSON.parse(await fs.readFile(meta, 'utf8')).legacyField, 'keep');
+  assert.equal(JSON.parse(await fs.readFile(meta, 'utf8')).legacyField, undefined);
   const before = await fs.readFile(image); await fs.writeFile(meta, '{bad');
   await assert.rejects(f.service.savePlatform({ taskId: result.id, platform: 'xiaohongshu', row: coverRow('third'), assets: {} }), /数据|JSON|解析/);
   assert.deepEqual(await fs.readFile(image), before);
@@ -133,4 +133,47 @@ test('封面配置提交失败回滚此前有效 JPG/JSON', async t => {
   await assert.rejects(f.service.savePlatform({ ...input, row: coverRow('changed') }), /受控保存失败/);
   assert.equal(injected, true);
   assert.deepEqual(await fs.readFile(image), originalImage); assert.deepEqual(await fs.readFile(meta), originalMeta);
+});
+
+test('新记录和平台快照剔除分层未知字段与临时授权，原片和封面实际读取归档副本', async t => {
+  const marker = 'nested-private-canary';
+  const inputs = [];
+  const f = await fixture(t, async (spec, options, normal) => {
+    inputs.push(arg(spec, '--video'));
+    const output = await normal(spec, options);
+    if (spec.command === 'media') {
+      await fs.unlink(f.sourceVideo);
+      return JSON.stringify({ ...JSON.parse(output), private: marker, streams: [{ type: 'video', extra: marker, duration: { private: marker } }] });
+    }
+    const meta = path.join(arg(spec, '--folder'), '平台素材', names[options.input.platform], '编辑数据.json');
+    await fs.writeFile(meta, JSON.stringify({ ...options.input.data, injected: { key: marker } }));
+    return output;
+  });
+  const request = f.request();
+  request.settings.extra = marker;
+  request.settings.coverStyle.private = { key: marker };
+  request.settings.subtitleMaskStyle = { mode: 'color', color: '#000000', opacity: 20, private: marker };
+  request.settings.coverSource = { version: 1, kind: 'original', source_id: 'single-source', original_seconds: 0, final_seconds: 0, image_ref: null, snapshot: { private: marker } };
+  const result = await f.service.runTask(request);
+  const saved = await record(result);
+  assert.deepEqual(saved.report.streams, [{ type: 'video' }]);
+  assert.equal(JSON.stringify(saved).includes(marker), false);
+  assert.ok(!Object.hasOwn(saved, 'inputVideo') && !Object.hasOwn(saved, 'inputMusic'));
+  assert.ok(inputs.every(x => x === path.join(result.folder, saved.source.relative)));
+  assert.equal(result.coverWarnings.length, 0);
+  await assert.rejects(fs.stat(path.join(result.folder, 'task.json')), { code: 'ENOENT' });
+  for (const name of Object.values(names)) {
+    assert.ok(!(await fs.readFile(path.join(result.folder, '平台素材', name, '编辑数据.json'), 'utf8')).includes(marker));
+  }
+});
+
+test('在 committing 收到取消时不启动媒体，正式归档的状态为 cancelled', async t => {
+  const controller = new AbortController();
+  const f = await fixture(t);
+  await assert.rejects(f.service.runTask(f.request(), { signal: controller.signal, onArchiveProgress: e => {
+    if (e.phase === 'committing') controller.abort();
+  } }), { committed: true, name: 'AbortError' });
+  assert.deepEqual(f.calls, []);
+  const [id] = await fs.readdir(f.taskRoot);
+  assert.equal((await record({ folder: path.join(f.taskRoot, id) })).status, 'cancelled');
 });

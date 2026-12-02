@@ -22,7 +22,8 @@ async function main() {
     await ui.click('.home-task-card button');
     await ready();
   };
-  const settings = async () => { await click('设置', 'aside button'); await ui.waitFor(() => !!document.querySelector('.stage3-settings-body')?.getClientRects().length); };
+  const settings = async () => { await click('设置', 'aside button'); await ui.waitFor(() => !!document.querySelector('.storage-settings')?.getClientRects().length && document.querySelector('.storage-settings').getAttribute('aria-busy') === 'false'); };
+  const leaveSettings = async () => { await click('返回', '.storage-toolbar .back'); await ui.waitFor(() => !!document.querySelector('.home-task-card button:not(:disabled)')); await ui.click('.home-task-card button'); await ready(); };
   const layout = async label => {
     const value = await ui.evaluate(() => {
       const visible = n => !!n.getClientRects().length;
@@ -57,14 +58,15 @@ async function main() {
     assert.equal(await ui.evaluate(() => document.querySelector('.stage3-check input').checked), false);
     await layout('publish-standard'); await shot('independent-publish-image.png');
     await click('开始生成', '.stage3-footer button'); await ready();
-    const tasks = await ui.evaluate(() => window.studio.listTasks()); assert.equal(tasks.length, 1);
+    const { items: tasks } = await ui.evaluate(() => window.studio.listTasks()); assert.equal(tasks.length, 1);
     const audit = await ui.audit(); const folder = path.join(audit.paths.documents, '短视频工作台', '任务', tasks[0].id);
     report.taskId = tasks[0].id; report.taskFolder = folder;
-    const recordFile = path.join(folder, 'task.json');
+    const recordFile = path.join(folder, 'meta.json');
     const readJson = async file => JSON.parse(await fs.readFile(file, 'utf8'));
     const jpg = platform => path.join(folder, '平台素材', platform, '封面.jpg');
     const meta = platform => path.join(folder, '平台素材', platform, '编辑数据.json');
     const record = await readJson(recordFile);
+    assert.equal(record.schemaVersion, 1); assert.equal(await sha256(path.join(folder, record.source.relative)), record.source.sha256);
     assert.equal(record.settings.coverSource.kind, 'image'); assert.equal(record.settings.exportScript, false);
     const ownedImage = path.join(folder, ...record.settings.coverSource.image_ref.split('/'));
     const ownedHash = await sha256(ownedImage); assert.equal(ownedHash, record.settings.coverSource.snapshot.sha256);
@@ -107,8 +109,8 @@ async function main() {
 
     const defaultDir = path.join(ui.root, 'independent-default'); const alternate = path.join(ui.root, 'independent-alternate');
     await fs.mkdir(defaultDir); await fs.mkdir(alternate);
-    await settings(); await ui.queueOpenDialog(defaultDir); await click('选择目录', '.stage3-settings button'); await click('保存设置', '.stage3-settings button'); await closed();
-    const configFile = path.join(audit.paths.userData, 'export-directory.json'); const configHash = await sha256(configFile);
+    await settings(); await ui.queueOpenDialog(defaultDir); await ui.click('[aria-label="选择默认导出目录"]'); await click('保存设置', '.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.storage-settings .storage-message[role=status]')?.textContent.includes('设置已保存。')); await leaveSettings();
+    const configFile = path.join(audit.paths.userData, 'studio-settings.json'); const configHash = await sha256(configFile);
     await fs.rmdir(defaultDir);
     assert.equal((await ui.evaluate(() => window.studio.getExportDirectory())).invalid, true);
     const shellCount = (await ui.audit()).shell.length;

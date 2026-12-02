@@ -1,0 +1,17 @@
+[
+  {
+    "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\2efaee85-b52f-4a42-920d-9dfc71b2776f\\fixtures\\independent-large.mp4",
+    "bytes": 67174098,
+    "sha256": "ddb5f7cd1e7c8b79613074a4c5ed8da8892d9318a71d461207b4a4db8f4e9829"
+  },
+  {
+    "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\2efaee85-b52f-4a42-920d-9dfc71b2776f\\archive-A\\2026-12-02T03-48-18-181Z-c21d0f99\\原片\\source.mp4",
+    "bytes": 65226,
+    "sha256": "2803442ee0a26f96d0a0ac5755bf8b52d4b8446ef7812f81f9a7245e9a2ae527"
+  },
+  {
+    "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\2efaee85-b52f-4a42-920d-9dfc71b2776f\\archive-A\\2026-12-02T03-48-18-181Z-c21d0f99\\成片\\final.mp4",
+    "bytes": 548495,
+    "sha256": "e7ad12ac374a5a71648f091fd2a787303ea75de744b2e104a1ea1ac97d4b196f"
+  }
+]

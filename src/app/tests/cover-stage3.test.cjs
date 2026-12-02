@@ -26,7 +26,7 @@ async function fixture(t) {
 test('原片/成片坐标独立，缺原片仍保存final，规范snapshot与frame语义准确', async t => {
   const f = await fixture(t), result = await f.service.runTask(f.request);
   assert.equal(result.coverSource.original_seconds, .7); assert.equal(result.coverSource.final_seconds, .3);
-  assert.deepEqual(Object.keys(result.coverSource.snapshot).sort(), ['name', 'size', 'mtimeMs'].sort());
+  assert.deepEqual(Object.keys(result.coverSource.snapshot).sort(), ['name', 'size', 'sha256'].sort());
   await fs.rm(f.input);
   const saved = await f.service.savePlatform({ taskId: result.id, platform: 'xiaohongshu', row: { cover_text: '成片', cover_source: source('final') } });
   assert.equal(saved.row.frame_seconds, .7); assert.equal(saved.row.cover_source.final_seconds, .3);
@@ -75,21 +75,15 @@ test('磁盘未来/坏来源不能用合法请求覆盖，JPG/JSON保持字节�
     assert.equal(await fs.readFile(meta, 'utf8'), content); assert.deepEqual(await fs.readFile(jpg), oldJpg);
   }
 });
-for (const failure of ['source-hash', 'copied-image']) test(`图片冻结${failure}失败不持久化临时授权或未冻结来源，失败记录可兼容读取`, async t => {
+for (const failure of ['source-hash', 'copied-image']) test(`图片冻结${failure}失败不持久化临时授权或未冻结来源，不留下任务目录`, async t => {
   const f = await fixture(t), image = path.join(f.root, 'pending.png'); await fs.writeFile(image, 'owned image fixture');
   f.request.settings.coverSource = source('image', { image_token: 'must-never-be-persisted' });
   f.request.assets = { coverImage: image, coverImageHash: failure === 'source-hash' ? '0'.repeat(64) : await hashFile(image) };
   if (failure === 'copied-image') {
-    const original = fs.copyFile;
-    t.mock.method(fs, 'copyFile', async (from, to, flags) => { await original(from, to, flags); if (String(to).includes('cover-image-')) await fs.writeFile(to, 'tampered target'); });
+    const original = fs.open;
+    t.mock.method(fs, 'open', async (file, flags) => { if (flags === 'r' && String(file).includes('cover-image-')) await fs.writeFile(file, 'tampered target'); return original(file, flags); });
   }
   await assert.rejects(f.service.runTask(f.request), { code: 'ASSET_UNAVAILABLE' });
   assert.deepEqual(f.calls, []);
-  const [id] = await fs.readdir(path.join(f.root, 'tasks')), folder = path.join(f.root, 'tasks', id);
-  const bytes = await fs.readFile(path.join(folder, 'task.json'), 'utf8'), saved = JSON.parse(bytes);
-  assert.equal(saved.status, 'failed'); assert.ok(saved.error); assert.ok(!Object.hasOwn(saved.settings, 'coverSource'));
-  assert.ok(!bytes.includes('image_token')); assert.ok(!bytes.includes('must-never-be-persisted'));
-  assert.equal(normalizeCoverSource(saved.settings.coverSource).kind, 'original');
-  assert.deepEqual(await fs.readdir(path.join(folder, '任务素材')), []);
-  assert.equal(await fs.readFile(path.join(folder, '口播稿.txt'), 'utf8'), f.request.script);
+  assert.deepEqual(await fs.readdir(path.join(f.root, 'tasks')), []);
 });

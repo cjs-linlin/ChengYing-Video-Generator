@@ -13,7 +13,7 @@ function normalizeCoverSource(value, { legacySeconds = 0, allowToken = false } =
   if (Object.hasOwn(value, 'image_token') && (!allowToken || typeof value.image_token !== 'string' || !value.image_token)) throw invalid('封面图片授权无效，请重新选择。');
   if (value.kind === 'image' && !value.image_ref && !(allowToken && value.image_token)) throw invalid('封面图片引用缺失，请重新选择。');
   return { version: 1, kind: value.kind, source_id: 'single-source', original_seconds: value.original_seconds, final_seconds: value.final_seconds, image_ref: value.image_ref,
-    snapshot: { ...value.snapshot }, ...(allowToken && value.image_token ? { image_token: value.image_token } : {}) };
+    snapshot: Object.fromEntries(Object.entries(value.snapshot).filter(([key, v]) => ['name', 'sha256', 'task_id'].includes(key) ? typeof v === 'string' : ['size', 'mtimeMs'].includes(key) && Number.isFinite(v))), ...(allowToken && value.image_token ? { image_token: value.image_token } : {}) };
 }
 async function regularFile(file) {
   const stat = await fs.lstat(file);

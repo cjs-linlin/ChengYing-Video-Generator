@@ -1,6 +1,6 @@
 <script setup>
 import StudioIcon from '../StudioIcon.vue';
-defineProps({ page: String, disabled: Boolean });
+defineProps({ page: String, disabled: Boolean, processing: Boolean });
 defineEmits(['navigate']);
 </script>
 
@@ -8,9 +8,9 @@ defineEmits(['navigate']);
   <aside class="stage1-sidebar" aria-label="主导航">
     <div class="stage1-brand"><span class="stage1-brand-mark"><StudioIcon name="logo" :size="26"/></span><div><strong>视频生产</strong><small>VIDEO STUDIO</small></div></div>
     <nav class="stage1-navigation">
-      <button type="button" :class="{ active: page !== 'library' }" :aria-current="page !== 'library' ? 'page' : undefined" :disabled="disabled" @click="$emit('navigate', 'tasks')"><StudioIcon name="home" :size="21"/><span>首页</span></button>
-      <button type="button" :class="{ active: page === 'library' }" :aria-current="page === 'library' ? 'page' : undefined" :disabled="disabled" @click="$emit('navigate', 'library')"><StudioIcon name="library" :size="21"/><span>素材库</span></button>
-      <button type="button" :disabled="disabled" @click="$emit('navigate','settings')"><StudioIcon name="settings" :size="21"/><span>设置</span></button>
+      <button type="button" :class="{ active: !['library', 'settings'].includes(page) }" :aria-current="!['library', 'settings'].includes(page) ? 'page' : undefined" :disabled="disabled" @click="$emit('navigate', 'tasks')"><StudioIcon name="home" :size="21"/><span>首页</span></button>
+      <button type="button" :class="{ active: page === 'library' }" :aria-current="page === 'library' ? 'page' : undefined" :disabled="disabled || processing" @click="$emit('navigate', 'library')"><StudioIcon name="library" :size="21"/><span>素材库</span></button>
+      <button type="button" :class="{ active: page === 'settings' }" :aria-current="page === 'settings' ? 'page' : undefined" :disabled="disabled" @click="$emit('navigate', 'settings')"><StudioIcon name="settings" :size="21"/><span>设置</span></button>
     </nav>
     <p class="stage1-side-note">本地制作，安心创作</p>
   </aside>

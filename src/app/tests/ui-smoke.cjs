@@ -13,7 +13,8 @@ async function main() {
     await ui.waitFor(()=>!!document.querySelector('.task-home-actions .home-primary-button:not(:disabled)'));
     await ui.click('.task-home-actions .home-primary-button');
     await ui.waitFor(() => !!document.querySelector('.app.creation-mode') && !!window.studio, { message: '真实创建页与 preload IPC' });
-    assert.deepEqual(await ui.evaluate(() => window.studio.listTasks()), []);
+    const taskList = await ui.evaluate(() => window.studio.listTasks());
+    assert.deepEqual(taskList.items, []); assert.ok(Array.isArray(taskList.warnings));
     const voices = await ui.evaluate(() => window.studio.listVoices());
     assert.equal(voices.live, true);
     assert.equal(voices.voices[0].id, 'zh-CN-XiaoxiaoNeural');

@@ -1,28 +1,15 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { createWorkspaceSettings } = require('./workspace-settings.cjs');
+const { createTaskRepository } = require('./task-repository.cjs');
 const { constants } = require('node:fs');
 const { exportName, createUniqueExportDirectory } = require('../export-name.cjs');
 const names = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 
-function createExportService({ userDataDir, chooseDirectory, lockTask, openFolder = async () => '', io = fs }) {
-  const config = path.join(userDataDir, 'export-directory.json');
-  async function validateDirectory(directory) {
-    if (typeof directory !== 'string' || !path.isAbsolute(directory)) throw new Error('请选择有效的绝对目录。');
-    const real = await io.realpath(directory);
-    if (!(await io.stat(real)).isDirectory()) throw new Error('导出位置不是文件夹。');
-    const probe = path.join(real, `.studio-write-${randomUUID()}.tmp`);
-    let created = false;
-    try { await io.writeFile(probe, '', { flag: 'wx' }); created = true; }
-    finally { if (created) await io.rm(probe, { force: true }); }
-    return path.resolve(directory);
-  }
-  async function readDirectory() {
-    try {
-      const data = JSON.parse(await io.readFile(config, 'utf8'));
-      return typeof data.path === 'string' && path.isAbsolute(data.path) ? data.path : '';
-    } catch { return ''; }
-  }
+function createExportService({ userDataDir, settings, repository, chooseDirectory, lockTask, openFolder = async () => '', io = fs }) {
+  settings ??= createWorkspaceSettings({ userDataDir, defaultArchiveRoot: path.join(userDataDir, 'tasks'), io });
+  const validateDirectory = directory => settings.validateDirectory(directory, 'exportDirectory');
+  const readDirectory = async () => (await settings.read()).exportDirectory;
   async function getDirectory() {
     const directory = await readDirectory();
     if (!directory) return { directory: '' };
@@ -36,27 +23,25 @@ function createExportService({ userDataDir, chooseDirectory, lockTask, openFolde
   }
   async function saveDirectory(request) {
     if (!request || typeof request.directory !== 'string') throw new Error('导出目录设置无效。');
-    const directory = request.directory === '' ? '' : await validateDirectory(request.directory);
-    await io.mkdir(userDataDir, { recursive: true });
-    const temp = `${config}.${randomUUID()}.tmp`;
-    try { await io.writeFile(temp, JSON.stringify({ path: directory }), { encoding: 'utf8', flag: 'wx' }); await io.rename(temp, config); }
-    finally { await io.rm(temp, { force: true }).catch(() => {}); }
+    const { exportDirectory: directory } = await settings.save({ exportDirectory: request.directory });
     return { ok: true, directory };
   }
-  async function exportArtifacts({ folder, kind, platform, directoryMode = 'default' }) {
+  async function exportArtifacts({ taskId, folder, kind, platform, directoryMode = 'default' }) {
     let release, target, directory;
     try {
       if (!['bundle', 'covers', 'cover'].includes(kind) || !['default', 'choose'].includes(directoryMode) || kind === 'cover' && !Object.hasOwn(names, platform)) throw new Error('导出选项无效。');
-      release = await lockTask(path.basename(folder));
-      const root = await io.realpath(folder);
-      const record = JSON.parse(await io.readFile(path.join(folder, 'task.json'), 'utf8'));
+      const id = taskId || (folder && path.basename(folder));
+      // Legacy in-process callers supplied the folder selected by the main process.
+      const repo = repository || createTaskRepository({ userDataDir, io, settings: { read: async () => ({ knownArchiveRoots: [path.dirname(folder)] }) } });
+      release = await (lockTask || repo.lockTask)(id);
+      const entry = await repo.locate(id);
+      repo.assertCapability(entry, 'export');
+      folder = entry.folder;
+      const root = await io.realpath(folder), record = entry.data;
       const files = [], platforms = [];
       const add = async (source, name, required) => {
-        let stat;
-        try { stat = await io.lstat(source); } catch (error) { if (error.code === 'ENOENT' && !required) return false; throw error; }
-        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`导出源文件不可用：${name}`);
-        const relative = path.relative(root, await io.realpath(source));
-        if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) throw new Error('导出源文件超出当前任务。');
+        try { source = await repo.safeFile(entry, path.relative(folder, source)); }
+        catch (error) { if (error.code === 'ENOENT' && !required) return false; throw error; }
         files.push({ source, name }); return true;
       };
       if (kind === 'bundle') await add(path.join(folder, '成片', 'final.mp4'), '成片.mp4', true);

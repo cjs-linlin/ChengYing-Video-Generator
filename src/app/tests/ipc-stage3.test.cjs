@@ -30,32 +30,34 @@ test('真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片
   };
   try { require('../desktop/main.cjs'); } finally { Module._load = original; }
   await new Promise(resolve => setImmediate(resolve));
-  const event = { sender: { id: 1, send() {} } }, call = (name, ...args) => handlers.get(name)(event, ...args);
+  const event = { sender: { id: 1, isDestroyed: () => false, send() {} } }, call = (name, ...args) => handlers.get(name)(event, ...args);
   const job = { script: '阶段三真实封面稿件', voice: 'zh-CN-XiaoxiaoNeural', rate: 1, subtitle: false, subtitleMask: false, music: false, volume: .1, musicSpeed: 1, subtitleFont: 'Microsoft YaHei', subtitleSize: 14, subtitleColor: 'white', subtitlePosition: 'bottom', videoAspect: '9:16', coverTitle: '封面来源', coverStyle: { mask_opacity: 0 }, platforms: ['xiaohongshu', 'douyin', 'shipinhao'], exportScript: true };
   selections.push(fixture.source); await call('select-video');
   const invalid = await call('start-job', { ...job, coverSource: coverSource('image', { image_token: 'not-authorized' }) });
-  assert.match(invalid.error, /授权/); assert.deepEqual(await call('list-tasks'), []);
+  assert.match(invalid.error, /授权/); assert.deepEqual((await call('list-tasks')).items, []);
   assert.match((await call('start-job', { ...job, coverSource: coverSource('final') })).error, /生成前/);
   assert.deepEqual(await call('select-cover-image'), { cancelled: true });
   selections.push(png); let descriptor = await call('select-cover-image'); assert.ok(descriptor.token, descriptor.error); assert.match(descriptor.sha256, /^[a-f0-9]{64}$/);
-  const crossWindow = await handlers.get('start-job')({ sender: { id: 2, send() {} } }, { ...job, coverSource: coverSource('image', { image_token: descriptor.token }) });
+  const crossWindow = await handlers.get('start-job')({ sender: { id: 2, isDestroyed: () => false, send() {} } }, { ...job, coverSource: coverSource('image', { image_token: descriptor.token }) });
   assert.match(crossWindow.error, /授权/);
-  const originalCopy = fs.copyFile;
-  const failImageFreeze = t.mock.method(fs, 'copyFile', async (from, to, flags) => {
-    if (String(to).includes('cover-image-')) throw Object.assign(new Error('受控封面复制失败'), { code: 'EACCES' });
-    return originalCopy(from, to, flags);
+  const originalOpen = fs.open;
+  const failImageFreeze = t.mock.method(fs, 'open', async (file, flags, ...args) => {
+    if (flags === 'wx' && String(file).includes('cover-image-')) throw Object.assign(new Error('受控封面复制失败'), { code: 'EACCES' });
+    return originalOpen(file, flags, ...args);
   });
   const failedFreeze = await call('start-job', { ...job, coverSource: coverSource('image', { image_token: descriptor.token }) });
   failImageFreeze.mock.restore(); assert.match(failedFreeze.error, /受控封面复制失败/);
-  const failedTask = (await call('list-tasks')).find(item => item.status === 'failed'); assert.ok(failedTask);
-  const failedRecord = await fs.readFile(path.join(dirs.documents, '短视频工作台', '任务', failedTask.id, 'task.json'), 'utf8');
-  assert.ok(!failedRecord.includes('image_token')); assert.ok(!Object.hasOwn(JSON.parse(failedRecord).settings, 'coverSource'));
-  const reopenedFailure = await call('load-task', failedTask.id); assert.equal(reopenedFailure.status, 'failed', reopenedFailure.error); assert.equal(reopenedFailure.coverImage, null); assert.equal(reopenedFailure.settings.coverSource.kind, 'original');
-  assert.match(reopenedFailure.warning, /上次生成失败.*受控封面复制失败/); assert.match(reopenedFailure.warning, /请重新选择封面图片/);
+  assert.equal(failedFreeze.committed, false);
+  assert.deepEqual((await call('list-tasks')).items, [], '归档复制失败不能留下坏任务卡片');
+  assert.deepEqual(await fs.readdir(path.join(dirs.documents, '短视频工作台', '任务')), [], '归档失败清理本次临时目录');
   selections.push(png); descriptor = await call('select-cover-image'); assert.ok(descriptor.token, descriptor.error);
   const first = await call('start-job', { ...job, coverSource: coverSource('image', { image_token: descriptor.token }) });
-  assert.ok(first.id, first.error); assert.equal(first.coverWarnings.length, 0); assert.ok(first.coverImage.token); assert.equal(first.coverSource.kind, 'image');
-  const recordFile = path.join(first.folder, 'task.json'), beforeRead = await fs.readFile(recordFile), record = JSON.parse(beforeRead);
+  assert.ok(first.id, first.error); assert.equal(first.coverWarnings.length, 0); assert.equal(first.coverSource.kind, 'image');
+  const activatedFirst = await call('load-task', first.id); assert.ok(activatedFirst.coverImage?.token, activatedFirst.error);
+  first.coverImage = activatedFirst.coverImage;
+  const recordFile = path.join(first.folder, 'meta.json'), beforeRead = await fs.readFile(recordFile), record = JSON.parse(beforeRead);
+  assert.equal(record.schemaVersion, 1); assert.ok(record.source.relative.startsWith('原片/'));
+  assert.deepEqual(await fs.readFile(path.join(first.folder, record.source.relative)), await fs.readFile(fixture.source));
   const imageFile = path.join(first.folder, ...record.settings.coverSource.image_ref.split('/'));
   const imageBytes = await fs.readFile(imageFile); await fs.rm(png);
   // A failed task-open must preserve the current unsaved image and its authorization.
@@ -75,9 +77,12 @@ test('真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片
   assert.match((await call('start-job', { ...job, coverSource: coverSource('image', { image_token: first.coverImage.token }) })).error, /授权/);
   const second = await call('start-job', { ...job, coverSource: { ...loaded.settings.coverSource, image_token: loaded.coverImage.token } });
   assert.ok(second.id, second.error); assert.notEqual(second.coverSource.image_ref, first.coverSource.image_ref);
+  const activatedSecond = await call('load-task', second.id); assert.ok(activatedSecond.result, activatedSecond.error);
   const secondImage = path.join(second.folder, ...second.coverSource.image_ref.split('/'));
   await fs.rm(imageFile); assert.deepEqual(await fs.readFile(secondImage), imageBytes);
   await fs.rm(fixture.source);
+  const secondRecord = JSON.parse(await fs.readFile(path.join(second.folder, 'meta.json'), 'utf8'));
+  await fs.rm(path.join(second.folder, secondRecord.source.relative));
   const rows = await call('load-platforms'); assert.equal(rows.data.xiaohongshu.cover_source.kind, 'image');
   const douyinBefore = await fs.readFile(path.join(second.folder, '平台素材', '抖音', '封面.jpg'));
   const saved = await call('save-platform', 'xiaohongshu', { ...rows.data.xiaohongshu, cover_source: coverSource('final', { snapshot: { file: 'ignored-renderer-path' } }) });

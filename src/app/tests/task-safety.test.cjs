@@ -15,7 +15,7 @@ async function setup(t) {
 }
 test('确认后只回收指定任务，重复删除提示，其他文件保留并可恢复', async t=>{
  const f=await setup(t), id=base+'12345678', other=base+'87654321';await f.make(id);await f.make(other);
- assert.deepEqual(await trashTask(f.tasks,id,f.trash),{ok:true});
+ assert.deepEqual(await trashTask(f.tasks,id,f.trash),{ok:true,id});
  assert.equal(await fs.readFile(f.source,'utf8'),'source');assert.equal(await fs.readFile(f.exported,'utf8'),'export');assert.ok(await fs.stat(path.join(f.tasks,other)));
  await assert.rejects(trashTask(f.tasks,id,f.trash),/不存在/);
  await fs.rename(path.join(f.bin,id),path.join(f.tasks,id));assert.equal(await fs.readFile(path.join(f.tasks,id,'成片','final.mp4'),'utf8'),'result');

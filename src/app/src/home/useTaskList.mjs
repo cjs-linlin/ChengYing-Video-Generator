@@ -3,6 +3,7 @@ import { TASK_PAGE_SIZE } from './task-presentation.mjs';
 
 export function useTaskList(api, active = ref(true)) {
   const tasks = ref([]), loading = ref(false), listError = ref(''), currentPage = ref(1);
+  const listWarning = ref('');
   const pageCount = computed(() => Math.max(1, Math.ceil(tasks.value.length / TASK_PAGE_SIZE)));
   const visibleTasks = computed(() => tasks.value.slice((currentPage.value - 1) * TASK_PAGE_SIZE, currentPage.value * TASK_PAGE_SIZE));
   let listVersion = 0, thumbnailVersion = 0, disposed = false;
@@ -14,7 +15,7 @@ export function useTaskList(api, active = ref(true)) {
     // Sequential requests let page changes discard work that has not started.
     for (const row of rows) {
       if (disposed || version !== thumbnailVersion || list !== listVersion) return;
-      if (row.thumbnailState !== 'idle' || row.status === 'running') continue;
+      if (row.thumbnailState !== 'idle' || row.status === 'running' || row.capabilities?.view === false) continue;
       row.thumbnailState = 'loading';
       try {
         const result = await api.taskThumbnail(row.id);
@@ -33,13 +34,20 @@ export function useTaskList(api, active = ref(true)) {
     thumbnailVersion++;
     loading.value = true; listError.value = '';
     try {
-      const rows = await api.listTasks();
+      const result = await api.listTasks();
       if (disposed || version !== listVersion) return;
+      if (result?.error) throw new Error(result.error.message || result.error);
+      const rows = Array.isArray(result) ? result : result?.items;
       if (!Array.isArray(rows)) throw new Error('任务列表格式无效');
-      tasks.value = rows.map(row => ({ ...row, thumbnail: '', thumbnailSource: '', thumbnailState: 'idle' }));
+      tasks.value = rows.map(row => ({ ...row, thumbnail: '', thumbnailSource: '', thumbnailState: row.capabilities?.view === false ? 'unavailable' : 'idle' }));
+      listWarning.value = (Array.isArray(result.warnings) ? result.warnings : []).map(warning => {
+        if (typeof warning === 'string') return warning;
+        const message = typeof warning?.message === 'string' ? warning.message : '任务归档目录暂不可用';
+        return warning?.root && !message.includes(warning.root) ? `${message}（${warning.root}）` : message;
+      }).filter(Boolean).join('\n');
     } catch (error) {
       if (!disposed && version === listVersion) {
-        listError.value = `任务列表读取失败：${error.message || '请稍后重试'}`;
+        listError.value = `任务列表读取失败：${error?.message || (typeof error === 'string' ? error : '请稍后重试')}`;
         // Refresh invalidates in-flight thumbnails even when listing fails.
         // Requeue those rows so the retained list cannot stay loading forever.
         tasks.value = tasks.value.map(row => ({ ...row, thumbnailState:row.thumbnailState === 'loading' ? 'idle' : row.thumbnailState }));
@@ -56,5 +64,5 @@ export function useTaskList(api, active = ref(true)) {
     if (row) { row.thumbnail = ''; row.thumbnailState = 'unavailable'; }
   }
   onScopeDispose(() => { disposed = true; listVersion++; thumbnailVersion++; });
-  return { tasks, loading, listError, currentPage, pageCount, visibleTasks, refresh, setPage, removeLocal, markThumbnailUnavailable };
+  return { tasks, loading, listError, listWarning, currentPage, pageCount, visibleTasks, refresh, setPage, removeLocal, markThumbnailUnavailable };
 }

@@ -1,0 +1,85 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a",
+  "mode": "real Electron shell.trashItem; owned fixture only",
+  "deleted": {
+    "ok": true,
+    "id": "2026-12-01T01-00-00-000Z-98765432"
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a",
+    "pid": 40260,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 39864,
+        "title": "短视频工作台",
+        "size": [
+          1286,
+          864
+        ],
+        "bounds": {
+          "x": 203,
+          "y": 59,
+          "width": 1301,
+          "height": 901
+        },
+        "contentBounds": {
+          "x": 211,
+          "y": 89,
+          "width": 1286,
+          "height": 864
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\music\\4cfb525c-a0f4-4c84-a453-35bf5b59f4db.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\music\\f362c1d3-0e42-41b7-ae80-4279aefcf5c4.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\music\\3c7b0d23-df28-4675-9b74-2770a455ebea.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\library-24501d51-2d23-402f-b087-25b50f4f56b9.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\task-locks",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\app-data\\short-video-desktop\\task-locks\\2026-12-01T01-00-00-000Z-98765432"
+    ],
+    "outsideWrites": [],
+    "shell": [
+      {
+        "method": "trashItem",
+        "args": [
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8fb72bdf-0b61-4476-be82-ffcf5ccda82a\\documents\\短视频工作台\\任务\\2026-12-01T01-00-00-000Z-98765432"
+        ]
+      }
+    ],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "exit": {
+    "pid": 40260,
+    "code": 0,
+    "signal": null
+  }
+}

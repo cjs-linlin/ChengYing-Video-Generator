@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-02",
+  "branch": "feat/ui-stage4-archive-settings",
+  "base": "77ca7173ae3235397cd640d8bbedb014936d4ff9",
+  "status": "implemented; awaiting user acceptance; not committed/merged/pushed",
+  "production": [
+    {
+      "file": "src/app/desktop/main.cjs",
+      "sha256": "639143570aa2f666b43a966ed92bfdf4e76cca1e66790242f84bb9a01ccdeb26"
+    },
+    {
+      "file": "src/app/desktop/preload.cjs",
+      "sha256": "b3b2bcd9fbb58c10fed58a687246eab71264a0a0dbc8ad8256277c59c79caa75"
+    },
+    {
+      "file": "src/app/desktop/task-safety.cjs",
+      "sha256": "3a6b031f8f6a0fbaaa6d1eb05be93dadc14dc91e26258a18bfc1e4514c30fba2"
+    },
+    {
+      "file": "src/app/desktop/core/archive-service.cjs",
+      "sha256": "9ac82a33a5621b1b0fa7ff891b767aaf55be49fb094e6a6691468e01c49d9211"
+    },
+    {
+      "file": "src/app/desktop/core/task-repository.cjs",
+      "sha256": "6d1c6b97b4a343a85da13deb3c6c3d5d0128dc7df6fb4a29927bd87591458165"
+    },
+    {
+      "file": "src/app/desktop/core/workspace-settings.cjs",
+      "sha256": "ef480cab5c4b7db1634499bdad2f661d1214430f9f076ae42543b921c46ba915"
+    },
+    {
+      "file": "src/app/desktop/core/task-service.cjs",
+      "sha256": "6a7a12495235c91c3346f111e833f2a4c2ff99e2e8a9237f4b45d4be3697274d"
+    },
+    {
+      "file": "src/app/desktop/core/export-service.cjs",
+      "sha256": "f7eb1c15be6b41bd3fe99742f4f7e70a4443db56ebb1884e92be47e12764cf26"
+    },
+    {
+      "file": "src/app/desktop/core/cover-source.cjs",
+      "sha256": "4b1af6d7cacf4181178611fd63af7b3777ee9869b83200254b27c644839a7d4e"
+    },
+    {
+      "file": "src/app/desktop/core/asset-integrity.cjs",
+      "sha256": "1db02d416be462246fd6a552c0fa861859e262bb8fdc258dff7c6b865ce3c06d"
+    },
+    {
+      "file": "src/app/src/App.vue",
+      "sha256": "2a85065d9d33b415eb8dddc41794dc53020ea352be2bd0f6b1dc154465223277"
+    },
+    {
+      "file": "src/app/src/settings/StorageSettings.vue",
+      "sha256": "6f978da42b9335f0ba50cad3379a448d7dfb349d98426f9cb92c280bdf08d46f"
+    },
+    {
+      "file": "src/app/src/settings/ArchiveProgress.vue",
+      "sha256": "f3eb65da55768b0b16f6dd631e9a1cebe0cabe2639f5ad6f950531bcff46b2b1"
+    },
+    {
+      "file": "src/app/src/settings/TaskReadOnlyView.vue",
+      "sha256": "981f55f5413952c78daf6bac71f4a4e25ad75d4034dd96c67fc62824748e8cd5"
+    },
+    {
+      "file": "src/app/src/home/StudioSidebar.vue",
+      "sha256": "79c2746633880822fd72db71ce8e6a470d7e8c055690c94597d0e598c3a8bb5d"
+    },
+    {
+      "file": "src/app/src/home/TaskHome.vue",
+      "sha256": "d149ae77d75ed8b851761cbaefc48b65471604dcd09d9d1fd3eefb44b43fa35a"
+    },
+    {
+      "file": "src/app/src/home/task-presentation.mjs",
+      "sha256": "31a9ef65e4a4bae72851b4faf5ffbe66e5aa8b1e1acd97418406480d763feecf"
+    },
+    {
+      "file": "src/app/src/home/useTaskList.mjs",
+      "sha256": "84da6ef675a401b31cdace66b21892cc7b419eff2cf9155c888147c82f6dd503"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/archive-files.json",
+      "sha256": "d4857835db97fbd5f9169d839726110cc6106aa57d755bc862d964af981238a3"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/archive-meta.json",
+      "sha256": "932e1c8a7c18f86a0f8c335cbfdd9b8e03558793bc9064022905e7386f338cfd"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/archive-tree.txt",
+      "sha256": "1c6185a0a81b845bff3c1a4284f600df918d2ab55446a38fc9ae593ba6a14f2e"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/build.txt",
+      "sha256": "3d9008f7430a360bd2ef211a3d2b27e5a054d7a5c867fa6714d34793ebd28b43"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/node-regression.txt",
+      "sha256": "4c83822dd228fbc07bd921d524258156348dcb928ddd3400a7ad7fca2092d943"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/settings-ready.json",
+      "sha256": "1985e43c461e71255d2333e36e9e8278ca5d9b56697b42ce81bce0ec5fcce6ee"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-cleanup-retry.png",
+      "sha256": "b10e20e2e6af6b8e5ea062dd2699fe11c8bb78dafbbe11d1e9499c2bf9e3daec"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-copy-progress.png",
+      "sha256": "061a579a5d11460504dcf4b8c13d4cabec3df7f3c8b39a537bf5de9989fb347f"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-delete-confirm.png",
+      "sha256": "5935beebd9f127339afcfff6a8d441683fd23577607c218e2ef934a41ed4f83a"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings-125.png",
+      "sha256": "ec1a8bec0e870e8f8d86703741b98af569dd472e78383257c72afe7a7e3e6d89"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings-150.png",
+      "sha256": "8456f6df3c423b55c392b4f3553cfa90e3f6af6a8b1836169a36bb28b086aa3a"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings-final.png",
+      "sha256": "633d67597e22f31044b9736c774a859db2aa007a3d6c15ea4f70d456ed91232f"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings-minimum.png",
+      "sha256": "91fe974ec971697bf7a1e52bb1138833115c511db76231b6f7c0fc4cf03a4528"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings-ready.png",
+      "sha256": "5d3dfdb4bb2ab80870cbb85aa90e8f585395e9f811e1f4e4ef27270cebd891f2"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/stage4-settings.png",
+      "sha256": "cf598fd1454b8488b6e14487702cb446f910016699b07895b8d3ed6c189ba829"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/system-trash-stage4.json",
+      "sha256": "bd32f279663e5659ec7177d5a35d4a8d856c1d780f54882eed94f10a0ddeec62"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage4-runtime/ui-stage4-report.json",
+      "sha256": "a0e40cdd147b4e2041b370c1cacb750949bb351b98263918d5326c0fba299d2d"
+    }
+  ]
+}

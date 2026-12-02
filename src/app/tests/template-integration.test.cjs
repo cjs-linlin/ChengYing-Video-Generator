@@ -21,7 +21,7 @@ test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭
   Module._load=function(request,...args){ if(request==='electron') return mock; if(request==='./core/runtime-locator.cjs') return {createRuntimeLocator:options=>offlineRuntime(options,fixture.voice)}; return original.call(this,request,...args); };
   try { require('../desktop/main.cjs'); } finally { Module._load=original; }
   await new Promise(resolve=>setImmediate(resolve));
-  const call=(name,...args)=>handlers.get(name)({sender:{send(){}}},...args);
+  const call=(name,...args)=>handlers.get(name)({sender:{id:1,isDestroyed:()=>false,send(){}}},...args);
   const lib=createLibrary(dirs.userData);
   await call('library-list');
   const png=path.join(root,'image.png');
@@ -57,7 +57,8 @@ test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭
   const c=first.settings.cover,s=first.settings.subtitle;
   const job={script:'模板集成验证',voice:first.settings.voice.voice,rate:first.settings.voice.rate,subtitle:s.enabled,subtitleMask:s.maskEnabled,subtitleMaskStyle:{mode:s.maskMode,color:s.maskColor,opacity:s.maskOpacity},subtitleFont:s.font,subtitleSize:s.size,subtitleColor:s.color,subtitlePosition:s.position,music:true,volume:first.settings.music.volume,musicSpeed:first.settings.music.speed,videoAspect:first.settings.videoAspect,coverTitle:'Template check',platforms:['xiaohongshu','douyin','shipinhao'],coverStyle:{mask_mode:c.maskMode,mask_opacity:c.maskOpacity,logo_position:c.logoPosition,logo_size:c.logoSize,title_position:c.titlePosition,title_color:c.titleColor,title_align:c.titleAlign,title_font:c.titleFont,title_size:c.titleSize,title_weight:c.titleWeight,title_outline:c.titleOutline,title_effect:c.titleEffect}};
   const result=await call('start-job',job); assert.ok(!result.error,result.error);
-  const recordPath=path.join(result.folder,'task.json'), recordBytes=await fs.readFile(recordPath),record=JSON.parse(recordBytes);
+  const recordPath=path.join(result.folder,'meta.json'), recordBytes=await fs.readFile(recordPath),record=JSON.parse(recordBytes);
+  assert.equal(record.schemaVersion,1); assert.deepEqual(await fs.readFile(path.join(result.folder,record.source.relative)),await fs.readFile(fixture.source));
   assert.equal(record.templateRef.id,first.id,'失败套用不能更换已选模板来源'); assert.equal(record.templateRef.revision,1);
   assert.deepEqual(record.assetHashes, result.assetHashes); assert.ok(record.assetHashes.logo && record.assetHashes.mask && record.assetHashes.music && record.assetHashes.subtitleMask);
   assert.deepEqual(await fs.readFile(path.join(result.folder,record.assets.logo)),await fs.readFile(png));

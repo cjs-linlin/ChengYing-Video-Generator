@@ -41,7 +41,7 @@ async function startElectronUiHarness(options = {}) {
   const startupMs = options.startupMs || 30000;
   let sequence = 0, closed = false, exitResult, stdout = '', stderr = '';
   const pending = new Map();
-  const env = { ...process.env, STUDIO_UI_HARNESS: JSON.stringify({ root, fixtureAudio: fixtures.voice, width: options.width || 1300, height: options.height || 900, trashMode: options.trashMode === 'relocate' ? 'relocate' : 'record' }), PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1', TEMP: path.join(root, 'temp'), TMP: path.join(root, 'temp'), TMPDIR: path.join(root, 'temp') };
+  const env = { ...process.env, STUDIO_UI_HARNESS: JSON.stringify({ root, fixtureAudio: fixtures.voice, width: options.width || 1300, height: options.height || 900, trashMode: ['relocate', 'system'].includes(options.trashMode) ? options.trashMode : 'record' }), PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1', TEMP: path.join(root, 'temp'), TMP: path.join(root, 'temp'), TMPDIR: path.join(root, 'temp') };
   // An inherited ELECTRON_RUN_AS_NODE would bypass the real app and IPC.
   delete env.ELECTRON_RUN_AS_NODE;
   await fsp.mkdir(env.TEMP, { recursive: true });
@@ -116,6 +116,7 @@ async function startElectronUiHarness(options = {}) {
     reload: () => request('reload'),
     queueOpenDialog: (...filePaths) => request('queueOpenDialog', { filePaths }),
     queueSaveDialog: filePath => request('queueSaveDialog', { filePath }),
+    archiveControl: control => request('archiveControl', { control }),
     audit: () => request('audit'),
     async assertIsolation() {
       const audit = await request('audit');
@@ -174,6 +175,33 @@ async function runElectronChild() {
   app.setAppLogsPath(dirs.logs);
   process.env.TEMP = process.env.TMP = process.env.TMPDIR = dirs.temp;
   installWriteGuard(root, audit);
+  // Faults and throttling are confined to this test process and its owned
+  // staging files. Progress still comes from production's completed writes.
+  let archiveControl = {}, archiveBytes = 0;
+  const archiveOpen = fsp.open;
+  fsp.open = async function(file, flags, ...args) {
+    const handle = await archiveOpen.call(this, file, flags, ...args);
+    if (typeof file === 'string' && file.includes(path.sep + '.studio-stage-') && /[wa+]/.test(flags || '')) {
+      const write = handle.write.bind(handle);
+      handle.write = async (...writeArgs) => {
+        if (archiveControl.delayMs) await new Promise(resolve => setTimeout(resolve, archiveControl.delayMs));
+        if (Number.isFinite(archiveControl.failAfterBytes) && archiveBytes >= archiveControl.failAfterBytes) {
+          throw Object.assign(new Error('测试磁盘空间不足'), { code: 'ENOSPC' });
+        }
+        const result = await write(...writeArgs); archiveBytes += result.bytesWritten;
+        return result;
+      };
+    }
+    return handle;
+  };
+  const archiveRemove = fsp.rm;
+  fsp.rm = async function(file, ...args) {
+    if (archiveControl.failCleanupOnce && typeof file === 'string' && file.includes(path.sep + '.studio-stage-')) {
+      archiveControl.failCleanupOnce = false;
+      throw Object.assign(new Error('测试归档清理暂时被占用'), { code: 'EBUSY' });
+    }
+    return archiveRemove.call(this, file, ...args);
+  };
   const opens = [], saves = [], windows = [];
   class HiddenBrowserWindow extends BrowserWindow {
     constructor(options) {
@@ -204,6 +232,11 @@ async function runElectronChild() {
       const recycle = inRoot(root, path.join(root, 'test-recycle-bin'));
       await fsp.mkdir(recycle, { recursive: true });
       await fsp.rename(source, path.join(recycle, path.basename(source) + '-' + randomUUID()));
+    }
+    if (method === 'trashItem' && config.trashMode === 'system') {
+      // Explicit opt-in: only a fixture underneath this process's isolated
+      // root can reach the real Windows recycle API. Never open Explorer.
+      await electron.shell.trashItem(inRoot(root, args[0]));
     }
     return method === 'openPath' ? '' : true;
   } });
@@ -269,6 +302,13 @@ async function runElectronChild() {
       case 'reload': return new Promise(resolve => { contents.once('did-finish-load', () => resolve(true)); contents.reload(); });
       case 'queueOpenDialog': opens.push(message.filePaths.map(file => inRoot(root, file))); return true;
       case 'queueSaveDialog': saves.push(inRoot(root, message.filePath)); return true;
+      case 'archiveControl': {
+        const next = message.control || {};
+        if (Object.keys(next).some(key => !['delayMs', 'failAfterBytes', 'failCleanupOnce'].includes(key)) ||
+            next.delayMs !== undefined && (!Number.isInteger(next.delayMs) || next.delayMs < 0 || next.delayMs > 100) ||
+            next.failAfterBytes !== undefined && (!Number.isSafeInteger(next.failAfterBytes) || next.failAfterBytes < 0)) throw new Error('Invalid archive test control.');
+        archiveControl = { ...next }; archiveBytes = 0; return true;
+      }
       case 'audit': return {
         root, pid: process.pid, paths: Object.fromEntries(Object.keys(dirs).map(key => [key, app.getPath(key)])),
         windows: windows.filter(item => !item.isDestroyed()).map(item => ({ visible: item.isVisible(), audioMuted: item.webContents.isAudioMuted(), rendererPid: item.webContents.getOSProcessId(), title: item.getTitle(), size: item.getContentSize(), bounds:item.getBounds(), contentBounds:item.getContentBounds(), zoom:item.webContents.getZoomFactor() })),

@@ -1,0 +1,75 @@
+{
+  "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\bcac37f6-a226-4c61-9f9e-6347afa6c9f1\\archive-B\\2026-12-02T03-44-15-276Z-7912c129",
+  "files": [
+    {
+      "relative": "meta.json",
+      "bytes": 3229,
+      "sha256": "932e1c8a7c18f86a0f8c335cbfdd9b8e03558793bc9064022905e7386f338cfd"
+    },
+    {
+      "relative": "原片/source.mp4",
+      "bytes": 67174098,
+      "sha256": "61b73355108dc0f759a1fefd0162ed929286e33f1ea0bef28611345c6c77eb82"
+    },
+    {
+      "relative": "口播稿.txt",
+      "bytes": 72,
+      "sha256": "d996d6df3370f2de373073528a58210ddd53c4f21eb5a0b94339f48b5cc01a86"
+    },
+    {
+      "relative": "平台素材/小红书/封面.jpg",
+      "bytes": 99316,
+      "sha256": "1e5ab65b5b9172acb1b08fe12e02ec47f41f229a35cffe22f203015f75704c86"
+    },
+    {
+      "relative": "平台素材/小红书/编辑数据.json",
+      "bytes": 742,
+      "sha256": "56c1a0a5d30429292f500a6f8d72a058e0f0e9eaa0c443f4985c102ab7e69387"
+    },
+    {
+      "relative": "平台素材/抖音/封面.jpg",
+      "bytes": 122052,
+      "sha256": "4cd9a7d873eda2d48253a761c8585cf0602e10adb2c7fc8e52cddbafcece152c"
+    },
+    {
+      "relative": "平台素材/抖音/编辑数据.json",
+      "bytes": 742,
+      "sha256": "56c1a0a5d30429292f500a6f8d72a058e0f0e9eaa0c443f4985c102ab7e69387"
+    },
+    {
+      "relative": "平台素材/视频号/封面.jpg",
+      "bytes": 122052,
+      "sha256": "4cd9a7d873eda2d48253a761c8585cf0602e10adb2c7fc8e52cddbafcece152c"
+    },
+    {
+      "relative": "平台素材/视频号/编辑数据.json",
+      "bytes": 742,
+      "sha256": "56c1a0a5d30429292f500a6f8d72a058e0f0e9eaa0c443f4985c102ab7e69387"
+    },
+    {
+      "relative": "成片/final.mp4",
+      "bytes": 545454,
+      "sha256": "d51c0468c32662c35bed9abd68ac37b3a0eafd8aaac1d0a1888d50ce9d9a1b04"
+    },
+    {
+      "relative": "成片/report.json",
+      "bytes": 376,
+      "sha256": "aaea303a078ea2bd9fb68b34351183f0c0e5f2f2bea236edea456001a81ffa1d"
+    },
+    {
+      "relative": "成片/subtitle-mask.png",
+      "bytes": 8581,
+      "sha256": "ffd5ee4803d6ad7a3d7e2fafb6dc74cd4e4f8e08ed858ae9901c28636974f3a8"
+    },
+    {
+      "relative": "成片/subtitle.srt",
+      "bytes": 108,
+      "sha256": "405fc4b290ead655ef1b9c68fd4368d536d4f48355a48084b8c658ef1bfd123f"
+    },
+    {
+      "relative": "成片/voice.mp3",
+      "bytes": 10883,
+      "sha256": "71599f7a7fe5f741b660df10640632cb2b7475dbe4639c8ef4958b480462f733"
+    }
+  ]
+}

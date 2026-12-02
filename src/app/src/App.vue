@@ -4,6 +4,9 @@ import MaterialLibrary from './MaterialLibrary.vue';
 import TaskHome from './home/TaskHome.vue';
 import StudioSidebar from './home/StudioSidebar.vue';
 import MediaPreview from './cover/MediaPreview.vue';
+import StorageSettings from './settings/StorageSettings.vue';
+import ArchiveProgress from './settings/ArchiveProgress.vue';
+import TaskReadOnlyView from './settings/TaskReadOnlyView.vue';
 import ConfigRow from './library/ConfigRow.vue';
 import { useTaskList } from './home/useTaskList.mjs';
 import 'virtual:studio-v12-tokens.css';
@@ -24,12 +27,28 @@ const subtitleBandStyle = computed(() => ({ height:`${(subtitleSize.value * 2.2 
 const page = ref('tasks'), warning = ref(''), cancelPending = ref(false), hasDraftSession = ref(false);
 const homeDeletingId = ref('');
 const taskList = useTaskList(window.studio, computed(() => page.value === 'tasks'));
-const { tasks, loading: tasksLoading, listError: tasksError, currentPage: taskPage, pageCount: taskPageCount, visibleTasks } = taskList;
+const { tasks, loading: tasksLoading, listError: tasksError, listWarning: tasksWarning, currentPage: taskPage, pageCount: taskPageCount, visibleTasks } = taskList;
 const busy = ref(false), status = ref(''), error = ref(''), result = ref(null);
+const archiveProgress = ref(null), archiveError = ref(''), archiveCleaning = ref(false), cleanupFailures = ref([]);
+const processing = computed(() => busy.value || archiveCleaning.value);
+const archiveFeedback = computed(() => ({
+  progress: archiveCleaning.value ? { phase: 'cleaning' } : archiveProgress.value,
+  busy: processing.value,
+  cancelling: cancelPending.value,
+  error: busy.value ? archiveError.value : cleanupFailures.value[0]?.message || archiveError.value,
+  cleanupPending: cleanupFailures.value.length > 0,
+}));
+const viewTaskId = ref(''), viewedTask = ref(null), viewTaskError = ref('');
+const viewExporting = ref(false), viewExportNotice = ref(''), viewExportFailed = ref(false), viewExportRequest = ref(null);
 const initializingDraft = ref(true), templateApplying = ref(false), configApplying = ref(false), taskLoading = ref(false), draftEpoch = ref(0);
 const templates = ref([]), defaultTemplateId = ref(null), templatePicker = ref(''), appliedTemplateRef = ref(null), templateNotice = ref(''), libraryView = ref(null);
-const draftLocked = computed(() => busy.value || platformBusy.value || initializingDraft.value || templateApplying.value || configApplying.value || taskLoading.value || settingsBusy.value || coverImageBusy.value);
+const navigationLocked = computed(() => platformBusy.value || initializingDraft.value || templateApplying.value || configApplying.value || taskLoading.value || settingsBusy.value || coverImageBusy.value || !!homeDeletingId.value);
+const draftLocked = computed(() => processing.value || navigationLocked.value || viewExporting.value);
+const stage3Pages = ['publish', 'result', 'cover-edit', 'settings', 'task-view'];
 let uiRevision = 0, previewFontRevision = 0, voicePreviewRequest = 0;
+let viewRevision = 0, archiveEventRevision = 0, ownStart = false, disposed = false;
+let stopProgress, stopArchiveProgress;
+watch(page, () => { viewRevision++; }, { flush: 'sync' });
 const previewFontFamily = ref('PersonalCoverFont');
 const manualSettingsOpen = ref(false), coverStyleOpen = ref(false), currentTaskId = ref(''), resultSourceVideo = ref(null), resultPlatforms = ref([]), savedPlatformStates = ref({}), platformAssetDirty = ref({});
 const platformOptions = [{ id:'xiaohongshu', name:'小红书' }, { id:'douyin', name:'抖音' }, { id:'shipinhao', name:'视频号' }];
@@ -72,8 +91,10 @@ watch(video, () => { sourceDuration.value = 0; sourcePlaying.value = false;sourc
 
 const previewNotice = ref('');
 const previewRequests = new Map();
-const exportDirectory = ref('');
-const settingsOpen = ref(false), settingsDirectory = ref(''), settingsError = ref(''), settingsBusy = ref(false);
+const settingsSaved = ref({ archiveRoot: '', exportDirectory: '', knownArchiveRoots: [], rootStates: [], fieldErrors: {} });
+const settingsDraft = ref({ archiveRoot: '', exportDirectory: '' });
+const settingsFieldErrors = ref({}), settingsError = ref(''), settingsNotice = ref(''), settingsBusy = ref(false), settingsReadOnly = ref(false);
+const settingsDirty = computed(() => settingsDraft.value.archiveRoot !== settingsSaved.value.archiveRoot || settingsDraft.value.exportDirectory !== settingsSaved.value.exportDirectory);
 const coverSource = ref(newCoverSource()), coverImage = ref(null), exportScript = ref(true);
 const coverImageBusy=ref(false);
 const coverPicker = ref(null), originalPicker = ref(null), coverPickTime = ref(0);
@@ -99,16 +120,64 @@ async function chooseCoverImage(editing=false) {
 function useOriginalCover() {coverSource.value={...coverSource.value,kind:'original',image_ref:null};delete coverSource.value.image_token;}
 function captureFinalFrame() {if(!currentPlatform.value)return;currentPlatform.value.cover_source={...currentCoverSource.value,kind:'final',final_seconds:Math.max(0,Number(coverPickTime.value.toFixed(2))),image_ref:null};delete currentPlatform.value.cover_source.image_token;}
 async function openPublish() {if(draftLocked.value)return;if(!script.value.trim()||!video.value){error.value='请填写口播稿并选择一段视频。';return;}error.value='';page.value='publish';}
-async function openExportSettings() {
-  if(draftLocked.value)return;
-  if(page.value==='library'&&libraryView.value?.confirmLeave&&!await libraryView.value.confirmLeave())return;
-  if(page.value==='cover-edit'&&!await discardCoverEditor())return;
-  settingsError.value='';settingsBusy.value=true;
-  try{const loaded=await window.studio.getExportDirectory();if(loaded.error&&!loaded.invalid)throw Error(loaded.error);exportDirectory.value=loaded.directory||'';settingsDirectory.value=exportDirectory.value;settingsError.value=loaded.invalid?loaded.error||'默认目录不可用，请重新选择或清除。':'';settingsOpen.value=true;}
-  catch(e){error.value=e.message;platformNotice.value=e.message;}finally{settingsBusy.value=false;}
+function resetSettingsDraft() {
+  const { archiveRoot, exportDirectory, fieldErrors } = settingsSaved.value;
+  settingsDraft.value = { archiveRoot, exportDirectory };
+  settingsFieldErrors.value = { ...fieldErrors };
+  if (!settingsReadOnly.value) settingsError.value = '';
+  settingsNotice.value = '';
 }
-async function chooseSettingsDirectory() {settingsBusy.value=true;settingsError.value='';try{const chosen=await window.studio.selectExportDirectory();if(chosen?.error)throw Error(chosen.error);if(chosen?.directory)settingsDirectory.value=chosen.directory;}catch(e){settingsError.value=e.message;}finally{settingsBusy.value=false;}}
-async function saveExportSettings() {settingsBusy.value=true;settingsError.value='';try{const saved=await window.studio.saveExportDirectory({directory:settingsDirectory.value});if(saved.error)throw Error(saved.error);if(saved.ok){exportDirectory.value=saved.directory||'';settingsOpen.value=false;}}catch(e){settingsError.value=e.message;}finally{settingsBusy.value=false;}}
+function applyWorkspaceSettings(response) {
+  settingsSaved.value = {
+    archiveRoot: response.archiveRoot || '', exportDirectory: response.exportDirectory || '',
+    knownArchiveRoots: response.knownArchiveRoots || [], rootStates: response.rootStates || [], fieldErrors: response.fieldErrors || {},
+  };
+  resetSettingsDraft();
+}
+async function openStorageSettings() {
+  settingsBusy.value = true; settingsReadOnly.value = false;
+  resetSettingsDraft();
+  error.value = ''; page.value = 'settings';
+  try {
+    const response = await window.studio.getWorkspaceSettings();
+    if (!response?.ok) throw new Error(response?.error || '无法读取存储设置。');
+    applyWorkspaceSettings(response);
+  } catch (err) {
+    settingsError.value = err.message;
+    settingsReadOnly.value = true;
+  } finally { settingsBusy.value = false; }
+}
+function editSettingsDirectory(field, directory) {
+  settingsDraft.value[field] = directory;
+  delete settingsFieldErrors.value[field];
+  settingsError.value = ''; settingsNotice.value = '';
+}
+async function chooseSettingsDirectory(field) {
+  if (settingsBusy.value || settingsReadOnly.value) return;
+  settingsBusy.value = true;
+  try {
+    const chosen = await window.studio.selectWorkspaceDirectory({ field });
+    if (chosen?.error) { settingsFieldErrors.value[field] = chosen.error; settingsNotice.value = ''; return; }
+    if (typeof chosen?.directory === 'string') editSettingsDirectory(field, chosen.directory);
+  } catch (err) { settingsFieldErrors.value[field] = err.message; }
+  finally { settingsBusy.value = false; }
+}
+async function saveStorageSettings() {
+  if (settingsBusy.value || settingsReadOnly.value) return;
+  settingsBusy.value = true; settingsError.value = ''; settingsNotice.value = '';
+  try {
+    const saved = await window.studio.saveWorkspaceSettings({ ...settingsDraft.value });
+    if (!saved?.ok) {
+      const message = saved?.error || '无法保存存储设置。';
+      if (saved?.field) settingsFieldErrors.value[saved.field] = message;
+      else settingsError.value = message;
+      return;
+    }
+    applyWorkspaceSettings(saved);
+    settingsNotice.value = '设置已保存。';
+  } catch (err) { settingsError.value = err.message; }
+  finally { settingsBusy.value = false; }
+}
 const coverTitle = ref(''), logo = ref(null), maskImage = ref(null), maskMode = ref('white'), maskOpacity = ref(50), logoPosition = ref('right'), logoSize = ref(22), titlePosition = ref('middle'), titleAlign = ref('center'), titleColor = ref('#161616'), titleFont = ref('Microsoft YaHei'), titleSize = ref(84), titleWeight = ref('normal'), titleOutline = ref(true), titleEffect = ref('plain');
 const coverFonts = ref([]), customFont = ref(null);
 let loadedFontFace = null;
@@ -151,22 +220,32 @@ function platformDirty(key) {
 }
 function markAssetDirty() { if (page.value === 'cover-edit') platformAssetDirty.value[activePlatform.value] = true; }
 async function navigateTo(target) {
-  if (draftLocked.value) return;
-  if (target==='settings') return openExportSettings();
+  if (navigationLocked.value || (processing.value && !['tasks', 'settings'].includes(target))) return;
+  if (target === page.value) { if (target === 'tasks') await showTasks(); return; }
+  if (page.value === 'settings' && settingsDirty.value) {
+    try {
+      await ElMessageBox.confirm('尚未保存的目录选择将被丢弃。', '放弃未保存的设置？', {
+        type: 'warning', confirmButtonText: '放弃更改', cancelButtonText: '继续编辑', customClass: 'stage1-dialog',
+      });
+    } catch { return; }
+    resetSettingsDraft();
+  }
   if (page.value==='cover-edit' && !await discardCoverEditor()) return;
   if (page.value === 'library' && target !== 'library' && libraryView.value?.confirmLeave && !await libraryView.value.confirmLeave()) return;
-  if ((page.value === 'cover-edit' || page.value === 'result') && Object.keys(platformData.value).some(platformDirty) && ['create','tasks','library'].includes(target)) {
+  if (page.value === 'result' && Object.keys(platformData.value).some(platformDirty) && ['create','tasks','library','settings'].includes(target)) {
     try { await ElMessageBox.confirm('当前平台有未保存的封面调整。离开后草稿可能在打开其他任务或重新生成时丢失，确定继续吗？', '未保存的调整', { type:'warning', confirmButtonText:'继续离开', cancelButtonText:'留在当前页' }); }
     catch { return; }
   }
-  if ((page.value === 'cover-edit' || page.value === 'result') && currentPlatform.value && platformAssetsReady.value) {
+  if (page.value === 'result' && currentTaskId.value && currentPlatform.value && platformAssetsReady.value) {
     Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
-    const captured = await window.studio.capturePlatformDraft(activePlatform.value);
+    const captured = await window.studio.capturePlatformDraft(activePlatform.value, currentTaskId.value);
     if (captured.error) { platformNotice.value = captured.error; return; }
   }
-  if (target === 'tasks') await showTasks(); else { error.value = ''; page.value = target; }
+  if (target === 'tasks') await showTasks();
+  else if (target === 'settings') await openStorageSettings();
+  else { error.value = ''; page.value = target; }
 }
-async function openCoverEditor() { if (currentPlatform.value && !draftLocked.value) { exportFailed.value=false;platformNotice.value='';platformBusy.value=true;try{const captured=await window.studio.capturePlatformDraft(activePlatform.value);if(captured?.error)throw Error(captured.error);coverEditorBefore=JSON.parse(JSON.stringify(currentPlatform.value));coverEditorAssetDirtyBefore=!!platformAssetDirty.value[activePlatform.value];coverPickTime.value=currentCoverSource.value.final_seconds||0;page.value = 'cover-edit';}catch(e){platformNotice.value=e.message;}finally{platformBusy.value=false;} } }
+async function openCoverEditor() { if (currentTaskId.value && currentPlatform.value && !draftLocked.value) { exportFailed.value=false;platformNotice.value='';platformBusy.value=true;try{const captured=await window.studio.capturePlatformDraft(activePlatform.value, currentTaskId.value);if(captured?.error)throw Error(captured.error);coverEditorBefore=JSON.parse(JSON.stringify(currentPlatform.value));coverEditorAssetDirtyBefore=!!platformAssetDirty.value[activePlatform.value];coverPickTime.value=currentCoverSource.value.final_seconds||0;page.value = 'cover-edit';}catch(e){platformNotice.value=e.message;}finally{platformBusy.value=false;} } }
 async function discardCoverEditor() {
   if(page.value!=='cover-edit')return true;
   if(platformDirty(activePlatform.value)){try{await ElMessageBox.confirm('当前封面有未保存的调整。','放弃未保存修改',{confirmButtonText:'放弃修改',cancelButtonText:'继续编辑',customClass:'stage1-dialog',type:'warning'});}catch{return false;}}
@@ -174,12 +253,9 @@ async function discardCoverEditor() {
   coverEditorBefore=null;page.value='result';platformNotice.value='';return true;
 }
 async function showResult() {
+  if (draftLocked.value || !currentTaskId.value) return;
   if(page.value==='cover-edit'){await discardCoverEditor();return;}
-  if (page.value === 'cover-edit' && currentPlatform.value && platformAssetsReady.value) {
-    Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
-    const captured = await window.studio.capturePlatformDraft(activePlatform.value);
-    if (captured.error) { platformNotice.value = captured.error; return; }
-  } else if (page.value === 'create' && currentPlatform.value && resultPlatforms.value.length) {
+  if (page.value === 'create' && currentPlatform.value && resultPlatforms.value.length) {
     applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value);
   }
   page.value = 'result'; nextTick(() => window.scrollTo(0, 0));
@@ -193,18 +269,21 @@ function applyCoverStyle(row) {
   titleWeight.value = row.title_weight || 'normal'; titleOutline.value = row.title_outline ?? true; titleEffect.value = row.title_effect || 'plain';
 }
 async function activatePlatformAssets(key) {
-  const assets = await window.studio.activatePlatformAssets(key);
+  const taskId = currentTaskId.value, revision = viewRevision;
+  if (!taskId) return;
+  const assets = await window.studio.activatePlatformAssets(key, taskId);
+  if (taskId !== currentTaskId.value || revision !== viewRevision) return;
   if (assets.error) { platformAssetsReady.value = false; platformNotice.value = `${assets.error} 请重新选择所需素材后确认使用当前素材。`; return; }
   platformAssetsReady.value = true;
   if (!assets.legacy) { logo.value = assets.logo; maskImage.value = assets.mask; customFont.value = null; if (assets.font) await installPreviewFont(assets.font); }
 }
 async function switchPlatform(key) {
-  if (platformBusy.value || key === activePlatform.value) return;
+  if (draftLocked.value || !currentTaskId.value || key === activePlatform.value) return;
   exportFailed.value=false;
   platformBusy.value = true;
   try {
     if (currentPlatform.value && platformAssetsReady.value) {
-      const captured = await window.studio.capturePlatformDraft(activePlatform.value);
+      const captured = await window.studio.capturePlatformDraft(activePlatform.value, currentTaskId.value);
       if (captured.error) throw new Error(captured.error);
       Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
     }
@@ -340,21 +419,37 @@ function loadVoices() {
   return voiceLoadPromise;
 }
 onMounted(async () => {
+  if (typeof window.studio.onProgress === 'function') stopProgress = window.studio.onProgress(message => {
+    if (!busy.value || typeof message !== 'string') return;
+    status.value = message.trim();
+    if (archiveProgress.value?.phase === 'rendering') archiveProgress.value = { ...archiveProgress.value, message: status.value };
+  });
+  if (typeof window.studio.onArchiveProgress === 'function') stopArchiveProgress = window.studio.onArchiveProgress(receiveArchiveProgress);
   void showTasks();
   void loadVoices();
   try {
-    await Promise.allSettled([window.studio.getExportDirectory().then(x => { exportDirectory.value = x.directory || ''; }), window.studio.listMusic().then(items => { projectMusic.value = items; }), window.studio.listCoverFonts().then(items => { coverFonts.value = items; }), refreshLibrary()]);
+    await Promise.allSettled([restoreActiveJob(), window.studio.listMusic().then(items => { projectMusic.value = items; }), window.studio.listCoverFonts().then(items => { coverFonts.value = items; }), refreshLibrary()]);
     const state = await window.studio.getDraftState(); draftEpoch.value = state.draftEpoch;
   } catch (e) { error.value = `工作台初始化失败：${e.message}`; }
   finally { initializingDraft.value = false; }
 });
 let taskMonitor;
 onMounted(() => { taskMonitor = setInterval(async () => {
-  if (!currentTaskId.value || !['result','cover-edit'].includes(page.value) || busy.value || platformBusy.value) return;
-  const id = currentTaskId.value;
-  try { if (await window.studio.taskExists(id) === false && currentTaskId.value === id) { result.value = null; resultSourceVideo.value = null; currentTaskId.value = ''; platformData.value = {}; resultPlatforms.value = []; page.value = 'tasks'; await showTasks(); error.value = '该任务已不存在或已被删除，请刷新任务列表。'; } } catch {}
+  if (!currentTaskId.value || !['result','cover-edit'].includes(page.value) || draftLocked.value) return;
+  const id = currentTaskId.value, revision = viewRevision;
+  try {
+    if (await window.studio.taskExists(id) !== false || currentTaskId.value !== id || revision !== viewRevision || draftLocked.value) return;
+    clearTaskResult();
+    void showTasks();
+    error.value = '该任务已不存在或已被删除，请刷新任务列表。';
+  } catch {}
 }, 3000); });
-onUnmounted(() => { clearInterval(taskMonitor); uiRevision++; previewFontRevision++; stopDraftAuditions(); });
+onUnmounted(() => {
+  disposed = true; uiRevision++; previewFontRevision++; viewRevision++;
+  if (typeof stopProgress === 'function') stopProgress();
+  if (typeof stopArchiveProgress === 'function') stopArchiveProgress();
+  clearInterval(taskMonitor); stopDraftAuditions();
+});
 watch([musicSpeed, music], async () => { await nextTick(); if (musicPlayer.value) { musicPlayer.value.preservesPitch = true; musicPlayer.value.playbackRate = musicSpeed.value; } });
 watch([voice, rate, ttsProfile], stopDraftAuditions, { flush: 'sync' });
 async function previewVoice() {
@@ -370,7 +465,6 @@ async function previewVoice() {
   finally { if (current()) previewLoading.value = false; }
   return null;
 }
-window.studio?.onProgress(message => { status.value = message.trim(); });
 async function selectVideo() { const selected = await window.studio.selectVideo(); if (selected?.error) error.value = selected.error; else if (selected) { video.value = selected; coverSource.value={...coverSource.value,original_seconds:0};previewNotice.value = ''; } }
 async function prepareVideoPreview(item) {
   if (!item) return;
@@ -395,32 +489,71 @@ async function selectSubtitleMask(id) { const selected = await window.studio.lib
 async function uploadSubtitleMask() { const item = await window.studio.libraryImportImage('background'); if (item.error) error.value = item.error; else if (!item.cancelled) { await refreshLibrary(); subtitleMaskImageId.value = item.id; await selectSubtitleMask(item.id); } }
 async function clearMask() { const response = await window.studio.clearMask(); if (response.error) error.value = response.error; else { maskImage.value = null; maskMode.value = 'white'; markAssetDirty(); } }
 async function chooseProjectMusic(name) { if (!name) { music.value = null; return; } const selected = await window.studio.selectProjectMusic(name); if (selected) music.value = selected; else { music.value = null; selectedTrack.value = ''; error.value = '无法读取选中的项目音乐。'; } }
-function openFolder() { window.studio.openFolder(); }
+async function openTaskFolder(id) {
+  if (!id || (processing.value && id === archiveProgress.value?.taskId)) return;
+  const revision = viewRevision;
+  const feedback = page.value === 'task-view' ? viewTaskError : error;
+  feedback.value = '';
+  try {
+    const response = await window.studio.openFolder(id);
+    if (!response?.ok) throw new Error(response?.error || '无法打开归档目录。');
+  } catch (err) { if (revision === viewRevision) feedback.value = err.message; }
+}
 async function showTasks() {
   error.value = ''; page.value = 'tasks';
   await taskList.refresh();
 }
+function clearTaskResult() {
+  currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null; resultPlatforms.value = [];
+  platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
+}
 async function removeTask(task) {
-  if (draftLocked.value || homeDeletingId.value || task.status === 'running') return;
-  try { await ElMessageBox.confirm('“'+(task.name || '未命名任务')+'”将连同该任务文件夹内的成片、封面、任务记录和口播稿副本一起移入系统回收站。原始视频、任务文件夹外的原始稿件、共享素材以及另存或导出的文件不会删除。', '删除任务及生成文件', { type:'warning', confirmButtonText:'移入回收站', cancelButtonText:'取消', confirmButtonClass:'el-button--danger', customClass:'stage1-dialog' }); }
+  if (draftLocked.value || task.status === 'running' || task.capabilities?.delete === false) return;
+  const revision = viewRevision;
+  try {
+    await ElMessageBox.confirm(`“${task.name || '未命名任务'}”的归档目录将移入系统回收站，包含原片副本、成片、口播稿、配置、封面及手动放入目录的文件。仅清理任务归档目录内的副本，不影响原位置原始素材。目录外的共享素材和导出文件会保留。`,
+      '删除任务与归档？', { type:'warning', confirmButtonText:'移入回收站', cancelButtonText:'取消', confirmButtonClass:'el-button--danger', customClass:'stage1-dialog' });
+  }
   catch { return; }
-  homeDeletingId.value = task.id;
+  if (revision !== viewRevision || draftLocked.value) return;
+  homeDeletingId.value = task.id; error.value = '';
   try {
     const response = await window.studio.deleteTask(task.id);
-    if (response.error) throw new Error(response.error);
+    if (!response?.ok) throw new Error(response?.error || '回收结果尚未确认，请重试。');
     taskList.removeLocal(task.id);
-    if (currentTaskId.value === task.id) { currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null; resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; }
+    if (currentTaskId.value === task.id) clearTaskResult();
   } catch (e) { error.value = '删除任务失败：'+e.message; }
   finally { homeDeletingId.value = ''; }
 }
+async function openTask(id) {
+  if (!id || navigationLocked.value || (processing.value && id === archiveProgress.value?.taskId)) return;
+  const row = tasks.value.find(task => task.id === id);
+  if (!row || row.capabilities?.view === false) return;
+  if (!processing.value && !viewExporting.value && row.kind !== 'future' && row.capabilities?.edit !== false) return loadTask(id);
+  page.value = 'task-view';
+  const revision = ++viewRevision;
+  viewTaskId.value = id; viewedTask.value = null; viewTaskError.value = '';
+  viewExportNotice.value = ''; viewExportFailed.value = false; viewExportRequest.value = null;
+  try {
+    const data = await window.studio.inspectTask(id);
+    if (revision !== viewRevision) return;
+    if (data?.error || data?.id !== id) throw new Error(data?.error || '无法读取任务。');
+    viewedTask.value = data;
+  } catch (err) { if (revision === viewRevision) viewTaskError.value = err.message; }
+}
+async function activateViewedTask(id) {
+  if (page.value === 'task-view' && viewTaskId.value === id && viewedTask.value?.capabilities?.edit && !draftLocked.value) await loadTask(id);
+}
 async function loadTask(id) {
-  if (draftLocked.value) return;
+  if (!id || draftLocked.value) return;
+  const visibleRevision = viewRevision;
+  const feedback = page.value === 'task-view' ? viewTaskError : error;
   const revision = ++uiRevision; taskLoading.value = true; previewFontRevision++; stopDraftAuditions();
-  error.value = ''; warning.value = '';
+  feedback.value = ''; warning.value = '';
   try {
   const data = await window.studio.loadTask(id);
-  if (revision !== uiRevision) return;
-  if (data.error) { error.value = data.error; return; }
+  if (revision !== uiRevision || visibleRevision !== viewRevision) return;
+  if (data?.error || (data?.id && data.id !== id)) { feedback.value = data?.error || '任务已变化，请重新打开。'; return; }
   draftEpoch.value = data.draftEpoch ?? draftEpoch.value; appliedTemplateRef.value = data.templateRef || null; templatePicker.value = ''; templateNotice.value = '';
   script.value = data.script; video.value = data.video; resultSourceVideo.value = data.result ? data.video : null; music.value = data.music; selectedTrack.value = ''; result.value = data.result; currentTaskId.value = data.id || id; hasDraftSession.value = true;
   const s = data.settings || {};
@@ -428,6 +561,7 @@ async function loadTask(id) {
   ttsProfile.value = s.tts ?? { provider:'edge' };
   chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' };
   if (data.taskAssets) { logo.value = data.taskAssets.logo; maskImage.value = data.taskAssets.mask; customFont.value = null; if (data.taskAssets.font) await installPreviewFont(data.taskAssets.font); }
+  if (revision !== uiRevision || visibleRevision !== viewRevision) return;
   if (s.coverStyle && typeof s.coverStyle === 'object') {
     const c = s.coverStyle;
     maskMode.value = c.mask_mode || 'white'; maskOpacity.value = c.mask_opacity ?? 50;
@@ -450,21 +584,24 @@ async function loadTask(id) {
   platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
   if (data.result) {
     activePlatform.value = selectedPlatforms.value[0] || 'xiaohongshu'; await initPlatforms();
+    if (revision !== uiRevision || visibleRevision !== viewRevision) return;
     if (legacyPlatforms) { resultPlatforms.value = platformOptions.filter(item => platformData.value[item.id]?.coverUrl).map(item => item.id); selectedPlatforms.value = [...resultPlatforms.value]; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); } }
   }
+  if (revision !== uiRevision || visibleRevision !== viewRevision) return;
   page.value = data.result ? 'result' : 'create'; nextTick(() => window.scrollTo(0, 0));
-  } catch (e) { error.value = `无法打开任务：${e.message}`; }
+  } catch (e) { if (revision === uiRevision && visibleRevision === viewRevision) feedback.value = `无法打开任务：${e.message}`; }
   finally { if (revision === uiRevision) taskLoading.value = false; }
 }
-async function cancelJob() { cancelPending.value = true; try { await window.studio.cancel(); status.value = '正在取消任务…'; } finally { cancelPending.value = false; } }
 async function initPlatforms() {
+  const taskId = currentTaskId.value, revision = viewRevision;
+  if (!taskId) return;
   exportFailed.value=false;
-  platformNotice.value = ''; const response = await window.studio.loadPlatforms();
+  platformNotice.value = ''; const response = await window.studio.loadPlatforms(taskId);
+  if (taskId !== currentTaskId.value || revision !== viewRevision) return;
   if (response.error) { platformNotice.value = `平台素材未准备好：${response.error}`; return; }
   platformData.value = response.data;
   for (const row of Object.values(platformData.value)) if (!row.title_position) Object.assign(row, coverSettings(row));
   const notices = result.value?.coverWarnings || [];
-  const savedCount = selectedPlatforms.value.filter(key => platformData.value[key]?.coverUrl).length;
   platformNotice.value = notices.length ? `成片已生成，${notices.join('；')}` : '';
   savedPlatformStates.value = Object.fromEntries(Object.entries(platformData.value).map(([key, row]) => [key, coverSnapshot(row)])); platformAssetDirty.value = {};
   if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); }
@@ -488,23 +625,113 @@ async function applyPlatformCoverConfig(id) {
   platformCoverConfigId.value = '';
 }
 async function savePlatform() {
+  const taskId = currentTaskId.value;
+  if (!taskId || draftLocked.value) return;
   exportFailed.value=false;
   if (!platformAssetsReady.value) { platformNotice.value = '请先确认当前平台要使用的素材。'; return; }
   platformNotice.value = ''; platformBusy.value = true;
-  try { const settings = JSON.parse(JSON.stringify(coverSettings(currentPlatform.value))); const saved = await window.studio.savePlatform(activePlatform.value, settings); if (saved.error) platformNotice.value = saved.error; else { platformData.value[activePlatform.value]={...saved.row,coverUrl:saved.coverUrl,coverImage:saved.coverImage||null};savedPlatformStates.value[activePlatform.value] = coverSnapshot(currentPlatform.value); platformAssetDirty.value[activePlatform.value] = false;coverEditorBefore=null;page.value='result';platformNotice.value = '封面已保存到任务文件夹。'; } }
+  try { const settings = JSON.parse(JSON.stringify(coverSettings(currentPlatform.value))); const saved = await window.studio.savePlatform(activePlatform.value, settings, { taskId }); if (saved.error) platformNotice.value = saved.error; else { platformData.value[activePlatform.value]={...saved.row,coverUrl:saved.coverUrl,coverImage:saved.coverImage||null};savedPlatformStates.value[activePlatform.value] = coverSnapshot(currentPlatform.value); platformAssetDirty.value[activePlatform.value] = false;coverEditorBefore=null;page.value='result';platformNotice.value = '封面已保存到任务文件夹。'; } }
   catch (e) { platformNotice.value = e.message; } finally { platformBusy.value = false; }
 }
 const exportFailed=ref(false);let lastExportKind='bundle';
+function exportTaskFiles({ taskId, kind, platform, directoryMode = 'default' }) {
+  const options = { taskId, directoryMode };
+  if (kind === 'cover') return window.studio.exportPlatform(platform, 'cover', options);
+  if (kind === 'covers') return window.studio.exportAll(options);
+  return window.studio.exportDeliverables(options);
+}
+function exportMessage(response) {
+  return `已导出：${response.folder}${response.openError ? '；无法打开文件夹：' + response.openError : ''}`;
+}
 async function performExport(kind,choose=false) {
-  if(draftLocked.value)return;lastExportKind=kind;platformBusy.value=true;platformNotice.value='';exportFailed.value=false;
-  try{const options={directoryMode:choose?'choose':'default'};const response=kind==='cover'?await window.studio.exportPlatform(activePlatform.value,'cover',options):kind==='covers'?await window.studio.exportAll(options):await window.studio.exportDeliverables(options);
-    if(response.error)throw Error(response.error);if(response.ok){if(kind==='bundle')markResultExported(response);platformNotice.value=`已导出：${response.folder}${response.openError?'；无法打开文件夹：'+response.openError:''}`;}
+  const taskId = currentTaskId.value;
+  if(draftLocked.value || !taskId)return;lastExportKind=kind;platformBusy.value=true;platformNotice.value='';exportFailed.value=false;
+  try{const response=await exportTaskFiles({ taskId, kind, platform: activePlatform.value, directoryMode: choose?'choose':'default' });
+    if(response.error)throw Error(response.error);if(response.ok){if(kind==='bundle')markResultExported(response);platformNotice.value=exportMessage(response);}
   }catch(e){exportFailed.value=true;platformNotice.value=e.message;}finally{platformBusy.value=false;}
 }
 async function exportPlatform(kind,choose=false){return performExport('cover',choose);}
 async function exportDeliverables(choose=false){return performExport('bundle',choose);}
 async function exportAll(choose=false){return performExport('covers',choose);}
 async function retryExport(){return performExport(lastExportKind,true);}
+async function exportViewedTask(request) {
+  if (page.value !== 'task-view' || viewExporting.value || navigationLocked.value || request.taskId !== viewTaskId.value || !viewedTask.value?.capabilities?.export) return;
+  const revision = viewRevision;
+  viewExporting.value = true; viewExportRequest.value = request;
+  viewExportNotice.value = ''; viewExportFailed.value = false;
+  try {
+    const response = await exportTaskFiles(request);
+    if (revision !== viewRevision) return;
+    if (response?.error) throw new Error(response.error);
+    if (response?.ok) viewExportNotice.value = exportMessage(response);
+  } catch (err) {
+    if (revision === viewRevision) { viewExportNotice.value = err.message; viewExportFailed.value = true; }
+  } finally { viewExporting.value = false; }
+}
+
+const terminalArchivePhases = ['completed', 'cancelled', 'failed'];
+const archivePhases = ['preparing', 'copying', 'verifying', 'committing', 'rendering', 'cancelling', 'cleaning', ...terminalArchivePhases];
+function finishArchiveJob(snapshot) {
+  archiveProgress.value = snapshot;
+  archiveError.value = snapshot.phase === 'failed' ? snapshot.message || '任务处理失败。' : '';
+  if (snapshot.cleanupPending && snapshot.jobId && !cleanupFailures.value.some(item => item.jobId === snapshot.jobId)) {
+    cleanupFailures.value.push({ jobId: snapshot.jobId, message: archiveError.value });
+  }
+  busy.value = false; cancelPending.value = false;
+  void taskList.refresh();
+}
+function receiveArchiveProgress(snapshot) {
+  if (disposed || typeof snapshot?.jobId !== 'string' || !snapshot.jobId || !archivePhases.includes(snapshot.phase)) return;
+  const current = archiveProgress.value;
+  if (busy.value && current?.jobId && current.jobId !== snapshot.jobId) return;
+  if (!busy.value && current?.jobId === snapshot.jobId && terminalArchivePhases.includes(current.phase)) return;
+  archiveEventRevision++;
+  if (terminalArchivePhases.includes(snapshot.phase)) {
+    if (ownStart) archiveProgress.value = snapshot;
+    else finishArchiveJob(snapshot);
+    return;
+  }
+  if (!busy.value) { archiveError.value = ''; cancelPending.value = false; }
+  archiveProgress.value = snapshot;
+  busy.value = true;
+  if (snapshot.phase === 'cancelling') cancelPending.value = true;
+}
+async function restoreActiveJob() {
+  if (typeof window.studio.getActiveJob !== 'function') return;
+  const revision = archiveEventRevision;
+  const response = await window.studio.getActiveJob();
+  if (!ownStart && revision === archiveEventRevision && response?.active) receiveArchiveProgress(response.active);
+}
+async function cancelJob() {
+  const current = archiveProgress.value;
+  if (!busy.value || cancelPending.value || !current?.jobId || !['preparing', 'copying', 'verifying', 'rendering'].includes(current.phase)) return;
+  const jobId = current.jobId;
+  cancelPending.value = true;
+  try {
+    const response = await window.studio.cancel({ jobId });
+    if (busy.value && archiveProgress.value?.jobId === jobId && !response?.accepted) cancelPending.value = false;
+  } catch (err) {
+    if (busy.value && archiveProgress.value?.jobId === jobId) { archiveError.value = err.message; cancelPending.value = false; }
+  }
+}
+async function retryArchiveCleanup() {
+  const pending = cleanupFailures.value[0];
+  if (!pending || processing.value) return;
+  archiveCleaning.value = true;
+  try {
+    const response = await window.studio.retryArchiveCleanup({ jobId: pending.jobId });
+    if (!response?.ok) throw new Error(response?.error || '归档清理未完成，请重试。');
+    cleanupFailures.value.shift();
+    archiveError.value = '';
+    archiveProgress.value = { phase: 'completed', message: '未完成的归档已清理。' };
+    void taskList.refresh();
+  } catch (err) { pending.message = err.message; }
+  finally { archiveCleaning.value = false; }
+}
+function dismissArchiveFeedback() {
+  if (processing.value || cleanupFailures.value.length) return;
+  archiveProgress.value = null; archiveError.value = '';
+}
 async function generate() {
   if (draftLocked.value) return;
   error.value = ''; warning.value = ''; platformNotice.value = '';
@@ -512,21 +739,27 @@ async function generate() {
   if (selectedPlatforms.value.length && !coverTitle.value.trim()) { error.value = '请填写封面标题，或取消选择平台后只生成视频。'; return; }
   if (selectedPlatforms.value.length && maskMode.value === 'custom' && !maskImage.value) { error.value = '请先上传蒙版图片，或选择白色蒙版。'; return; }
   if (subtitle.value && subtitleMask.value && !subtitleLegacyMask.value && subtitleMaskMode.value === 'image' && !subtitleMaskImage.value) { error.value = '请先选择字幕蒙版图片。'; return; }
-  busy.value = true; status.value = '正在准备任务…';
+  const launchPage = page.value, launchRevision = viewRevision;
+  busy.value = true; ownStart = true; status.value = ''; archiveError.value = ''; archiveProgress.value = null;
+  let response;
   try {
-    const response = await window.studio.start({
+    response = await window.studio.start({
       script: script.value, voice: voice.value, rate: rate.value, tts: { ...ttsProfile.value }, subtitle: subtitle.value,
       music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value,
       subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value,
       subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value },
       videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value],coverSource:JSON.parse(JSON.stringify({...coverSource.value,...(coverSource.value.kind==='image'&&coverImage.value?.token?{image_token:coverImage.value.token}:{})})),exportScript:exportScript.value
     });
-    if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。';
-    else if (response.error) error.value = response.error;
-    else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || '';if(response.coverSource)coverSource.value=response.coverSource;if(response.coverImage)coverImage.value=response.coverImage;resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); }
-  }
-  catch (e) { error.value = e.message; }
-  finally { busy.value = false; }
+  } catch (err) { response = { error: err.message }; }
+  finally { ownStart = false; }
+  if (disposed) return;
+  const phase = response?.cancelled ? 'cancelled' : (response?.error || !response?.id ? 'failed' : 'completed');
+  finishArchiveJob({
+    ...archiveProgress.value, phase, jobId: response?.jobId || archiveProgress.value?.jobId, taskId: response?.id || archiveProgress.value?.taskId,
+    message: phase === 'completed' ? '视频已生成并归档。' : phase === 'cancelled' ? (response.error || '任务已取消，可重新生成。') : response?.error || '未收到任务生成结果。',
+    cleanupPending: response?.code === 'ARCHIVE_CLEANUP_FAILED',
+  });
+  if (phase === 'completed' && page.value === launchPage && viewRevision === launchRevision) await loadTask(response.id);
 }
 // Insert in App.vue's <script setup>, after the existing state declarations.
 // In exportDeliverables(), call markResultExported(response) only in response.ok.
@@ -542,7 +775,7 @@ const resultExportSignature = computed(() => JSON.stringify([
 const resultExported = computed(() => !!lastResultExport.value
   && lastResultExport.value.signature === resultExportSignature.value);
 function markResultExported(response) {
-  lastResultExport.value = { signature: resultExportSignature.value, folder: response.folder, directory: response.directory || exportDirectory.value };
+  lastResultExport.value = { signature: resultExportSignature.value, folder: response.folder, directory: response.directory || '' };
 }
 watch(() => result.value?.video, () => {
   finishedVideoMetadata.value = { width: 0, height: 0, duration: 0 };
@@ -597,8 +830,32 @@ async function playFinishedFullscreen() {
 
 </script>
 <template>
-  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result', 'home-mode': page === 'tasks', 'library-mode': page === 'library', 'stage3-mode': ['publish','result','cover-edit'].includes(page) }"><StudioSidebar :page="page" :disabled="draftLocked || !!homeDeletingId" @navigate="navigateTo"/>
-  <main :class="{ 'stage1-home-main': ['tasks','library'].includes(page), 'stage3-main': ['publish','result','cover-edit'].includes(page) }"><header v-if="!['tasks','library','publish','result','cover-edit'].includes(page)" class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div :class="['tasks','library'].includes(page) ? 'stage1-home-content' : ['publish','result','cover-edit'].includes(page) ? 'stage3-content' : 'content'"><TaskHome v-if="page === 'tasks'" :tasks="visibleTasks" :total="tasks.length" :current-page="taskPage" :page-count="taskPageCount" :loading="tasksLoading" :disabled="draftLocked || !!homeDeletingId" :error="error || tasksError" :deleting-id="homeDeletingId" @refresh="showTasks" @create="newBlankTask()" @open="loadTask" @delete="removeTask" @page="taskList.setPage" @thumbnail-error="taskList.markThumbnailUnavailable"/><MaterialLibrary ref="libraryView" :disabled="draftLocked" :preview-video-url="video?.url || ''" @use-template="applyTemplate" v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="['publish','result','cover-edit'].includes(page)" class="stage3-page" :class="'stage3-'+page">
+  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result', 'home-mode': page === 'tasks', 'library-mode': page === 'library', 'stage3-mode': stage3Pages.includes(page) }">
+  <StudioSidebar :page="page" :disabled="navigationLocked" :processing="processing" @navigate="navigateTo"/>
+  <main :class="{ 'stage1-home-main': ['tasks','library'].includes(page), 'stage3-main': stage3Pages.includes(page) }">
+  <header v-if="page === 'create'" class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><span>视频生产</span><StudioIcon name="chevron"/><span>创建短视频</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header>
+  <div :class="['tasks','library'].includes(page) ? 'stage1-home-content' : stage3Pages.includes(page) ? 'stage3-content' : 'content'">
+  <TaskHome v-if="page === 'tasks'" :tasks="visibleTasks" :total="tasks.length" :current-page="taskPage" :page-count="taskPageCount" :loading="tasksLoading"
+    :disabled="navigationLocked" :processing="processing" :active-task-id="archiveProgress?.taskId" :error="error || tasksError" :warning="tasksWarning" :deleting-id="homeDeletingId"
+    @refresh="showTasks" @create="newBlankTask()" @open="openTask" @open-folder="openTaskFolder" @delete="removeTask" @page="taskList.setPage" @thumbnail-error="taskList.markThumbnailUnavailable">
+    <template #feedback><ArchiveProgress v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/></template>
+  </TaskHome>
+  <MaterialLibrary v-else-if="page === 'library'" ref="libraryView" :disabled="draftLocked" :preview-video-url="video?.url || ''" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @use-template="applyTemplate" @changed="libraryChanged" @use="applyLibraryConfig"/>
+  <StorageSettings v-else-if="page === 'settings'" :archive-root="settingsDraft.archiveRoot" :export-directory="settingsDraft.exportDirectory" :known-archive-roots="settingsSaved.knownArchiveRoots" :root-states="settingsSaved.rootStates"
+    :busy="settingsBusy" :error="settingsError" :field-errors="settingsFieldErrors" :read-only="settingsReadOnly" :notice="settingsNotice"
+    @back="navigateTo('tasks')" @cancel="resetSettingsDraft" @save="saveStorageSettings" @choose="chooseSettingsDirectory" @clear-export="editSettingsDirectory('exportDirectory', '')">
+    <template #feedback><ArchiveProgress v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/></template>
+  </StorageSettings>
+  <TaskReadOnlyView v-else-if="page === 'task-view'" :task="viewedTask" :busy="draftLocked" :error="viewTaskError" :exporting="viewExporting"
+    @back="navigateTo('tasks')" @open-folder="openTaskFolder" @activate="activateViewedTask" @export="exportViewedTask">
+    <template #feedback>
+      <ArchiveProgress v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/>
+      <div v-if="viewExportNotice" class="stage3-feedback" :class="{ error: viewExportFailed }" role="status">
+        <span>{{ viewExportNotice }}</span><button v-if="viewExportFailed" type="button" class="stage3-button" :disabled="viewExporting" @click="exportViewedTask({ ...viewExportRequest, directoryMode: 'choose' })">重新选择目录</button>
+      </div>
+    </template>
+  </TaskReadOnlyView>
+  <div v-else-if="stage3Pages.includes(page)" class="stage3-page" :class="'stage3-'+page">
   <header class="stage3-toolbar">
     <div class="stage3-toolbar-title"><button v-if="page==='cover-edit'" class="stage3-button back" @click="discardCoverEditor" :disabled="draftLocked"><StudioIcon name="arrowleft"/>返回</button><h1>{{ page==='cover-edit'?'编辑'+resultCoverName+'封面':script.trim().slice(0,24)||'未命名视频项目' }}</h1></div>
     <div class="stage3-actions">
@@ -607,7 +864,8 @@ async function playFinishedFullscreen() {
       <button v-else class="stage3-button icon" aria-label="返回制作" @click="navigateTo('create')" :disabled="draftLocked"><StudioIcon name="arrowleft"/></button>
     </div>
   </header>
-  <div v-if="error || (page==='publish' && (busy || warning))" class="stage3-feedback" :class="{error:!!error}" role="status">{{ error || warning || status }}<button v-if="busy" class="stage3-button" @click="cancelJob" :disabled="cancelPending">取消任务</button></div>
+  <ArchiveProgress v-if="page === 'publish'" v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/>
+  <div v-if="error || (page==='publish' && warning)" class="stage3-feedback" :class="{error:!!error}" role="status">{{ error || warning }}</div>
   <div v-if="page!=='publish' && resultFeedback" class="stage3-feedback" :class="{error:exportFailed}" role="status"><span>{{ resultFeedback }}</span><button v-if="exportFailed" class="stage3-button" @click="retryExport" :disabled="draftLocked">重新选择目录</button></div>
   <div v-if="coverImageBusy" class="stage3-feedback" role="status">正在读取封面图片…</div>
   <div class="stage3-workspace">
@@ -710,10 +968,7 @@ async function playFinishedFullscreen() {
     </div>
     <div v-if="error || warning || busy" class="creation-feedback" :class="{ 'is-error': !!error }" role="status"><StudioIcon :name="error ? 'info' : 'sparkles'"/><span>{{ error || warning || status }}</span><button v-if="!busy" aria-label="关闭提示" @click="error='';warning=''">×</button></div>
   </div>
-  </div>    <el-dialog v-model="settingsOpen" class="stage3-settings" width="min(760px,94vw)" :show-close="false" :close-on-click-modal="!settingsBusy" :close-on-press-escape="!settingsBusy" append-to-body aria-label="导出设置">
- <template #header><div class="stage3-panel-heading"><h2>导出设置</h2><div class="stage3-actions"><button class="stage3-button" @click="settingsOpen=false" :disabled="settingsBusy">取消</button><button class="stage3-button primary" @click="saveExportSettings" :disabled="settingsBusy">{{ settingsBusy?'正在处理…':'保存设置' }}</button></div></div></template>
- <div class="stage3-settings-body"><ConfigRow label="默认导出目录" help="未设置时，导出会弹窗选择；临时选择不修改默认目录。"><span class="stage3-directory" :title="settingsDirectory">{{ settingsDirectory || '未设置（导出时选择）' }}</span><button class="stage3-button" @click="chooseSettingsDirectory" :disabled="settingsBusy"><StudioIcon name="folder" :size="18"/>选择目录</button><button class="stage3-button" @click="settingsDirectory='';settingsError=''" :disabled="settingsBusy">清除</button></ConfigRow><div v-if="settingsError" class="stage3-feedback error" role="alert">{{ settingsError }}</div></div>
-</el-dialog>
+  </div>
 <el-dialog v-model="manualSettingsOpen" title="临时调整声音、字幕与音乐" width="min(920px, 94vw)" append-to-body>
     <details class="advanced"><summary>声音与字幕 · 手动调整</summary>    <section><div class="section-title"><span>03</span><h2>声音与字幕</h2><p>可先使用默认设置</p></div><div class="settings"><div><label>配音音色 <small>{{ voiceLoading ? '获取中…' : voiceLive ? `${voices.length} 个中文音色` : '暂用基础音色' }}</small></label><el-select v-model="voice" :disabled="draftLocked || voiceLoading"><el-option v-for="v in voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select><el-button style="margin-top:10px" @click="previewVoice" :loading="previewLoading" :disabled="draftLocked || voiceLoading || !voice">试听音色</el-button> <el-button v-if="!voiceLive" link @click="loadVoices">重新获取</el-button></div><div><label>口播语速 <small>{{ rate.toFixed(2) }} 倍</small></label><el-slider v-model="rate" :min="0.75" :max="1.5" :step="0.05" :disabled="draftLocked"/></div><div><label>字幕</label><div class="switch"><el-switch v-model="subtitle" :disabled="draftLocked"/> <span>{{ subtitle ? '开启字幕' : '关闭字幕' }}</span></div></div></div><p v-if="!voiceLive" class="helper">无法联网获取完整音色列表，暂显示基础音色；试听及配音仍需要网络。</p><audio v-if="voicePreview" :src="voicePreview" controls autoplay style="max-width:100%;height:36px;margin-top:12px"></audio><div class="info">根据实际配音时长自动调整画面速度。试听使用固定示例文字。</div></section></details>
     <details class="advanced"><summary>字幕样式 · 手动调整</summary>    <section v-if="subtitle"><div class="section-title"><span>04</span><h2>字幕样式</h2><p>调整后可在右侧预览</p></div><div class="subtitle-layout"><div><div class="subtitle-settings"><div><label>字体</label><el-select v-model="subtitleFont" :disabled="draftLocked"><el-option label="微软雅黑" value="Microsoft YaHei"/><el-option label="黑体" value="SimHei"/><el-option label="宋体" value="SimSun"/></el-select></div><div><label>字号</label><el-select v-model="subtitleSize" :disabled="draftLocked"><el-option label="小" :value="12"/><el-option label="标准" :value="14"/><el-option label="大" :value="17"/><el-option label="特大" :value="20"/><el-option label="超大" :value="24"/><el-option label="超大 +" :value="28"/><el-option label="超大 ++" :value="32"/></el-select></div><div><label>颜色</label><el-select v-model="subtitleColor" :disabled="draftLocked"><el-option label="白色" value="white"/><el-option label="黄色" value="yellow"/></el-select></div><div><label>位置</label><el-select v-model="subtitlePosition" :disabled="draftLocked"><el-option label="底部 · 更低" value="low"/><el-option label="底部 · 标准" value="bottom"/><el-option label="底部 · 稍高" value="raised"/><el-option label="底部 · 更高" value="higher"/></el-select></div><div><label>字幕蒙版</label><div class="switch"><el-switch v-model="subtitleMask" :disabled="draftLocked"/><span>{{ subtitleMask ? (subtitleLegacyMask ? '旧任务字幕框' : '开启') : '关闭' }}</span></div></div><template v-if="subtitleMask"><div><label>蒙版类型</label><el-select v-model="subtitleMaskMode" :disabled="draftLocked" @change="subtitleLegacyMask = false"><el-option label="纯色" value="color"/><el-option label="背景图片" value="image"/></el-select></div><div v-if="subtitleMaskMode==='color'"><label>颜色</label><el-color-picker v-model="subtitleMaskColor" color-format="hex" :disabled="draftLocked" @change="subtitleMaskColor = $event || '#000000'; subtitleLegacyMask = false"/></div><div v-else><label>背景图片</label><el-select v-model="subtitleMaskImageId" placeholder="选择素材库背景图" :disabled="draftLocked" @change="selectSubtitleMask"><el-option v-for="item in libraryImages.filter(x=>x.category==='background')" :key="item.id" :label="item.name" :value="item.id" :disabled="item.missing"/></el-select><el-button @click="uploadSubtitleMask" :disabled="draftLocked">上传图片</el-button><p class="helper">{{ subtitleMaskImage?.name || '尚未选择图片' }}</p></div><div><label>不透明度 · {{ subtitleMaskOpacity }}%</label><el-slider v-model="subtitleMaskOpacity" :min="0" :max="100" :disabled="draftLocked" @input="subtitleLegacyMask = false"/></div></template></div><p class="helper">蒙版是字幕位置的全宽横带，视频全程显示；图片居中填满并裁切，自身透明度与所选不透明度相乘。旧任务保留原字幕框，调整蒙版设置后改用横带。</p></div><div class="subtitle-preview-wrap"><label>字幕预览 <small>{{ videoAspect }} 黑边填充示意</small></label><div class="subtitle-preview" :style="{ aspectRatio: videoAspect.replace(':', ' / ') }"><video v-if="video" :key="video.url" :src="video.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="subtitle-placeholder">选择视频后<br>在这里预览画面</div><div v-if="subtitleMask && !subtitleLegacyMask" class="subtitle-band" :style="subtitleBandStyle"></div><div class="preview-text" :style="previewStyle"><span :class="{ 'preview-mask': subtitleMask && subtitleLegacyMask }">{{ subtitleExample }}</span></div></div><p class="helper">示例文字取自口播稿首句；预览与成片可能略有差异。</p></div></div></section></details>

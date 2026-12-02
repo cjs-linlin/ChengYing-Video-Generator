@@ -1,7 +1,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { validId } = require('../task-safety.cjs');
+const { createWorkspaceSettings, ordinaryDirectory } = require('./workspace-settings.cjs');
+const { createTaskRepository } = require('./task-repository.cjs');
+const { createArchiveService } = require('./archive-service.cjs');
 const { runBackend, throwIfAborted, notify } = require('./backend-runner.cjs');
 const { copyVerified, hashFile } = require('./asset-integrity.cjs');
 const { requireImplemented } = require('./tts-selection.cjs');
@@ -18,7 +20,7 @@ const assetRoles = ['logo', 'mask', 'font', 'music', 'subtitleMask'];
 const blankHashes = () => Object.fromEntries(assetRoles.map(role => [role, null]));
 function captureTemplateRef(value) {
   if (value === undefined || value === null) return null;
-  if (!value || typeof value !== 'object' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) || !Number.isSafeInteger(value.revision) || value.revision < 1 || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 60 || /[\x00-\x1f]/.test(value.name)) throw Object.assign(new Error('成套模板来源记录无效。'), { code: 'INVALID_TEMPLATE' });
+  if (!value || typeof value !== 'object' || typeof value.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) || !Number.isSafeInteger(value.revision) || value.revision < 1 || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 60 || /[\x00-\x1f]/.test(value.name)) throw Object.assign(new Error('成套模板来源记录无效。'), { code: 'INVALID_TEMPLATE' });
   return { id: value.id, revision: value.revision, name: value.name };
 }
 function captureExpectedHashes(value) {
@@ -43,44 +45,33 @@ function coverRow(input) {
   return row;
 }
 
-function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend }) {
-  if (!path.isAbsolute(taskRoot) || !path.isAbsolute(userDataDir)) throw new Error('任务和用户数据根目录须为绝对路径。');
-  function folderFor(id) { if (!validId(id)) throw new Error('任务编号无效。'); return path.join(taskRoot, id); }
-  async function lockTask(id) {
-    folderFor(id);
-    const lockRoot = path.join(userDataDir, 'task-locks'); await fs.mkdir(lockRoot, { recursive: true });
-    const lock = path.join(lockRoot, id);
-    try { await fs.mkdir(lock); } catch (error) { if (['EEXIST', 'EPERM', 'EACCES'].includes(error.code)) throw new Error('该任务正在由其他工作台处理，请等待完成后重试。'); throw error; }
-    return () => fs.rmdir(lock);
+function projectFields(input, keys) {
+  return Object.fromEntries(keys.filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]));
+}
+function mediaReport(raw) {
+  const report = {};
+  for (const key of ['source_seconds', 'voice_seconds', 'speed', 'width', 'height', 'subtitle_events', 'bgm_speed', 'output_seconds']) {
+    if (Number.isFinite(raw?.[key]) || key === 'bgm_speed' && raw?.[key] === null) report[key] = raw[key];
   }
-  async function writeRecord(folder, data) {
-    const temp = path.join(folder, `task-${randomUUID()}.tmp`);
-    try { await fs.writeFile(temp, JSON.stringify(data, null, 2), { encoding: 'utf8', flag: 'wx' }); await fs.rename(temp, path.join(folder, 'task.json')); }
-    finally { await fs.rm(temp, { force: true }).catch(() => {}); }
-  }
-  async function readRecord(id) {
-    const folder = folderFor(id), stat = await fs.lstat(folder);
-    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('任务目录无效或包含链接。');
-    const data = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
-    if (data.id !== id) throw new Error('任务记录与编号不匹配。');
-    return { folder, data };
-  }
+  if (typeof raw?.aspect === 'string') report.aspect = raw.aspect;
+  if (Array.isArray(raw?.streams)) report.streams = raw.streams.filter(row => row && typeof row.type === 'string').map(row => ({
+    type: row.type, ...(typeof row.duration === 'string' || Number.isFinite(row.duration) ? { duration: row.duration } : {}),
+  }));
+  return report;
+}
+function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend, settings, repository, archiveService }) {
+  settings ??= createWorkspaceSettings({ userDataDir, defaultArchiveRoot: taskRoot });
+  repository ??= createTaskRepository({ settings, userDataDir });
+  archiveService ??= createArchiveService({ repository });
+  const { lockTask } = repository;
   async function ensureDirectory(parent, name) {
+    await ordinaryDirectory(fs, parent);
     const dir = path.join(parent, name); await fs.mkdir(dir, { recursive: true });
     const stat = await fs.lstat(dir); if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('任务输出目录包含链接或异常文件。');
     return dir;
   }
-  async function copyAsset(folder, role, source, expected, hashes, hashKey = role) {
-    if (!source) return null;
-    const ext = typeof source === 'string' ? path.extname(source).toLowerCase() : '';
-    const allowed = role === 'font' ? ['.ttf', '.otf'] : role === 'music' ? ['.mp3', '.wav', '.m4a', '.aac', '.ogg'] : ['.png'];
-    if (typeof source !== 'string' || !path.isAbsolute(source) || !allowed.includes(ext)) throw Object.assign(new Error(`任务素材不可用：${role}，请重新选择。`), { code: 'ASSET_UNAVAILABLE' });
-    await ensureDirectory(folder, '任务素材');
-    const relative = path.join('任务素材', role + ext);
-    hashes[hashKey] = await copyVerified(source, path.join(folder, relative), expected);
-    return relative;
-  }
-  async function freezeSource(folder, data, input, assets, expectedHash, owned) {
+  async function freezeSource(entry, input, assets, expectedHash, owned) {
+    const { folder, data } = entry;
     const source = normalizeCoverSource(input, { allowToken: true });
     let file;
     if (source.kind === 'image') {
@@ -91,7 +82,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
         file = path.join(folder, ...source.image_ref.split('/')); owned.push(file);
         await copyVerified(assets.coverImage, file, expectedHash);
       } else file = await resolveCoverImage(folder, source.image_ref);
-    } else file = source.kind === 'final' ? path.join(folder, '成片', 'final.mp4') : data.inputVideo;
+    } else file = source.kind === 'final' ? await repository.safeFile(entry, '成片/final.mp4') : data.inputVideo;
     source.snapshot = await sourceFacts(file, source.kind, data.id);
     delete source.image_token;
     return { source, file };
@@ -99,13 +90,15 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
   async function savePlatformLocked({ taskId, platform, row: inputRow, assets = {} }, options, frozenHashes) {
     throwIfAborted(options.signal);
     if (!Object.hasOwn(platformNames, platform)) throw new Error('平台无效。');
-    const row = coverRow(inputRow), { folder, data } = await readRecord(taskId);
+    const entry = await repository.locate(taskId);
+    repository.assertCapability(entry, 'edit');
+    const row = coverRow(inputRow), { folder, data } = entry;
     if (row.mask_mode === 'custom' && !assets.mask || row.title_font === 'custom' && !assets.font) throw new Error('封面素材缺失，请重新选择。');
     const platforms = await ensureDirectory(folder, '平台素材');
     const base = await ensureDirectory(platforms, platformNames[platform]);
     const metaPath = path.join(base, '编辑数据.json'), coverPath = path.join(base, '封面.jpg');
-    let previous = {};
-    try { previous = JSON.parse(await fs.readFile(metaPath, 'utf8')); if (!previous || typeof previous !== 'object' || Array.isArray(previous)) throw new Error('平台编辑数据无效。'); }
+    let previous = {}, previousBytes;
+    try { await repository.safeFile(entry, path.relative(folder, metaPath)); previousBytes = await fs.readFile(metaPath); previous = JSON.parse(previousBytes.toString('utf8')); if (!previous || typeof previous !== 'object' || Array.isArray(previous)) throw new Error('平台编辑数据无效。'); }
     catch (error) { if (error.code !== 'ENOENT') throw new Error(`平台编辑数据无法解析：${error.message}`); }
     // A valid request cannot overwrite a corrupt or future on-disk source.
     if (Object.hasOwn(previous, 'cover_source')) normalizeCoverSource(previous.cover_source);
@@ -119,7 +112,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
         const known = [previous.cover_source, data.settings?.coverSource].find(item => item?.kind === 'image' && item.image_ref === sourceInput.image_ref);
         if (known?.snapshot?.sha256 && await hashFile(await resolveCoverImage(folder, sourceInput.image_ref)) !== known.snapshot.sha256) throw invalid('任务封面图片已变化，请重新选择。');
       }
-      const background = await freezeSource(folder, data, sourceInput, assets, assets.coverImageHash, owned);
+      const background = await freezeSource(entry, sourceInput, assets, assets.coverImageHash, owned);
       for (const kind of ['logo', 'mask', 'font']) {
         const source = kind === 'mask' && row.mask_mode !== 'custom' || kind === 'font' && row.title_font !== 'custom' ? null : assets[kind];
         refs[kind] = null; resolved[kind] = null;
@@ -130,7 +123,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
         owned.push(resolved[kind]);
         await copyVerified(source, resolved[kind], frozenHashes ? frozenHashes[kind] : undefined);
       }
-      const effective = { ...previous, ...row, frame_seconds: background.source.original_seconds, cover_source: background.source, asset_snapshot: refs };
+      const effective = { ...(entry.kind === 'legacy' ? previous : {}), ...row, frame_seconds: background.source.original_seconds, cover_source: background.source, asset_snapshot: refs };
       for (const key of ['coverUrl', 'coverImage', 'sourceError', 'readOnly', 'image_token']) delete effective[key];
       await fs.mkdir(stage);
       const args = [background.source.kind === 'image' ? '--image' : '--video', background.file, '--folder', stage];
@@ -143,13 +136,23 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
       const generated = JSON.parse(await fs.readFile(newMeta, 'utf8'));
       if (!generated || typeof generated !== 'object' || Array.isArray(generated)) throw new Error('后台未生成有效封面记录。');
       // Persist our canonical facts rather than trusting backend schema additions.
-      await fs.writeFile(newMeta, JSON.stringify({ ...generated, ...effective }, null, 2), 'utf8');
-      const oldCover = await fs.readFile(coverPath).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+      await fs.writeFile(newMeta, JSON.stringify(effective, null, 2), 'utf8');
+      const oldCover = await repository.safeFile(entry, path.relative(folder, coverPath)).then(file => fs.readFile(file)).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
       const backup = path.join(stage, 'previous.jpg'); if (oldCover) await fs.writeFile(backup, oldCover);
       throwIfAborted(options.signal);
+      let replacedMeta = false;
+      const priorMeta = path.join(stage, 'previous.json');
+      if (previousBytes) await fs.writeFile(priorMeta, previousBytes);
       await fs.rename(newCover, coverPath);
-      try { await fs.rename(newMeta, metaPath); }
-      catch (error) {
+      try {
+        await fs.rename(newMeta, metaPath); replacedMeta = true;
+        if (entry.kind === 'current' && !data.artifacts?.covers?.[platform]) {
+          const prefix = '平台素材/' + platformNames[platform] + '/';
+          const covers = { ...data.artifacts?.covers, [platform]: { image: prefix + '封面.jpg', editing: prefix + '编辑数据.json' } };
+          await repository.updateCurrent(taskId, { artifacts: { ...data.artifacts, covers } });
+        }
+      } catch (error) {
+        if (replacedMeta) { if (previousBytes) await fs.rename(priorMeta, metaPath); else await fs.rm(metaPath, { force: true }); }
         if (oldCover) await fs.rename(backup, coverPath); else await fs.rm(coverPath, { force: true });
         throw error;
       }
@@ -170,8 +173,8 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     if (s.coverSource.kind === 'final') throw invalid('生成前只能选择原片画面或上传图片。');
     if (s.exportScript !== undefined && typeof s.exportScript !== 'boolean') throw new Error('口播稿导出设置无效。');
     if (!input.sourceVideo || !path.isAbsolute(input.sourceVideo) || typeof input.script !== 'string' || !input.script.trim() || input.script.length > 30000) throw new Error('请选择视频并输入不超过 30000 字的口播稿。');
-    if (!s || typeof s !== 'object' || !Array.isArray(s.platforms) || s.platforms.some(x => !Object.hasOwn(platformNames, x)) || typeof s.coverTitle !== 'string' || s.coverTitle.length > 40 || s.platforms.length && !s.coverTitle.trim()) throw new Error('请选择平台并填写不超过 40 字的封面标题。');
-    if (!/^zh-(CN|HK|TW)-[A-Za-z0-9-]+Neural$/.test(s.voice) || !num(s.rate, .75, 1.5) || !['9:16', '16:9', '4:3', '1:1', '3:4'].includes(s.videoAspect) || typeof s.subtitle !== 'boolean' || typeof s.subtitleMask !== 'boolean' || typeof s.music !== 'boolean' || !num(s.volume, 0, .5) || !num(s.musicSpeed, .5, 4) || s.music && !input.sourceMusic || !['Microsoft YaHei', 'SimHei', 'SimSun'].includes(s.subtitleFont) || ![12, 14, 17, 20, 24, 28, 32].includes(s.subtitleSize) || !['white', 'yellow'].includes(s.subtitleColor) || !['low', 'bottom', 'raised', 'higher'].includes(s.subtitlePosition)) throw new Error('生成参数无效。');
+    if (!s || typeof s !== 'object' || !Array.isArray(s.platforms) || s.platforms.some(x => typeof x !== 'string' || !Object.hasOwn(platformNames, x)) || typeof s.coverTitle !== 'string' || s.coverTitle.length > 40 || s.platforms.length && !s.coverTitle.trim()) throw new Error('请选择平台并填写不超过 40 字的封面标题。');
+    if (typeof s.voice !== 'string' || !/^zh-(CN|HK|TW)-[A-Za-z0-9-]+Neural$/.test(s.voice) || !num(s.rate, .75, 1.5) || !['9:16', '16:9', '4:3', '1:1', '3:4'].includes(s.videoAspect) || typeof s.subtitle !== 'boolean' || typeof s.subtitleMask !== 'boolean' || typeof s.music !== 'boolean' || !num(s.volume, 0, .5) || !num(s.musicSpeed, .5, 4) || s.music && !input.sourceMusic || !['Microsoft YaHei', 'SimHei', 'SimSun'].includes(s.subtitleFont) || ![12, 14, 17, 20, 24, 28, 32].includes(s.subtitleSize) || !['white', 'yellow'].includes(s.subtitleColor) || !['low', 'bottom', 'raised', 'higher'].includes(s.subtitlePosition)) throw new Error('生成参数无效。');
     const mask = s.subtitleMaskStyle;
     if (mask != null && (!['color', 'image'].includes(mask.mode) || !color(mask.color) || !num(mask.opacity, 0, 100) || s.subtitle && s.subtitleMask && mask.mode === 'image' && !a.subtitleMask)) throw new Error('字幕蒙版设置无效或图片未选择。');
     if (s.platforms.length) { const row = coverRow({ ...s.coverStyle, cover_text: s.coverTitle }); if (row.mask_mode === 'custom' && !a.mask || row.title_font === 'custom' && !a.font) throw new Error('封面素材缺失，请重新选择。'); }
@@ -182,61 +185,86 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     const selection = requireImplemented(request.settings.tts);
     if (request.settings.tts !== undefined) request.settings.tts = selection;
     validate(request); throwIfAborted(options.signal);
-    if (!await fs.stat(request.sourceVideo).then(x => x.isFile()).catch(() => false)) throw new Error('原视频不可用，请重新选择。');
     const s = request.settings, sourceAssets = request.assets;
-    const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`;
-    await fs.mkdir(taskRoot, { recursive: true }); const folder = folderFor(id); await fs.mkdir(folder);
-    let release, data, mediaComplete = false;
+    if (s.coverStyle) {
+      const style = coverRow({ ...s.coverStyle, cover_text: s.coverTitle?.trim() || '封面' });
+      s.coverStyle = projectFields(style, Object.keys(coverDefaults));
+    }
+    if (s.subtitleMaskStyle) s.subtitleMaskStyle = projectFields(s.subtitleMaskStyle, ['mode', 'color', 'opacity']);
+    const id = options.taskId || new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);
+    const jobId = options.jobId || randomUUID();
+    let release, folder, mediaComplete = false, lastProgress;
+    const publish = event => { lastProgress = event; notify(options.onArchiveProgress, event); };
+    publish({ jobId, taskId: id, phase: 'preparing', copiedBytes: 0, totalBytes: 0, currentFile: '' });
     try {
+      const root = options.root || (await settings.read()).archiveRoot;
       release = await lockTask(id);
-      const textFile = path.join(folder, '口播稿.txt'); await fs.writeFile(textFile, request.script, 'utf8');
-      // Pending image authorization belongs to the request, never to a task record.
-      // A failed freeze keeps ordinary reopenable settings without claiming a saved source.
-      const { coverSource: pendingCoverSource, ...initialSettings } = s;
-      data = { id, created: new Date().toISOString(), status: 'running', ownerPid: process.pid, inputVideo: request.sourceVideo, inputMusic: s.music ? request.sourceMusic : null, settings: initialSettings, name: request.script.trim().slice(0, 32), ...(request.templateRef ? { templateRef: request.templateRef } : {}), assetHashes: blankHashes() };
-      const backgroundOwned = [];
-      // Every new task owns a new copy, even when the authorized image came from another task.
-      const initial = normalizeCoverSource(pendingCoverSource, { allowToken: true });
-      if (initial.kind === 'image' && !initial.image_token) {
-        if (!sourceAssets.coverImage) throw invalid('封面图片授权已失效，请重新打开图片。');
-        initial.image_token = 'authorized-task-image';
-      }
-      try {
-        const frozen = await freezeSource(folder, data, initial, sourceAssets, sourceAssets.coverImageHash, backgroundOwned);
-        s.coverSource = frozen.source;
-        data.settings = s;
-      } catch (error) {
-        await Promise.all(backgroundOwned.map(file => fs.rm(file, { force: true }).catch(() => {})));
-        if (initial.kind === 'image') error.message = `封面图片无法保存：${error.message}`;
-        throw error;
-      }
-      await writeRecord(folder, data);
+      await settings.ensureArchiveRoot(root);
+      throwIfAborted(options.signal);
       const hasCover = s.platforms.length > 0;
-      const hashes = data.assetHashes, expected = request.expectedAssetHashes;
-      const assets = {
-        logo: await copyAsset(folder, 'logo', hasCover ? sourceAssets.logo : null, expected.logo, hashes),
-        mask: await copyAsset(folder, 'mask', hasCover && (!s.coverStyle || s.coverStyle.mask_mode === 'custom') ? sourceAssets.mask : null, expected.mask, hashes),
-        font: await copyAsset(folder, 'font', hasCover && (!s.coverStyle || s.coverStyle.title_font === 'custom') ? sourceAssets.font : null, expected.font, hashes),
-        music: await copyAsset(folder, 'music', s.music ? request.sourceMusic : null, expected.music, hashes),
-        subtitleMask: await copyAsset(folder, 'subtitle-mask', s.subtitle && s.subtitleMask && s.subtitleMaskStyle?.mode === 'image' ? sourceAssets.subtitleMask : null, expected.subtitleMask, hashes, 'subtitleMask')
+      const ext = path.extname(request.sourceVideo).toLowerCase();
+      if (!/^\.[a-z0-9]{1,10}$/.test(ext)) throw new Error('原片文件扩展名无效。');
+      const files = [{ role: 'source', source: request.sourceVideo, relative: '原片/source' + ext }];
+      const selected = {
+        logo: hasCover && sourceAssets.logo,
+        mask: hasCover && s.coverStyle?.mask_mode === 'custom' && sourceAssets.mask,
+        font: hasCover && s.coverStyle?.title_font === 'custom' && sourceAssets.font,
+        music: s.music && request.sourceMusic,
+        subtitleMask: s.subtitle && s.subtitleMask && s.subtitleMaskStyle?.mode === 'image' && sourceAssets.subtitleMask,
+        coverImage: s.coverSource.kind === 'image' && sourceAssets.coverImage,
       };
-      if (s.coverSource.kind === 'image') assets.coverImage = s.coverSource.image_ref;
-      data.assets = assets; data.inputMusic = assets.music ? taskAsset(folder, assets.music) : null; await writeRecord(folder, data);
+      if (s.coverSource.kind === 'image' && !selected.coverImage) throw invalid('封面图片授权已失效。');
+      for (const [role, source] of Object.entries(selected)) {
+        if (!source) continue;
+        const extension = path.extname(source).toLowerCase();
+        const allowed = role === 'font' ? ['.ttf', '.otf'] : role === 'music' ? ['.mp3', '.wav', '.m4a', '.aac', '.ogg'] : ['.png'];
+        if (!allowed.includes(extension)) throw Object.assign(new Error('素材文件格式无效：' + role), { code: 'ASSET_UNAVAILABLE' });
+        const base = role === 'coverImage' ? 'cover-image-' + randomUUID() : role === 'subtitleMask' ? 'subtitle-mask' : role;
+        files.push({ role, source, relative: '任务素材/' + base + extension, expectedSha256: role === 'coverImage' ? sourceAssets.coverImageHash : request.expectedAssetHashes[role] });
+      }
+      const committed = await archiveService.prepareAndCommit({ id, jobId, root, files, script: request.script,
+        buildRecord(facts) {
+          const assets = Object.fromEntries(assetRoles.map(role => [role, null])), assetHashes = blankHashes();
+          const source = projectFields(facts.find(f => f.role === 'source'), ['name', 'size', 'sha256', 'relative']);
+          for (const fact of facts.filter(f => f.role !== 'source')) {
+            assets[fact.role] = fact.relative;
+            if (fact.role !== 'coverImage') assetHashes[fact.role] = fact.sha256;
+          }
+          const background = s.coverSource.kind === 'image' ? facts.find(f => f.role === 'coverImage') : source;
+          delete s.coverSource.image_token;
+          s.coverSource.image_ref = s.coverSource.kind === 'image' ? background.relative : null;
+          s.coverSource.snapshot = projectFields(background, ['name', 'size', 'sha256']);
+          return { format: 'studio-task', schemaVersion: 1, id, created: new Date().toISOString(), status: 'running', ownerPid: process.pid,
+            name: request.script.trim().slice(0, 32), templateRef: request.templateRef, settings: s, assets, assetHashes, source, artifacts: { script: '口播稿.txt' } };
+        },
+      }, { signal: options.signal, onProgress: publish });
+      folder = committed.folder;
+      const entry = await repository.locate(id); repository.assertCapability(entry, 'edit');
+      const { assets, assetHashes: hashes } = entry.data;
+      const textFile = await repository.safeFile(entry, '口播稿.txt');
+      publish({ ...lastProgress, phase: 'rendering', currentFile: '' });
       const output = path.join(folder, '成片');
-      const args = ['--video', request.sourceVideo, '--text', textFile, '--output', output, '--provider', 'edge', '--voice', s.voice, '--rate', String(s.rate), '--aspect', s.videoAspect];
+      try { await ordinaryDirectory(fs, output); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      const args = ['--video', entry.data.inputVideo, '--text', textFile, '--output', output, '--provider', 'edge', '--voice', s.voice, '--rate', String(s.rate), '--aspect', s.videoAspect];
       if (!s.subtitle) args.push('--no-subtitle'); if (!s.subtitleMask) args.push('--no-subtitle-mask');
       if (s.subtitleMaskStyle) {
         const mask = s.subtitleMaskStyle;
         args.push('--subtitle-mask-mode', mask.mode, '--subtitle-mask-color', mask.color, '--subtitle-mask-opacity', String(mask.opacity));
-        if (assets.subtitleMask) args.push('--subtitle-mask-image', taskAsset(folder, assets.subtitleMask));
+        if (assets.subtitleMask) args.push('--subtitle-mask-image', await repository.safeFile(entry, assets.subtitleMask));
       }
       args.push('--subtitle-font', s.subtitleFont, '--subtitle-size', String(s.subtitleSize), '--subtitle-color', s.subtitleColor, '--subtitle-position', s.subtitlePosition);
-      if (s.music) args.push('--bgm', data.inputMusic, '--bgm-volume', String(s.volume), '--bgm-speed', String(s.musicSpeed));
+      if (s.music && !entry.data.inputMusic) throw new Error('归档背景音乐缺失。');
+      if (s.music) args.push('--bgm', entry.data.inputMusic, '--bgm-volume', String(s.volume), '--bgm-speed', String(s.musicSpeed));
       throwIfAborted(options.signal);
-      const report = JSON.parse(await runner(runtime.backend('media', args), options));
-      const videoPath = path.join(output, 'final.mp4');
+      if (!entry.data.inputVideo) throw new Error('归档原片缺失，请检查任务文件夹。');
+      const report = mediaReport(JSON.parse(await runner(runtime.backend('media', args), options)));
+      const videoPath = await repository.safeFile(entry, '成片/final.mp4');
       if (!report || !num(report.output_seconds, Number.MIN_VALUE, Number.MAX_VALUE) || !(await fs.stat(videoPath)).size) throw new Error('后台未生成有效视频或报告。');
-      data.status = 'completed'; data.report = report; await writeRecord(folder, data); mediaComplete = true;
+      const artifacts = { script: '口播稿.txt', video: '成片/final.mp4' };
+      for (const [key, name] of Object.entries({ report: 'report.json', voice: 'voice.mp3', subtitle: 'subtitle.srt', events: 'voice.events.json' })) {
+        try { await repository.safeFile(entry, '成片/' + name); artifacts[key] = '成片/' + name; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
+      await repository.updateCurrent(id, { status: 'completed', report, artifacts }); mediaComplete = true;
       const coverResults = {}, coverWarnings = []; let coverCancelled = false;
       for (const platform of [...new Set(s.platforms)]) {
         if (options.signal?.aborted) { coverCancelled = true; coverWarnings.push('封面制作已取消，成片和已保存封面保留。'); break; }
@@ -248,15 +276,17 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
           coverWarnings.push(`${platformNames[platform]}：${error.message}`);
         }
       }
-      data.coverWarnings = coverWarnings; data.coverCancelled = coverCancelled;
-      try { await writeRecord(folder, data); } catch (error) { coverWarnings.push(`封面状态未能保存：${error.message}`); }
-      return { id, folder, report, videoPath, assets, assetHashes: hashes, coverResults, coverWarnings, coverCancelled, coverSource: s.coverSource };
+      try { await repository.updateCurrent(id, { coverWarnings, coverCancelled }); } catch (error) { coverWarnings.push(`封面状态未能保存：${error.message}`); }
+      return { id, jobId, folder, report, videoPath, assets, assetHashes: hashes, coverResults, coverWarnings, coverCancelled, coverSource: s.coverSource };
     } catch (error) {
-      if (data && !mediaComplete) { data.status = options.signal?.aborted || error.name === 'AbortError' ? 'cancelled' : 'failed'; data.error = error.message; await writeRecord(folder, data).catch(() => {}); }
-      throw error;
+      if (folder && !mediaComplete) {
+        const status = options.signal?.aborted || error.name === 'AbortError' ? 'cancelled' : 'failed';
+        await repository.updateCurrent(id, { status, error: error.message }).catch(() => {});
+      }
+      throw Object.assign(error, { jobId, id, committed: Boolean(folder) });
     } finally { if (release) await release().catch(() => {}); }
   }
-  return { runTask, savePlatform, lockTask };
+  return { runTask, savePlatform, lockTask, retryCleanup: archiveService.retryCleanup };
 }
 
 module.exports = { createTaskService, taskAsset };

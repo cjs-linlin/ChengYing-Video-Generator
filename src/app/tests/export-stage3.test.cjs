@@ -10,8 +10,9 @@ async function fixture(t, exportScript = true) {
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const folder = path.join(root, 'tasks', '2026-01-01T00-00-00-000Z-12345678'), userDataDir = path.join(root, 'user');
   const a = path.join(root, 'A'), b = path.join(root, 'B');
+  await fs.mkdir(folder, { recursive: true });
   await Promise.all([fs.mkdir(path.join(folder, '成片'), { recursive: true }), fs.mkdir(path.join(folder, '平台素材', '小红书'), { recursive: true }), fs.mkdir(a), fs.mkdir(b)]);
-  await fs.writeFile(path.join(folder, 'task.json'), JSON.stringify({ settings: { coverTitle: '导出验证', ...(exportScript === undefined ? {} : { exportScript }) } }));
+  await fs.writeFile(path.join(folder, 'task.json'), JSON.stringify({ id: path.basename(folder), status: 'completed', settings: { coverTitle: '导出验证', ...(exportScript === undefined ? {} : { exportScript }) } }));
   await fs.writeFile(path.join(folder, '成片', 'final.mp4'), 'real-output-bytes');
   await fs.writeFile(path.join(folder, '平台素材', '小红书', '封面.jpg'), 'cover-bytes');
   await fs.writeFile(path.join(folder, '口播稿.txt'), '任务内已生成稿件');
@@ -53,7 +54,7 @@ test('三个入口取消不建立交付目录、不打开文件夹、不持久�
 test('旧缺省/关闭口播稿不导出，openPath失败仅为openError，现有文件不覆盖', async t => {
   for (const enabled of [false, null]) {
     const f = await fixture(t, enabled); // Remove the field explicitly for legacy records.
-    if (enabled === null) await fs.writeFile(path.join(f.folder, 'task.json'), JSON.stringify({ settings: { coverTitle: '导出验证' } }));
+    if (enabled === null) await fs.writeFile(path.join(f.folder, 'task.json'), JSON.stringify({ id: path.basename(f.folder), status: 'completed', settings: { coverTitle: '导出验证' } }));
     await f.service.saveDirectory({ directory: f.a }); f.openError = '受控打开失败';
     const first = await f.service.exportArtifacts({ folder: f.folder, kind: 'bundle' });
     assert.equal(first.ok, true); assert.equal(first.openError, '受控打开失败'); assert.ok(!first.files.includes('口播稿.txt'));

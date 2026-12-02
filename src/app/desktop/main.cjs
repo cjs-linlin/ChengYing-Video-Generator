@@ -10,6 +10,9 @@ const { pathToFileURL } = require('node:url');
 const { createLibrary } = require('./material-library.cjs');
 const { validId: validTaskId, trashTask } = require('./task-safety.cjs');
 const { createExportService } = require('./core/export-service.cjs');
+const { createWorkspaceSettings } = require('./core/workspace-settings.cjs');
+const { createTaskRepository } = require('./core/task-repository.cjs');
+const { createArchiveService } = require('./core/archive-service.cjs');
 const { normalizeCoverSource, resolveCoverImage, canonicalPlatform, regularFile } = require('./core/cover-source.cjs');
 const { createRuntimeLocator } = require('./core/runtime-locator.cjs');
 const { runBackend, abortError } = require('./core/backend-runner.cjs');
@@ -43,11 +46,24 @@ const platformDrafts = new Map();
 const coverFonts = { 'Microsoft YaHei': ['微软雅黑', 'msyh.ttc'], SimHei: ['黑体', 'simhei.ttf'], SimSun: ['宋体', 'simsun.ttc'], KaiTi: ['楷体', 'simkai.ttf'], FangSong: ['仿宋', 'simfang.ttf'], LiSu: ['隶书', 'SIMLI.TTF'], YouYuan: ['幼圆', 'SIMYOU.TTF'], STCaiyun: ['华文彩云', 'STCAIYUN.TTF'], STHupo: ['华文琥珀', 'STHUPO.TTF'], STLiti: ['华文隶书', 'STLITI.TTF'], STXinwei: ['华文新魏', 'STXINWEI.TTF'], STXingkai: ['华文行楷', 'STXINGKA.TTF'] };
 const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 const taskRoot = () => path.join(app.getPath('documents'), '短视频工作台', '任务');
+const workspaceSettings = createWorkspaceSettings({ userDataDir: app.getPath('userData'), defaultArchiveRoot: taskRoot() });
+const taskRepository = createTaskRepository({ settings: workspaceSettings, userDataDir: app.getPath('userData') });
+const archiveService = createArchiveService({ repository: taskRepository });
 const runtime = createRuntimeLocator({ appRoot: path.join(__dirname, '..'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
-const taskService = createTaskService({ taskRoot: taskRoot(), userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
+const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
 const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
+let activeJobState = null;
+const cleanupOwners = new Map();
 const ownedControllers = new Set(), ownedWork = new Set();
+function handleOwned(name, handler) {
+  ipcMain.handle(name, (...args) => {
+    if (quitting) return { error: '应用正在退出，请稍后重试。', code: 'APP_QUITTING' };
+    const work = Promise.resolve().then(() => handler(...args));
+    ownedWork.add(work);
+    return work.finally(() => ownedWork.delete(work));
+  });
+}
 function ownedBackend(spec, options = {}) {
   if (quitting) return Promise.reject(abortError());
   const controller = new AbortController(), relay = () => controller.abort();
@@ -69,12 +85,58 @@ async function stopOwnedWork() {
 const pendingThumbnails = new Map();
 let thumbnailQueue = Promise.resolve();
 async function acquireTaskLock(id) { return taskService.lockTask(id); }
-async function readTask(id) {
+async function readTask(id, action = 'view') {
   if (!validTaskId(id)) throw new Error('任务编号无效');
-  const folder = path.join(taskRoot(), id);
-  const data = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
-  if (data.id !== id) throw new Error('任务记录无效');
-  return { folder, data };
+  const entry = await taskRepository.locate(id);
+  await taskRepository.assertCapability(entry, action);
+  return { folder: entry.folder, data: entry.data, entry };
+}
+async function readTaskFolder(folder, action = 'view') {
+  if (!folder) throw new Error('请先打开任务。');
+  const resolved = await readTask(path.basename(folder), action);
+  if (path.resolve(resolved.folder).toLowerCase() !== path.resolve(folder).toLowerCase()) throw new Error('任务位置已改变，请重新打开。');
+  return resolved;
+}
+async function optionalTaskFile(entry, relative) {
+  try { return await taskRepository.safeFile(entry, relative); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+function sendTo(sender, channel, value) {
+  if (!sender || sender.isDestroyed?.()) return;
+  try { sender.send(channel, value); } catch {}
+}
+async function readPlatforms(entry, event, viewOnly = false) {
+  const data = {}, record = entry.data, title = typeof record.settings?.coverTitle === 'string' ? record.settings.coverTitle : '';
+  for (const [key, name] of Object.entries(platformNames)) {
+    let row, sourceError;
+    try {
+      const meta = await optionalTaskFile(entry, '平台素材/' + name + '/编辑数据.json');
+      row = meta ? JSON.parse(await fs.readFile(meta, 'utf8')) : { cover_text: title };
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('平台编辑数据无效。');
+      row = canonicalPlatform(row, record.settings);
+    } catch (error) { sourceError = '平台来源无法读取：' + error.message; row = {}; }
+    const cover = await optionalTaskFile(entry, '平台素材/' + name + '/封面.jpg');
+    let coverImage = null;
+    if (!sourceError && row.cover_source?.kind === 'image') {
+      try {
+        const prepared = await prepareStoredCoverImage(entry.folder, row.cover_source);
+        coverImage = viewOnly ? { name: prepared.name, url: mediaUrl(prepared.file), sha256: prepared.sha256 } : registerCoverDescriptor(prepared, event);
+      } catch (error) { sourceError = error.message; }
+    }
+    data[key] = { ...row, coverUrl: cover ? mediaUrl(cover) : '', coverImage, ...(sourceError ? { sourceError } : {}), ...(viewOnly || !entry.capabilities.edit || sourceError ? { readOnly: true } : {}) };
+  }
+  return { data };
+}
+async function inspectTask(event, id) {
+  const { entry, data, folder } = await readTask(id);
+  const scriptFile = await optionalTaskFile(entry, '口播稿.txt'), final = await optionalTaskFile(entry, '成片/final.mp4');
+  const platforms = await readPlatforms(entry, event, true);
+  const requested = Array.isArray(data.settings?.platforms) ? data.settings.platforms : [];
+  platforms.data = Object.fromEntries(Object.entries(platforms.data).filter(([key, row]) => requested.includes(key) || row.coverUrl));
+  return { id, kind: entry.kind, capabilities: entry.capabilities, name: data.name || id, status: data.status,
+    script: scriptFile ? await fs.readFile(scriptFile, 'utf8') : '',
+    result: final ? { video: mediaUrl(final), report: data.report || {}, folder } : null,
+    platforms, warning: entry.warning || (entry.kind === 'future' ? '此任务来自较新版本，当前只读。' : '') };
 }
 function stopWorker() { activeJobController?.abort(); }
 const fallbackVoices = ['zh-CN-XiaoxiaoNeural', 'zh-CN-XiaoyiNeural', 'zh-CN-YunxiNeural', 'zh-CN-YunyangNeural'].map(id => ({ id, gender: '', locale: 'zh-CN' }));
@@ -596,48 +658,91 @@ app.whenReady().then(() => {
     try { requireImplemented(job?.tts); } catch (error) { return { error: error.message, code: error.code }; }
     if (!selectedVideo || typeof job?.script !== 'string' || !job.script.trim() || job.script.length > 30000) return { error: '请选择视频并输入不超过 30000 字的口播稿' };
     if (!availableVoices.some(v => v.id === job.voice)) return { error: '生成参数无效：音色暂不可用。' };
-    const controller = new AbortController(); activeJobController = controller; running = true;
-    try {
+    const jobId = randomUUID(), taskId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);
+    const controller = new AbortController();
+    activeJobController = controller; running = true;
+    activeJobState = { jobId, taskId, owner: event.sender.id, phase: 'preparing', copiedBytes: 0, totalBytes: 0, currentFile: '' };
+    const archiveProgress = update => {
+      if (activeJobState?.jobId !== jobId) return;
+      Object.assign(activeJobState, update, { jobId, taskId });
+      const { owner, ...snapshot } = activeJobState;
+      sendTo(event.sender, 'archive-progress', snapshot);
+    };
+    archiveProgress({ phase: 'preparing', message: '正在准备任务归档…' });
+    // The entire operation, including authorization and rollback, belongs to this promise.
+    activeJob = (async () => {
       const request = { sourceVideo: selectedVideo, sourceMusic: selectedMusic, script: job.script,
-        settings: JSON.parse(JSON.stringify(job)), assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },
+        settings: JSON.parse(JSON.stringify(job)),
+        assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },
         templateRef: appliedTemplateRef ? { ...appliedTemplateRef } : undefined, expectedAssetHashes: { ...selectedAssetHashes } };
+      const settingsSnapshot = await workspaceSettings.read();
+      activeJobState.root = settingsSnapshot.archiveRoot;
       Object.assign(request.assets, await resolveCoverAuthorization(job.coverSource, event, { generation: true }));
-      activeJob = taskService.runTask(request, { signal: controller.signal, onProgress: msg => event.sender.send('progress', msg) });
-      const result = await activeJob;
-      lastFolder = result.folder; platformDrafts.clear(); await clearCoverSession();
-      if (result.assets.logo) selectedLogo = taskAsset(result.folder, result.assets.logo);
-      if (result.assets.mask) selectedMask = taskAsset(result.folder, result.assets.mask);
-      if (result.assets.font) selectedFont = taskAsset(result.folder, result.assets.font);
-      if (result.assets.subtitleMask) selectedSubtitleMask = taskAsset(result.folder, result.assets.subtitleMask);
-      if (result.assets.music) selectedMusic = taskAsset(result.folder, result.assets.music);
-      for (const role of Object.keys(emptyAssets())) if (result.assets[role]) selectedAssetHashes[role] = result.assetHashes?.[role] || selectedAssetHashes[role];
-      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled, templateRef: appliedTemplateRef, assetHashes: result.assetHashes, coverSource: result.coverSource, coverImage: await storedCoverDescriptor(result.folder, result.coverSource, event) };
-    } catch (error) { return { error: error.message, cancelled: controller.signal.aborted || error.name === 'AbortError' }; }
-    finally { running = false; activeJob = null; activeJobController = null; }
-  });
-  ipcMain.handle('cancel-job', () => { if (!running) return false; stopWorker(); return true; });
-  ipcMain.handle('list-tasks', async () => {
+      return taskService.runTask(request, { root: settingsSnapshot.archiveRoot, taskId, jobId, signal: controller.signal,
+        onArchiveProgress: archiveProgress,
+        onProgress: message => { if (activeJobState?.jobId === jobId) sendTo(event.sender, 'progress', message); } });
+    })();
     try {
-      const dirs = (await fs.readdir(taskRoot(), { withFileTypes: true })).filter(x => x.isDirectory() && validTaskId(x.name));
-      const tasks = await Promise.all(dirs.map(async d => { try {
-        const { folder, data } = await readTask(d.name);
-        return { id: data.id, created: data.created, name: data.name, status: data.status };
-      } catch { return null; } }));
-      return tasks.filter(Boolean).sort((a,b) => b.created.localeCompare(a.created));
-    } catch { return []; }
+      const result = await activeJob;
+      archiveProgress({ phase: 'completed', message: '视频已生成并归档。' });
+      // Completing a background job never activates its draft or overwrites the visible task.
+      return { jobId, id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath),
+        coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled,
+        assetHashes: result.assetHashes, coverSource: result.coverSource, committed: true };
+    } catch (error) {
+      if (error.code === 'ARCHIVE_CLEANUP_FAILED') cleanupOwners.set(jobId, event.sender.id);
+      archiveProgress({ phase: error.code !== 'ARCHIVE_CLEANUP_FAILED' && (controller.signal.aborted || error.name === 'AbortError') ? 'cancelled' : 'failed',
+        message: error.message, code: error.code, cleanupPending: error.code === 'ARCHIVE_CLEANUP_FAILED' });
+      return { error: error.message, code: error.code, jobId, id: taskId,
+        cancelled: error.code !== 'ARCHIVE_CLEANUP_FAILED' && (controller.signal.aborted || error.name === 'AbortError'),
+        committed: error.committed === true || activeJobState?.phase === 'rendering', ...(error.residue ? { residue: error.residue } : {}) };
+    } finally {
+      running = false; activeJob = null; activeJobController = null;
+      if (activeJobState?.jobId === jobId) activeJobState = null;
+    }
   });
+  ipcMain.handle('get-active-job', event => {
+    if (!activeJobState || activeJobState.owner !== event.sender.id) return { active: null };
+    const { owner, ...active } = activeJobState; return { active };
+  });
+  ipcMain.handle('cancel-job', (event, request) => {
+    const jobId = request?.jobId;
+    if (!running || !activeJobState || activeJobState.owner !== event.sender.id || (request !== undefined && (typeof jobId !== 'string' || jobId !== activeJobState.jobId))) return { accepted: false, jobId };
+    const acceptedId = activeJobState.jobId;
+    if (activeJobState.phase !== 'committing') {
+      activeJobState.phase = 'cancelling';
+      const { owner, ...snapshot } = activeJobState; sendTo(event.sender, 'archive-progress', snapshot);
+    }
+    stopWorker(); return { accepted: true, jobId: acceptedId };
+  });
+  handleOwned('retry-archive-cleanup', async (event, request) => {
+    if (!request || cleanupOwners.get(request.jobId) !== event.sender.id) return { error: '清理操作已失效，请重新检查归档位置。', code: 'INVALID_CLEANUP' };
+    try {
+      const result = await taskService.retryCleanup(request.jobId);
+      cleanupOwners.delete(request.jobId);
+      return result || { ok: true };
+    } catch (error) { return { error: error.message, code: error.code, ...(error.residue ? { residue: error.residue } : {}) }; }
+  });
+  ipcMain.handle('list-tasks', async () => {
+    try { return await taskRepository.list(); }
+    catch (error) { return { error: '无法读取任务位置：' + error.message, code: error.code }; }
+  });
+  ipcMain.handle('inspect-task', async (event, id) => {
+    try {
+      if (activeJobState?.taskId === id) throw new Error('该任务正在制作，请等待完成后查看。');
+      return await inspectTask(event, id);
+    } catch (error) { return { error: '无法查看任务：' + error.message, code: error.code }; }
+  });
+
   ipcMain.handle('task-thumbnail', async (_event, id) => {
     if (!validTaskId(id)) return { error: '任务编号无效。' };
     if (pendingThumbnails.has(id)) return pendingThumbnails.get(id);
     const work = thumbnailQueue.then(async () => {
       try {
-        const { folder, data } = await readTask(id);
+        const { folder, data, entry } = await readTask(id);
         if (data.status === 'running') return { unavailable: true };
         const folderStat = await fs.lstat(folder); if (!folderStat.isDirectory() || folderStat.isSymbolicLink()) return { unavailable: true };
-        let final = path.join(folder, '成片', 'final.mp4');
-        const finalDir = await fs.lstat(path.dirname(final)).catch(() => null);
-        const finalStat = await fs.lstat(final).catch(() => null);
-        if (!finalDir?.isDirectory() || finalDir.isSymbolicLink() || !finalStat?.isFile() || finalStat.isSymbolicLink()) final = null;
+        const final = await optionalTaskFile(entry, '成片/final.mp4');
         const original = typeof data.inputVideo === 'string' && path.isAbsolute(data.inputVideo) ? data.inputVideo : null;
         const dir = path.join(app.getPath('userData'), 'task-thumbnails'); await fs.mkdir(dir, { recursive:true });
         for (const [source, kind] of [[final, '成片'], [original, '原视频']]) {
@@ -661,43 +766,50 @@ app.whenReady().then(() => {
     thumbnailQueue = work.catch(() => {}); pendingThumbnails.set(id, work);
     try { return await work; } finally { pendingThumbnails.delete(id); }
   });
-  ipcMain.handle('delete-task', async (_event, id) => {
-    if (running || platformBusy) return { error:'当前有任务正在处理，请先等待或取消后再删除。' };
-    let release;
+  handleOwned('delete-task', async (_event, id) => {
+    if (running || platformBusy) return { error: '当前有任务正在处理，请先等待或取消后再删除。', code: 'TASK_BUSY' };
     try {
-      release = await acquireTaskLock(id);
-      const deleted = await trashTask(taskRoot(), id, target => shell.trashItem(target));
-      if (lastFolder && path.resolve(lastFolder).toLowerCase() === path.resolve(taskRoot(),id).toLowerCase()) { lastFolder = null; platformDrafts.clear(); await clearCoverSession(); }
+      const { folder } = await readTask(id, 'delete');
+      // trashTask owns the lock, rechecks the version and verifies actual disappearance.
+      const deleted = await trashTask(taskRepository, id, target => shell.trashItem(target));
+      if (lastFolder && path.resolve(lastFolder).toLowerCase() === path.resolve(folder).toLowerCase()) {
+        lastFolder = null; platformDrafts.clear(); await clearCoverSession();
+      }
+      for (const [token, file] of files) {
+        const relative = path.relative(folder, file);
+        if (!relative || relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)) {
+          files.delete(token); videoSourceTokens.delete(token);
+        }
+      }
       return deleted;
-    } catch (err) { return { error:err.message }; }
-    finally { if (release) await release().catch(() => {}); }
+    } catch (error) { return { error: error.message, code: error.code, retryable: true }; }
   });
   ipcMain.handle('task-exists', async (_event, id) => {
     if (!validTaskId(id)) return false;
-    try { const stat = await fs.lstat(path.join(taskRoot(), id)); if (!stat.isDirectory() || stat.isSymbolicLink()) return false; await readTask(id); return true; }
-    catch (error) { return error.code === 'ENOENT' ? false : null; }
+    try { const entry = await taskRepository.locate(id); return !!entry.folder; }
+    catch (error) { return ['ENOENT', 'TASK_NOT_FOUND', 'NOT_FOUND'].includes(error.code) ? false : null; }
   });
+
   handleDraft('load-task', async (event, id) => {
     if (running || platformBusy) return { error: '请先等待当前任务结束。' };
     try {
-      const { folder, data } = await readTask(id);
-      const script = await fs.readFile(path.join(folder, '口播稿.txt'), 'utf8');
+      const { folder, data, entry } = await readTask(id, 'edit');
+      const script = await fs.readFile(await taskRepository.safeFile(entry, '口播稿.txt'), 'utf8');
       const videoExists = await fs.stat(data.inputVideo).then(x => x.isFile()).catch(() => false);
       const musicExists = data.inputMusic ? await fs.stat(data.inputMusic).then(x => x.isFile()).catch(() => false) : false;
       const paths = { ...draftPaths(), music: musicExists ? data.inputMusic : null };
       let taskAssets;
       if (data.assets && typeof data.assets === 'object') {
         const resolveAsset = async key => {
-          const file = taskAsset(folder, data.assets[key]);
-          return file && await fs.stat(file).then(x => x.isFile()).catch(() => false) ? file : null;
+          return data.assets[key] ? optionalTaskFile(entry, data.assets[key]) : null;
         };
         paths.logo = await resolveAsset('logo'); paths.mask = await resolveAsset('mask'); paths.font = await resolveAsset('font'); paths.subtitleMask = await resolveAsset('subtitleMask');
         taskAssets = { logo: paths.logo ? { name: '任务 IP 图片', url: mediaUrl(paths.logo) } : null, mask: paths.mask ? { name: '任务蒙版图片', url: mediaUrl(paths.mask) } : null, font: paths.font ? { name: '任务字体', bytes: await fs.readFile(paths.font) } : null, subtitleMask: paths.subtitleMask ? { name: '任务字幕蒙版', url: mediaUrl(paths.subtitleMask) } : null };
       }
-      const video = videoExists ? { name: path.basename(data.inputVideo), url: sourceVideoUrl(data.inputVideo) } : null;
+      const video = videoExists ? { name: data.source?.name || path.basename(data.inputVideo), url: sourceVideoUrl(data.inputVideo) } : null;
       const music = paths.music ? { name: path.basename(paths.music), url: mediaUrl(paths.music) } : null;
-      const finalPath = path.join(folder, '成片', 'final.mp4');
-      const result = data.status === 'completed' && data.report && await fs.stat(finalPath).then(x => x.isFile()).catch(() => false) ? { report: data.report, video: mediaUrl(finalPath), folder, coverWarnings: data.coverWarnings || [], coverCancelled: !!data.coverCancelled } : null;
+      const finalPath = await optionalTaskFile(entry, '成片/final.mp4');
+      const result = data.status === 'completed' && finalPath ? { report: data.report || {}, video: mediaUrl(finalPath), folder, coverWarnings: data.coverWarnings || [], coverCancelled: !!data.coverCancelled } : null;
       const missingAssets = data.assets ? ['logo', 'mask', 'font', 'subtitleMask'].filter(key => data.assets[key] && !paths[key]) : [];
       const hashes = emptyAssets();
       for (const role of Object.keys(hashes)) if (paths[role]) hashes[role] = data.assetHashes?.[role] || (paths[role] === draftPaths()[role] ? selectedAssetHashes[role] : null) || await hashFile(paths[role]);
@@ -708,49 +820,36 @@ app.whenReady().then(() => {
       await clearCoverSession();
       const coverImage = preparedCoverImage ? registerCoverDescriptor(preparedCoverImage, event) : null;
       const failureWarning = data.status === 'failed' && typeof data.error === 'string' && data.error ? `上次生成失败：${data.error}${!Object.hasOwn(data.settings || {}, 'coverSource') && /封面图片/.test(data.error) ? ' 请重新选择封面图片后重试。' : ''}` : '';
-      const response = { id: data.id, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings, coverImage, result, status: data.status, taskAssets, warning: [failureWarning, !videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
+      const response = { id: data.id, kind: entry.kind, capabilities: entry.capabilities, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings, coverImage, result, status: data.status, taskAssets, warning: [failureWarning, !videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
       assignDraftPaths(paths); selectedAssetHashes = hashes; appliedTemplateRef = reference;
       selectedVideo = videoExists ? data.inputVideo : null; lastFolder = folder; platformDrafts.clear(); draftEpoch++;
       return response;
     } catch (err) { return { error: `无法打开任务：${err.message}` }; }
   });
-  ipcMain.handle('load-platforms', async event => {
-    if (!lastFolder) return { error: '请先生成或打开成片。' };
+  ipcMain.handle('load-platforms', async (event, id) => {
     try {
-      const record = JSON.parse(await fs.readFile(path.join(lastFolder, 'task.json'), 'utf8'));
-      const title = typeof record.settings?.coverTitle === 'string' ? record.settings.coverTitle : '';
-      const data = {};
-      for (const [key, name] of Object.entries(platformNames)) {
-        const dir = path.join(lastFolder, '平台素材', name);
-        let row, sourceError;
-        try {
-          try { row = JSON.parse(await fs.readFile(path.join(dir, '编辑数据.json'), 'utf8')); }
-          catch (error) { if (error.code !== 'ENOENT') throw error; row = { cover_text: title }; }
-          if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('平台编辑数据无效。');
-          row = canonicalPlatform(row, record.settings);
-        } catch (error) { sourceError = `平台来源无法读取：${error.message}`; row = {}; }
-        const cover = path.join(dir, '封面.jpg');
-        const exists = await fs.stat(cover).then(x => x.isFile()).catch(() => false);
-        let coverImage = null;
-        if (!sourceError) try { coverImage = await storedCoverDescriptor(lastFolder, row.cover_source, event); } catch (error) { sourceError = error.message; }
-        data[key] = { ...row, coverUrl: exists ? mediaUrl(cover) : '', coverImage, ...(sourceError ? { sourceError, readOnly: true } : {}) };
-      }
-      return { data };
-    } catch (err) { return { error: err.message }; }
+      const { entry } = id ? await readTask(id) : await readTaskFolder(lastFolder);
+      const viewOnly = !lastFolder || path.resolve(entry.folder).toLowerCase() !== path.resolve(lastFolder).toLowerCase() || running;
+      return await readPlatforms(entry, event, viewOnly);
+    } catch (error) { return { error: error.message, code: error.code }; }
   });
-  handleDraft('capture-platform-draft', (_event, key) => {
+  handleDraft('capture-platform-draft', async (_event, key, taskId) => {
     if (running || platformBusy || !lastFolder || !Object.hasOwn(platformNames, key)) return { error: '当前平台不可编辑。' };
+    const { entry } = await readTaskFolder(lastFolder, 'edit');
+    if (taskId && taskId !== entry.id) return { error: '编辑任务已变化，请重新打开。' };
     platformDrafts.set(key, { logo:selectedLogo, mask:selectedMask, font:selectedFont });
     return { ok: true };
   });
-  handleDraft('activate-platform-assets', async (_event, key) => {
+  handleDraft('activate-platform-assets', async (_event, key, taskId) => {
     if (running || platformBusy || !lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效任务并等待当前操作完成。' };
     try {
-      const folder = lastFolder, base = path.join(folder, '平台素材', platformNames[key]);
+      const { entry } = await readTaskFolder(lastFolder, 'edit');
+      if (taskId && taskId !== entry.id) throw new Error('编辑任务已变化，请重新打开。');
+      const folder = entry.folder, base = path.join(folder, '平台素材', platformNames[key]);
       let row = null;
-      try { row = JSON.parse(await fs.readFile(path.join(base, '编辑数据.json'), 'utf8')); }
+      try { row = JSON.parse(await fs.readFile(await taskRepository.safeFile(entry, `平台素材/${platformNames[key]}/编辑数据.json`), 'utf8')); }
       catch (err) { if (err.code !== 'ENOENT') throw new Error('平台编辑数据无法读取。'); }
-      const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
+      const { data: record } = await readTaskFolder(folder, 'edit');
       let sources = platformDrafts.get(key) || null;
       if (sources) {
         for (const kind of ['logo','mask','font']) if (sources[kind] && !await fs.stat(sources[kind]).then(x => x.isFile()).catch(() => false)) throw new Error(`平台${kind}草稿素材缺失，请重新选择。`);
@@ -762,15 +861,15 @@ app.whenReady().then(() => {
           const name = refs[kind];
           if (name == null) { sources[kind] = null; continue; }
           if (typeof name !== 'string' || !/^[0-9a-f-]{36}\.(png|ttf|otf)$/i.test(name)) throw new Error('平台素材快照路径无效。');
-          const file = path.join(base, '配置素材', name);
-          if (!await fs.stat(file).then(x => x.isFile()).catch(() => false)) throw new Error(`平台${kind}素材缺失，请重新选择。`);
+          const file = await optionalTaskFile(entry, `平台素材/${platformNames[key]}/配置素材/${name}`);
+          if (!file) throw new Error(`平台${kind}素材缺失，请重新选择。`);
           sources[kind] = file;
         }
       } else if (record.assets && typeof record.assets === 'object') {
         sources = {};
         for (const kind of ['logo','mask','font']) {
-          const relative = record.assets[kind], file = relative ? taskAsset(folder, relative) : null;
-          if (relative && (!file || !await fs.stat(file).then(x => x.isFile()).catch(() => false))) throw new Error(`任务${kind}素材缺失，请重新选择。`);
+          const relative = record.assets[kind], file = relative ? await optionalTaskFile(entry, relative) : null;
+          if (relative && !file) throw new Error(`任务${kind}素材缺失，请重新选择。`);
           sources[kind] = file;
         }
       }
@@ -780,16 +879,18 @@ app.whenReady().then(() => {
       return { logo: sources.logo ? { name:'平台 IP 图片', url:mediaUrl(sources.logo) } : null, mask: sources.mask ? { name:'平台蒙版图片', url:mediaUrl(sources.mask) } : null, font: fontBytes ? { name:'平台字体', bytes:fontBytes } : null };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('save-platform', async (event, key, row) => {
+  ipcMain.handle('save-platform', async (event, key, row, options) => {
     if (draftMutationBusy || platformBusy || running || quitting) return { error: '正在处理任务或切换配置，请稍候。', code: 'DRAFT_BUSY' };
     if (!lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效的成片和平台。' };
     const controller = new AbortController(); platformController = controller; platformBusy = true;
     const folder = lastFolder, sources = { logo: selectedLogo, mask: selectedMask, font: selectedFont };
     try {
+      const { entry } = await readTaskFolder(folder, 'edit');
+      if (options?.taskId && options.taskId !== entry.id) throw new Error('编辑任务已变化，请重新打开。');
       const settings = JSON.parse(JSON.stringify(row));
       Object.assign(sources, await resolveCoverAuthorization(settings.cover_source, event));
       activePlatform = (async () => {
-        const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
+        const { data: record } = await readTaskFolder(folder, 'edit');
         return taskService.savePlatform({ taskId: record.id, platform: key, row: settings, assets: sources }, { signal: controller.signal });
       })();
       const saved = await activePlatform; platformDrafts.delete(key);
@@ -797,28 +898,62 @@ app.whenReady().then(() => {
     } catch (error) { return { error: error.message }; }
     finally { platformBusy = false; activePlatform = null; platformController = null; }
   });
-  ipcMain.handle('open-folder', () => lastFolder ? shell.openPath(lastFolder) : null);
+  ipcMain.handle('open-folder', async (_event, id) => {
+    try {
+      const { entry } = id ? await readTask(id, 'openFolder') : await readTaskFolder(lastFolder, 'openFolder');
+      const error = await shell.openPath(entry.folder);
+      if (error) throw new Error(error);
+      return { ok: true, id: entry.id };
+    } catch (error) { return { error: '无法打开归档目录：' + error.message, code: error.code, retryable: true }; }
+  });
   async function openExportFolder(folder) {
     try { return (await shell.openPath(folder)) || ''; }
     catch (error) { return error.message || '无法打开文件夹'; }
   }
-  const exportService = createExportService({ userDataDir: app.getPath('userData'), lockTask: acquireTaskLock, openFolder: openExportFolder,
+  const exportService = createExportService({ settings: workspaceSettings, repository: taskRepository,
+    userDataDir: app.getPath('userData'), openFolder: openExportFolder,
     chooseDirectory: async defaultPath => {
       const selected = await dialog.showOpenDialog({ title: '选择成品导出目录', properties: ['openDirectory', 'createDirectory'], defaultPath: defaultPath || undefined });
       return selected.canceled || !selected.filePaths[0] ? { cancelled: true } : { directory: selected.filePaths[0] };
     } });
+  handleOwned('get-workspace-settings', async () => {
+    try { return { ok: true, ...await workspaceSettings.inspect() }; }
+    catch (error) { return { error: '无法读取设置：' + error.message, code: error.code, readOnly: true }; }
+  });
+  handleOwned('select-workspace-directory', async (_event, request) => {
+    const field = request?.field;
+    if (!['archiveRoot', 'exportDirectory'].includes(field)) return { error: '目录类型无效。' };
+    try {
+      const current = await workspaceSettings.read();
+      const chosen = await dialog.showOpenDialog({ title: field === 'archiveRoot' ? '选择任务归档目录' : '选择默认导出目录',
+        properties: ['openDirectory', 'createDirectory'], defaultPath: current[field] || undefined });
+      if (chosen.canceled || !chosen.filePaths[0]) return { cancelled: true };
+      return { directory: await workspaceSettings.validateDirectory(chosen.filePaths[0], field) };
+    } catch (error) { return { error: error.message, code: error.code, field }; }
+  });
+  handleOwned('save-workspace-settings', async (_event, request) => {
+    if (!request || typeof request.archiveRoot !== 'string' || typeof request.exportDirectory !== 'string') return { error: '目录设置无效。' };
+    try {
+      const saved = await workspaceSettings.save({ archiveRoot: request.archiveRoot, exportDirectory: request.exportDirectory });
+      try { return { ok: true, ...await workspaceSettings.inspect() }; }
+      catch (error) { return { ok: true, ...saved, notice: '设置已保存；目录状态暂无法刷新：' + error.message }; }
+    }
+    catch (error) { return { error: '无法保存设置：' + error.message, code: error.code, field: error.field }; }
+  });
   ipcMain.handle('get-export-directory', () => exportService.getDirectory());
   ipcMain.handle('select-export-directory', async () => {
-    try { return await exportService.selectDirectory(); } catch (error) { return { error: `无法选择导出目录：${error.message}`, code: error.code }; }
+    try { return await exportService.selectDirectory(); } catch (error) { return { error: '无法选择导出目录：' + error.message, code: error.code }; }
   });
-  ipcMain.handle('save-export-directory', async (_event, request) => {
-    try { return await exportService.saveDirectory(request); } catch (error) { return { error: `无法保存导出目录：${error.message}`, code: error.code }; }
+  handleOwned('save-export-directory', async (_event, request) => {
+    try { return await exportService.saveDirectory(request); } catch (error) { return { error: '无法保存导出目录：' + error.message, code: error.code }; }
   });
   async function exportSaved(kind, platform, options) {
-    if (!lastFolder || running || platformBusy || draftMutationBusy || quitting) return { error: '请先打开成片并等待当前操作完成。', code: 'DRAFT_BUSY' };
+    if (platformBusy || draftMutationBusy || quitting) return { error: '请先等待当前操作完成。', code: 'DRAFT_BUSY' };
     if (options != null && (typeof options !== 'object' || Array.isArray(options))) return { error: '导出选项无效。' };
+    const taskId = options?.taskId || (lastFolder ? path.basename(lastFolder) : null);
+    if (!validTaskId(taskId) || activeJobState?.taskId === taskId) return { error: '请先打开有效成片并等待该任务完成。', code: 'TASK_BUSY' };
     platformBusy = true;
-    const work = exportService.exportArtifacts({ folder: lastFolder, kind, platform, directoryMode: options?.directoryMode ?? 'default' });
+    const work = exportService.exportArtifacts({ taskId, kind, platform, directoryMode: options?.directoryMode ?? 'default' });
     ownedWork.add(work);
     try { return await work; }
     finally { ownedWork.delete(work); platformBusy = false; }
@@ -826,6 +961,7 @@ app.whenReady().then(() => {
   ipcMain.handle('export-platform', (_event, key, kind, options) => kind !== 'cover' ? { error: '平台或文件类型无效。' } : exportSaved('cover', key, options));
   ipcMain.handle('export-all-platforms', (_event, options) => exportSaved('covers', undefined, options));
   ipcMain.handle('export-deliverables', (_event, options) => exportSaved('bundle', undefined, options));
+
   makeWindow();
 });
 app.on('before-quit', event => {

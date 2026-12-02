@@ -10,7 +10,15 @@ async function hashFile(file) {
     if (typeof file !== 'string' || !path.isAbsolute(file) || file.includes('\0')) throw new Error('路径无效');
     const stat = await fs.lstat(file);
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('文件无效或包含链接');
-    return createHash('sha256').update(await fs.readFile(file)).digest('hex');
+    const hash = createHash('sha256'), handle = await fs.open(file, 'r'), buffer = Buffer.allocUnsafe(512 * 1024);
+    try {
+      for (;;) {
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, null);
+        if (!bytesRead) break;
+        hash.update(buffer.subarray(0, bytesRead));
+      }
+      return hash.digest('hex');
+    } finally { await handle.close(); }
   } catch (error) { throw unavailable(`素材文件${error.code === 'ENOENT' ? '缺失' : '不可用'}，请重新导入：${error.message}`); }
 }
 async function copyVerified(source, target, expectedHash) {

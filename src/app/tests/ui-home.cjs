@@ -22,7 +22,7 @@ async function main() {
     await homeReady(); await ui.resize(1536,900);
     assert.equal((await ui.evaluate(() => window.studio.getDraftState())).draftEpoch,0,'启动首页不得新建/清空草稿');
     assert.deepEqual(await ui.evaluate(() => [...document.querySelectorAll('aside button span')].map(n=>n.textContent)),['首页','素材库','设置']);
-    assert.equal(await ui.evaluate(() => document.querySelector('aside button:last-child').disabled),true);
+    assert.equal(await ui.evaluate(() => document.querySelector('aside button:last-child').disabled),false,'阶段4完整设置入口应可用');
     await shot('home-empty.png');
     await ui.click('.task-home-actions .home-primary-button');
     await ui.waitFor(() => !!document.querySelector('#template-picker') && !!document.querySelector('.app.creation-mode'));
@@ -89,7 +89,7 @@ async function main() {
     await ui.waitFor(()=>!!document.querySelector('.stage1-dialog'));
     await clickButton(ui,'取消',{selector:'.el-message-box button'});
     await dialogClosed();
-    assert.equal((await ui.evaluate(()=>window.studio.listTasks())).length,17);
+    assert.equal((await ui.evaluate(()=>window.studio.listTasks())).items.length,17);
     await ui.click(`[aria-label="删除任务：${last.name}"]`);await confirmDelete();
     await expectCount(16);assert.equal(await ui.evaluate(()=>!!document.querySelector('[aria-current="page"][aria-label="第 2 页"]')),true);
     assert.equal(await fs.stat(path.join(tasksRoot,last.id)).then(()=>true,()=>false),false);
@@ -103,7 +103,7 @@ async function main() {
     assert.equal(await ui.evaluate(()=>!!document.querySelector('[aria-current="page"][aria-label="第 1 页"]')),true);
     report.checks.push('取消删除不变；删除末页唯一任务自动回退；重新读取确认磁盘已移动；9→8项边界正确');
 
-    await ui.click(`[aria-label="打开任务：${records[0].name}"]`);await ui.waitFor(()=>!!document.querySelector('.result-page'));
+    await ui.click(`[aria-label="打开任务：${records[0].name}"]`);await ui.waitFor(()=>!!document.querySelector('.stage3-result'));
     assert.ok(await ui.evaluate(()=>document.querySelector('video')?.src.startsWith('studio-media:')));
     await ui.clickByText('首页',{selector:'aside button'});await homeReady();
     await ui.click(`[aria-label="打开任务：${records[1].name}"]`);await ui.waitFor(()=>!!document.querySelector('.app.creation-mode'));

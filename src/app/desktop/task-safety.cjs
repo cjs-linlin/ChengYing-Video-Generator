@@ -21,21 +21,45 @@ async function validateTaskDirectory(root, id) {
       else if (!s.isFile()) throw new Error('任务目录含有异常文件，无法安全删除。');
     }
   };
-  const recordPath = path.join(target,'task.json');
-  const recordStat = await fs.lstat(recordPath);
-  if (!recordStat.isFile() || recordStat.isSymbolicLink() || recordStat.size > 2*1024*1024) throw new Error('任务记录异常，无法安全删除。');
-  const data = JSON.parse(await fs.readFile(recordPath,'utf8'));
-  if (data.id !== id) throw new Error('任务记录与目录不匹配。');
-  if (data.status === 'running') throw new Error('任务正在运行或上次运行状态未确认，请先取消或等待任务结束。');
   await walk(target);
-  return {target,data};
+  return { target, stat, rootStat };
 }
-async function trashTask(root,id,trash) {
-  let checked;
-  try { checked = await validateTaskDirectory(root,id); }
-  catch (error) { if (error.code === 'ENOENT') throw new Error('任务不存在或已被删除。'); throw error; }
-  try { await trash(checked.target); }
-  catch (error) { throw new Error(`无法移入系统回收站，任务未删除：${error.message}`); }
-  return {ok:true};
+const trashError = (message, code) => Object.assign(new Error(message), { code, retryable: true });
+const identical = (a, b) => a.dev === b.dev && a.ino === b.ino && a.birthtimeMs === b.birthtimeMs;
+async function trashTask(repository, id, trash) {
+  if (typeof repository === 'string') {
+    const root = repository;
+    repository = require('./core/task-repository.cjs').createTaskRepository({
+      settings: { read: async () => ({ knownArchiveRoots: [root] }) }, userDataDir: path.dirname(root),
+    });
+  }
+  const initial = await repository.locate(id);
+  repository.assertCapability(initial, 'delete');
+  const initialStat = await fs.lstat(initial.folder);
+  const release = await repository.lockTask(id);
+  try {
+    const entry = await repository.locate(id);
+    repository.assertCapability(entry, 'delete');
+    if (entry.folder !== initial.folder) throw trashError('任务位置已变化，请刷新。', 'TASK_CHANGED');
+    if (entry.data.status === 'running') throw trashError('任务正在运行或上次运行状态未确认。', 'TASK_BUSY');
+    const checked = await validateTaskDirectory(entry.root, id);
+    const verified = await repository.locate(id);
+    repository.assertCapability(verified, 'delete');
+    if (verified.folder !== entry.folder || verified.kind !== entry.kind || verified.data.status === 'running') throw trashError('任务位置、版本或状态已变化，请刷新。', 'TASK_CHANGED');
+    if (!identical(initialStat, checked.stat) || !identical(checked.stat, await fs.lstat(entry.folder))) throw trashError('任务已被替换，请刷新。', 'TASK_CHANGED');
+    let systemError;
+    try { await trash(entry.folder); } catch (error) { systemError = error; }
+    let exists = true, stat;
+    try {
+      const parent = await fs.lstat(entry.root);
+      if (!identical(checked.rootStat, parent) || path.relative(entry.root, await fs.realpath(entry.root)) !== '') throw new Error('原归档根目录已变化。');
+      await fs.readdir(entry.root);
+      try { stat = await fs.lstat(entry.folder); } catch (error) { if (error.code !== 'ENOENT') throw error; exists = false; }
+    } catch (error) { throw trashError('回收结果待核实：' + error.message, 'TRASH_UNCONFIRMED'); }
+    if (systemError) throw trashError((exists && identical(checked.stat, stat) ? '无法移入系统回收站，任务未删除：' : '回收结果待核实：') + systemError.message, 'TRASH_UNCONFIRMED');
+    if (exists) throw trashError(identical(checked.stat, stat) ? '原任务目录仍然存在，请重试回收。' : '任务位置被替换，回收结果待核实。', 'TRASH_UNCONFIRMED');
+    repository.forget(id);
+    return { ok: true, id };
+  } finally { await release(); }
 }
-module.exports={validId,validateTaskDirectory,trashTask};
+module.exports = { validId, validateTaskDirectory, trashTask };

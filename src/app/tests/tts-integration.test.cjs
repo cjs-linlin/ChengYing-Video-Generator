@@ -36,7 +36,7 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   };
   try { require('../desktop/main.cjs'); } finally { Module._load = original; }
   await new Promise(resolve => setImmediate(resolve));
-  const call = (name, ...args) => handlers.get(name)({ sender: { send(_event, value) { progress.push(value); } } }, ...args);
+  const call = (name, ...args) => handlers.get(name)({ sender: { id: 1, isDestroyed: () => false, send(_event, value) { progress.push(value); } } }, ...args);
   const canary = 'stage3-canary-credential-not-for-snapshots';
   const saved = await call('tts-save-connection', { name: '预留服务', baseUrl: 'https://api.example.com/v1', keyAction: 'set', apiKey: canary });
   assert.ok(saved.item?.hasKey, saved.error); assert.ok(!JSON.stringify(saved).includes(canary));
@@ -70,7 +70,9 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   const result = await call('start-job', job); assert.ok(result.video, result.error);
   assert.equal(result.coverWarnings.length, 0); assert.equal((await fs.stat(path.join(result.folder, '成片', 'final.mp4'))).size > 0, true);
   for (const platform of ['小红书','抖音','视频号']) assert.ok((await fs.stat(path.join(result.folder, '平台素材', platform, '封面.jpg'))).size > 0);
-  const taskFile = path.join(result.folder, 'task.json'), taskBefore = await fs.readFile(taskFile);
+  const taskFile = path.join(result.folder, 'meta.json'), taskBefore = await fs.readFile(taskFile);
+  const record = JSON.parse(taskBefore); assert.equal(record.schemaVersion, 1);
+  assert.deepEqual(await fs.readFile(path.join(result.folder, record.source.relative)), await fs.readFile(fixture.source));
   assert.equal(JSON.parse(taskBefore).settings.tts, undefined);
   assert.ok(!taskBefore.toString().includes(canary)); assert.ok(!JSON.stringify(calls.map(spec => ({ args: spec.args, env: spec.env }))).includes(canary)); assert.ok(!JSON.stringify(progress).includes(canary));
   await call('library-delete-config', preset.id); await call('library-delete-template', { id: bundle.id, expectedRevision: 1 });

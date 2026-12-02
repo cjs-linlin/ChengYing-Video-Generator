@@ -34,19 +34,19 @@ async function taskFixture(t, hook = async () => {}) {
   } });
   return { root, service, calls, logo, request: { sourceVideo, script: '测试', settings: baseSettings(), assets: { logo } } };
 }
-for (const where of ['source', 'target']) test(`任务 ${where} hash 失败前不启动任何 runner 且记录 failed`, async t => {
+for (const where of ['source', 'target']) test(`任务 ${where} hash 失败前不启动任何 runner 且清理未提交副本`, async t => {
   const f = await taskFixture(t); f.request.expectedAssetHashes = { logo: await hashFile(f.logo) };
   if (where === 'source') await fs.writeFile(f.logo, 'changed');
-  else { const original = fs.copyFile; t.mock.method(fs, 'copyFile', async (from, to, flags) => { await original(from, to, flags); if (String(to).includes('任务素材')) await fs.writeFile(to, 'changed'); }); }
+  else { const original = fs.open; t.mock.method(fs, 'open', async (file, flags) => { if (flags === 'r' && file.includes('.studio-stage-') && file.endsWith('logo.png')) await fs.writeFile(file, 'changed'); return original(file, flags); }); }
   await assert.rejects(f.service.runTask(f.request), { code: 'ASSET_UNAVAILABLE' }); assert.deepEqual(f.calls, []);
-  const [id] = await fs.readdir(path.join(f.root, 'tasks')); const data = JSON.parse(await fs.readFile(path.join(f.root, 'tasks', id, 'task.json'), 'utf8')); assert.equal(data.status, 'failed');
+  assert.deepEqual(await fs.readdir(path.join(f.root, 'tasks')), []);
 });
 test('任务冻结白名单 templateRef/hash，未使用项 hash=null；平台素材核验失败保留 completed', async t => {
   let altered = false;
   const f = await taskFixture(t, async spec => { if (spec.command === 'media') { const output = spec.args[spec.args.indexOf('--output') + 1]; await fs.writeFile(path.join(path.dirname(output), '任务素材', 'logo.png'), 'after-media-tamper'); altered = true; } });
   const ref = { id: randomUUID(), revision: 3, name: '来源', secret: 'do-not-store' }; f.request.templateRef = ref; f.request.expectedAssetHashes = { logo: await hashFile(f.logo), music: '0'.repeat(64), secret: 'no' };
   const running = f.service.runTask(f.request); ref.name = 'changed'; f.request.expectedAssetHashes.logo = '0'.repeat(64);
-  const result = await running, data = JSON.parse(await fs.readFile(path.join(result.folder, 'task.json'), 'utf8'));
+  const result = await running, data = JSON.parse(await fs.readFile(path.join(result.folder, 'meta.json'), 'utf8'));
   assert.equal(altered, true); assert.deepEqual(f.calls, ['media']); assert.equal(data.status, 'completed'); assert.match(result.coverWarnings.join(), /hash|哈希|改写|一致/i);
   assert.deepEqual(data.templateRef, { id: ref.id, revision: 3, name: '来源' }); assert.equal(data.assetHashes.music, null); assert.equal(data.assetHashes.logo, await hashFile(f.logo)); assert.deepEqual(result.assetHashes, data.assetHashes);
   // Subsequent explicit edits establish a fresh source baseline instead of locking to template hashes.
@@ -60,7 +60,7 @@ test('五类任务副本均记录实际 hash，禁用角色不被陈旧 expected
   Object.assign(f.request.settings, { subtitle: true, subtitleMask: true, subtitleMaskStyle: { mode: 'image', color: '#000000', opacity: 50 }, music: true, coverStyle: { mask_mode: 'custom', title_font: 'custom' } });
   f.request.expectedAssetHashes = {};
   for (const [role, source] of Object.entries({ ...f.request.assets, music })) f.request.expectedAssetHashes[role] = await hashFile(source);
-  const result = await f.service.runTask(f.request), data = JSON.parse(await fs.readFile(path.join(result.folder, 'task.json'), 'utf8'));
+  const result = await f.service.runTask(f.request), data = JSON.parse(await fs.readFile(path.join(result.folder, 'meta.json'), 'utf8'));
   assert.deepEqual(result.assetHashes, f.request.expectedAssetHashes); assert.deepEqual(data.assetHashes, result.assetHashes); assert.deepEqual(f.calls, ['media', 'platform']);
   for (const [role, relative] of Object.entries(result.assets)) assert.equal(await hashFile(path.join(result.folder, relative)), result.assetHashes[role]);
   f.request.settings.platforms = []; f.request.settings.subtitle = false; f.request.settings.music = false;

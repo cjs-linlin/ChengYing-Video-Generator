@@ -1,0 +1,865 @@
+{
+  "version": "stage3-draft1",
+  "kind": "交互设计预览；不是生产页面",
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f",
+  "checks": [
+    "生成前仅原片/图片；原片时间与取消上传、选择图片状态可操作；生成进入成品；取消导出不记成功，临时目录不设默认",
+    "成片时间独立于原片；未保存取消保留编辑；保存只改当前平台，平台切换保留各自来源",
+    "设置中选择后仍须保存；取消不改默认；有默认可导出；失效目录引导重新选，成品顶部无目录栏",
+    "缺原片仍可选成片；单平台失败保留成片与其他封面、可重试；导出失败不记成功，重选目录可继续",
+    "四视图等高、图片比例正确、最小窗口/125%/150%无横溢；预览交互未调用业务后台，无网络/越界写入/控制台错误"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-publish.png",
+      "bytes": 294510,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-publish-upload.png",
+      "bytes": 300832,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-result.png",
+      "bytes": 382104,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-export-dialog.png",
+      "bytes": 230816,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-cover-editor.png",
+      "bytes": 359834,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-settings.png",
+      "bytes": 200204,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-settings-invalid.png",
+      "bytes": 200021,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-cover-missing-original.png",
+      "bytes": 330306,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-result-partial.png",
+      "bytes": 278336,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-export-failure.png",
+      "bytes": 348642,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-minimum.png",
+      "bytes": 134726,
+      "width": 824,
+      "height": 611
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-zoom-125.png",
+      "bytes": 300677,
+      "width": 1536,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-zoom-150.png",
+      "bytes": 263714,
+      "width": 1536,
+      "height": 900
+    }
+  ],
+  "layouts": [
+    {
+      "view": "publish",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 518.390625,
+          "height": 772,
+          "top": 104,
+          "right": 734.390625,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 758.390625,
+          "y": 104,
+          "width": 753.609375,
+          "height": 772,
+          "top": 104,
+          "right": 1512,
+          "bottom": 876,
+          "left": 758.390625
+        }
+      ],
+      "posters": [
+        {
+          "rect": {
+            "x": 331.46875,
+            "y": 201,
+            "width": 287.4375,
+            "height": 511,
+            "top": 201,
+            "right": 618.90625,
+            "bottom": 712,
+            "left": 331.46875
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "rect": {
+            "x": 386,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 422,
+            "bottom": 74,
+            "left": 386
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 1476,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 1512,
+            "bottom": 74,
+            "left": 1476
+          }
+        },
+        {
+          "text": "开始生成",
+          "rect": {
+            "x": 1397,
+            "y": 811,
+            "width": 90,
+            "height": 40,
+            "top": 811,
+            "right": 1487,
+            "bottom": 851,
+            "left": 1397
+          }
+        }
+      ]
+    },
+    {
+      "view": "result",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 518.390625,
+          "height": 772,
+          "top": 104,
+          "right": 734.390625,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 758.390625,
+          "y": 104,
+          "width": 753.609375,
+          "height": 772,
+          "top": 104,
+          "right": 1512,
+          "bottom": 876,
+          "left": 758.390625
+        }
+      ],
+      "posters": [
+        {
+          "rect": {
+            "x": 331.46875,
+            "y": 201,
+            "width": 287.4375,
+            "height": 511,
+            "top": 201,
+            "right": 618.90625,
+            "bottom": 712,
+            "left": 331.46875
+          },
+          "ratio": "9:16"
+        },
+        {
+          "rect": {
+            "x": 1001.875,
+            "y": 254,
+            "width": 266.625,
+            "height": 474,
+            "top": 254,
+            "right": 1268.5,
+            "bottom": 728,
+            "left": 1001.875
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "rect": {
+            "x": 386,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 422,
+            "bottom": 74,
+            "left": 386
+          }
+        },
+        {
+          "text": "导出视频与全部封面",
+          "rect": {
+            "x": 1278,
+            "y": 36,
+            "width": 188,
+            "height": 40,
+            "top": 36,
+            "right": 1466,
+            "bottom": 76,
+            "left": 1278
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 1476,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 1512,
+            "bottom": 74,
+            "left": 1476
+          }
+        },
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 997.1875,
+            "y": 811,
+            "width": 118,
+            "height": 40,
+            "top": 811,
+            "right": 1115.1875,
+            "bottom": 851,
+            "left": 997.1875
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 1127.1875,
+            "y": 811,
+            "width": 146,
+            "height": 40,
+            "top": 811,
+            "right": 1273.1875,
+            "bottom": 851,
+            "left": 1127.1875
+          }
+        }
+      ]
+    },
+    {
+      "view": "cover",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 518.390625,
+          "height": 772,
+          "top": 104,
+          "right": 734.390625,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 758.390625,
+          "y": 104,
+          "width": 753.609375,
+          "height": 772,
+          "top": 104,
+          "right": 1512,
+          "bottom": 876,
+          "left": 758.390625
+        }
+      ],
+      "posters": [
+        {
+          "rect": {
+            "x": 341.03125,
+            "y": 201,
+            "width": 268.3125,
+            "height": 477,
+            "top": 201,
+            "right": 609.34375,
+            "bottom": 678,
+            "left": 341.03125
+          },
+          "ratio": "9:16"
+        },
+        {
+          "rect": {
+            "x": 1040.125,
+            "y": 477,
+            "width": 190.125,
+            "height": 338,
+            "top": 477,
+            "right": 1230.25,
+            "bottom": 815,
+            "left": 1040.125
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "返回",
+          "rect": {
+            "x": 216,
+            "y": 42,
+            "width": 54,
+            "height": 28,
+            "top": 42,
+            "right": 270,
+            "bottom": 70,
+            "left": 216
+          }
+        },
+        {
+          "text": "取消",
+          "rect": {
+            "x": 1350,
+            "y": 36,
+            "width": 62,
+            "height": 40,
+            "top": 36,
+            "right": 1412,
+            "bottom": 76,
+            "left": 1350
+          }
+        },
+        {
+          "text": "保存封面",
+          "rect": {
+            "x": 1422,
+            "y": 36,
+            "width": 90,
+            "height": 40,
+            "top": 36,
+            "right": 1512,
+            "bottom": 76,
+            "left": 1422
+          }
+        }
+      ]
+    },
+    {
+      "view": "settings",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "panels": [],
+      "posters": [
+        {
+          "rect": {
+            "x": 331.46875,
+            "y": 201,
+            "width": 287.4375,
+            "height": 511,
+            "top": 201,
+            "right": 618.90625,
+            "bottom": 712,
+            "left": 331.46875
+          },
+          "ratio": "9:16"
+        },
+        {
+          "rect": {
+            "x": 1001.875,
+            "y": 254,
+            "width": 266.625,
+            "height": 474,
+            "top": 254,
+            "right": 1268.5,
+            "bottom": 728,
+            "left": 1001.875
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 997.1875,
+            "y": 811,
+            "width": 118,
+            "height": 40,
+            "top": 811,
+            "right": 1115.1875,
+            "bottom": 851,
+            "left": 997.1875
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 1127.1875,
+            "y": 811,
+            "width": 146,
+            "height": 40,
+            "top": 811,
+            "right": 1273.1875,
+            "bottom": 851,
+            "left": 1127.1875
+          }
+        }
+      ]
+    }
+  ],
+  "minimum": {
+    "width": 824,
+    "height": 611,
+    "scrollWidth": 824,
+    "main": {
+      "x": 160,
+      "y": 0,
+      "width": 664,
+      "height": 611,
+      "top": 0,
+      "right": 824,
+      "bottom": 611,
+      "left": 160
+    },
+    "panels": [
+      {
+        "x": 176,
+        "y": 76,
+        "width": 240.15625,
+        "height": 519,
+        "top": 76,
+        "right": 416.15625,
+        "bottom": 595,
+        "left": 176
+      },
+      {
+        "x": 428.15625,
+        "y": 76,
+        "width": 379.84375,
+        "height": 519,
+        "top": 76,
+        "right": 808,
+        "bottom": 595,
+        "left": 428.15625
+      }
+    ],
+    "posters": [
+      {
+        "rect": {
+          "x": 230.546875,
+          "y": 149,
+          "width": 131.0625,
+          "height": 233,
+          "top": 149,
+          "right": 361.609375,
+          "bottom": 382,
+          "left": 230.546875
+        },
+        "ratio": "9:16"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "",
+        "rect": {
+          "x": 330,
+          "y": 22,
+          "width": 36,
+          "height": 36,
+          "top": 22,
+          "right": 366,
+          "bottom": 58,
+          "left": 330
+        }
+      },
+      {
+        "text": "",
+        "rect": {
+          "x": 772,
+          "y": 22,
+          "width": 36,
+          "height": 36,
+          "top": 22,
+          "right": 808,
+          "bottom": 58,
+          "left": 772
+        }
+      },
+      {
+        "text": "开始生成",
+        "rect": {
+          "x": 709,
+          "y": 538,
+          "width": 82,
+          "height": 40,
+          "top": 538,
+          "right": 791,
+          "bottom": 578,
+          "left": 709
+        }
+      }
+    ]
+  },
+  "zoom": [
+    {
+      "factor": 1.25,
+      "width": 1229,
+      "height": 720,
+      "scrollWidth": 1229,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720,
+        "top": 0,
+        "right": 1228.800048828125,
+        "bottom": 720,
+        "left": 192
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 395.51251220703125,
+          "height": 592,
+          "top": 104,
+          "right": 611.5125122070312,
+          "bottom": 696,
+          "left": 216
+        },
+        {
+          "x": 635.5125122070312,
+          "y": 104,
+          "width": 569.2875366210938,
+          "height": 592,
+          "top": 104,
+          "right": 1204.800048828125,
+          "bottom": 696,
+          "left": 635.5125122070312
+        }
+      ],
+      "posters": [
+        {
+          "rect": {
+            "x": 317.2875061035156,
+            "y": 194.8000030517578,
+            "width": 192.9375,
+            "height": 343,
+            "top": 194.8000030517578,
+            "right": 510.2250061035156,
+            "bottom": 537.8000030517578,
+            "left": 317.2875061035156
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "rect": {
+            "x": 386,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 422,
+            "bottom": 74,
+            "left": 386
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 1168.800048828125,
+            "y": 38,
+            "width": 36,
+            "height": 36,
+            "top": 38,
+            "right": 1204.800048828125,
+            "bottom": 74,
+            "left": 1168.800048828125
+          }
+        },
+        {
+          "text": "开始生成",
+          "rect": {
+            "x": 1090.4000244140625,
+            "y": 631.2000122070312,
+            "width": 89.5999984741211,
+            "height": 40,
+            "top": 631.2000122070312,
+            "right": 1180.0000228881836,
+            "bottom": 671.2000122070312,
+            "left": 1090.4000244140625
+          }
+        }
+      ]
+    },
+    {
+      "factor": 1.5,
+      "width": 1024,
+      "height": 600,
+      "scrollWidth": 1024,
+      "main": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "panels": [
+        {
+          "x": 176,
+          "y": 76,
+          "width": 316.15625,
+          "height": 508,
+          "top": 76,
+          "right": 492.15625,
+          "bottom": 584,
+          "left": 176
+        },
+        {
+          "x": 504.15625,
+          "y": 76,
+          "width": 503.84375,
+          "height": 508,
+          "top": 76,
+          "right": 1008,
+          "bottom": 584,
+          "left": 504.15625
+        }
+      ],
+      "posters": [
+        {
+          "rect": {
+            "x": 270.22918701171875,
+            "y": 148.5,
+            "width": 127.6875,
+            "height": 227,
+            "top": 148.5,
+            "right": 397.91668701171875,
+            "bottom": 375.5,
+            "left": 270.22918701171875
+          },
+          "ratio": "9:16"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "rect": {
+            "x": 330,
+            "y": 22,
+            "width": 36,
+            "height": 36,
+            "top": 22,
+            "right": 366,
+            "bottom": 58,
+            "left": 330
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 972,
+            "y": 22,
+            "width": 36,
+            "height": 36,
+            "top": 22,
+            "right": 1008,
+            "bottom": 58,
+            "left": 972
+          }
+        },
+        {
+          "text": "开始生成",
+          "rect": {
+            "x": 910,
+            "y": 527.3333740234375,
+            "width": 81.33333587646484,
+            "height": 40,
+            "top": 527.3333740234375,
+            "right": 991.3333358764648,
+            "bottom": 567.3333740234375,
+            "left": 910
+          }
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f",
+    "pid": 10412,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 20168,
+        "title": "短视频工具 · 阶段3交互预览",
+        "size": [
+          1536,
+          900
+        ],
+        "bounds": {
+          "x": 504,
+          "y": 226,
+          "width": 1552,
+          "height": 939
+        },
+        "contentBounds": {
+          "x": 512,
+          "y": 257,
+          "width": 1536,
+          "height": 900
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\music\\8c6a54d7-9b33-481a-b7e1-96700ea5311d.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\music\\74247559-e823-42ee-aaf0-59c82227e9b2.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\music\\250b8b58-be6b-4937-9b3b-f8b8690eded3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\library-40763369-b2f8-4684-8053-cc6c7290c449.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-publish.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-publish-upload.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-result.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-export-dialog.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-cover-editor.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-settings.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-settings-invalid.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-cover-missing-original.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-result-partial.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-export-failure.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-zoom-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\438fcf3c-6649-4221-9aed-4d45c7526b1f\\screenshots\\stage3-zoom-150.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 10412,
+    "code": 0,
+    "signal": null
+  }
+}

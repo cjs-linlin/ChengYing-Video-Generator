@@ -1,0 +1,836 @@
+{
+  "role": "independent final UI regression",
+  "started": "2026-12-02T02:17:52.462Z",
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411",
+  "checks": [
+    "最终版本真实导出失败后，进入编辑/切平台/重开任务均清除旧目录错误",
+    "最终版本重开任务与真实播放帧后8种布局截图通过；全部持久产物字节不变、隔离审计无误"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-export-error.png",
+      "bytes": 584295,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "a2e5d69be7bcd2fc0b99658ace7c476e10e5eaf41c4da3560d4fed4411713a25"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-standard.png",
+      "bytes": 711146,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "62d841bca7b1e711f7c8d727a11ba44019906f664f4e9fb466bb1d98d16022a1"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-minimum.png",
+      "bytes": 320288,
+      "width": 1239,
+      "height": 921,
+      "sha256": "ed6cfe0cd19afe4807aeeed8947a384de2a7cf6fce053e381195bfe08df97429"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-125.png",
+      "bytes": 695184,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "5dd0d0e87ba4b6be3e8c231510ca9cf36bfab334d332d825d0f13a7e3efd9624"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-150.png",
+      "bytes": 634132,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "4c167f844d4381c2e0119f8503eff1eb9c063064a06acb62be1750019748c759"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-standard.png",
+      "bytes": 593325,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "f4a4ce0653ef987a90d6da1830e85719d334c26db1c825fae3848efb94d96ad0"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-minimum.png",
+      "bytes": 275244,
+      "width": 1239,
+      "height": 921,
+      "sha256": "124be6dfe6ffa448370d57d1499ab8153e5fc73115ee921125bb1a7d878bac60"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-125.png",
+      "bytes": 602330,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "9e95b7c3beb10fa587cf03b73a9de3a77a85de54b236b531a43c335812875814"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-150.png",
+      "bytes": 562618,
+      "width": 2304,
+      "height": 1350,
+      "sha256": "11c73fd9bb7a556d8298c4dfd252e735131a87714517edc9967cbd45be1e6c45"
+    }
+  ],
+  "layouts": [
+    {
+      "label": "result-standard",
+      "zoom": 1,
+      "width": 1536,
+      "height": 900,
+      "scroll": 1536,
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 508.79168701171875,
+          "height": 772,
+          "top": 104,
+          "right": 724.7916870117188,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 748.7916870117188,
+          "y": 104,
+          "width": 763.2083740234375,
+          "height": 772,
+          "top": 104,
+          "right": 1512.0000610351562,
+          "bottom": 876,
+          "left": 748.7916870117188
+        }
+      ],
+      "actions": [
+        {
+          "text": "导出视频与全部封面",
+          "rect": {
+            "x": 1248.666748046875,
+            "y": 35.66666793823242,
+            "width": 191.33334350585938,
+            "height": 40,
+            "top": 35.66666793823242,
+            "right": 1440.0000915527344,
+            "bottom": 75.66666793823242,
+            "left": 1248.666748046875
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 1450,
+            "y": 37.66666793823242,
+            "width": 36,
+            "height": 36,
+            "top": 37.66666793823242,
+            "right": 1486,
+            "bottom": 73.66666793823242,
+            "left": 1450
+          }
+        },
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 989.0625,
+            "y": 811.3333740234375,
+            "width": 121.33333587646484,
+            "height": 40,
+            "top": 811.3333740234375,
+            "right": 1110.3958358764648,
+            "bottom": 851.3333740234375,
+            "left": 989.0625
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 1122.3958740234375,
+            "y": 811.3333740234375,
+            "width": 149.33334350585938,
+            "height": 40,
+            "top": 811.3333740234375,
+            "right": 1271.7292175292969,
+            "bottom": 851.3333740234375,
+            "left": 1122.3958740234375
+          }
+        }
+      ]
+    },
+    {
+      "label": "result-minimum",
+      "zoom": 1,
+      "width": 826,
+      "height": 614,
+      "scroll": 826,
+      "panels": [
+        {
+          "x": 176,
+          "y": 80,
+          "width": 236.3541717529297,
+          "height": 518,
+          "top": 80,
+          "right": 412.3541717529297,
+          "bottom": 598,
+          "left": 176
+        },
+        {
+          "x": 424.35418701171875,
+          "y": 80,
+          "width": 385.6458435058594,
+          "height": 518,
+          "top": 80,
+          "right": 810.0000305175781,
+          "bottom": 598,
+          "left": 424.35418701171875
+        }
+      ],
+      "actions": [
+        {
+          "text": "导出视频与全部封面",
+          "rect": {
+            "x": 587.7291870117188,
+            "y": 19.666667938232422,
+            "width": 183.33334350585938,
+            "height": 40,
+            "top": 19.666667938232422,
+            "right": 771.0625305175781,
+            "bottom": 59.66666793823242,
+            "left": 587.7291870117188
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 781.0625,
+            "y": 21.666667938232422,
+            "width": 25.33333396911621,
+            "height": 36,
+            "top": 21.666667938232422,
+            "right": 806.3958339691162,
+            "bottom": 57.66666793823242,
+            "left": 781.0625
+          }
+        },
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 483.84375,
+            "y": 541.3333740234375,
+            "width": 113.33333587646484,
+            "height": 40,
+            "top": 541.3333740234375,
+            "right": 597.1770858764648,
+            "bottom": 581.3333740234375,
+            "left": 483.84375
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 609.1771240234375,
+            "y": 541.3333740234375,
+            "width": 141.33334350585938,
+            "height": 40,
+            "top": 541.3333740234375,
+            "right": 750.5104675292969,
+            "bottom": 581.3333740234375,
+            "left": 609.1771240234375
+          }
+        }
+      ]
+    },
+    {
+      "label": "result-125",
+      "zoom": 1.25,
+      "width": 1229,
+      "height": 720,
+      "scroll": 1229,
+      "panels": [
+        {
+          "x": 216.00001525878906,
+          "y": 104.00000762939453,
+          "width": 385.91668701171875,
+          "height": 592.0000610351562,
+          "top": 104.00000762939453,
+          "right": 601.9167022705078,
+          "bottom": 696.0000686645508,
+          "left": 216.00001525878906
+        },
+        {
+          "x": 625.9166870117188,
+          "y": 104.00000762939453,
+          "width": 578.8833618164062,
+          "height": 592.0000610351562,
+          "top": 104.00000762939453,
+          "right": 1204.800048828125,
+          "bottom": 696.0000686645508,
+          "left": 625.9166870117188
+        }
+      ],
+      "actions": [
+        {
+          "text": "导出视频与全部封面",
+          "rect": {
+            "x": 941.7333984375,
+            "y": 35.733333587646484,
+            "width": 191.06668090820312,
+            "height": 40.000003814697266,
+            "top": 35.733333587646484,
+            "right": 1132.8000793457031,
+            "bottom": 75.73333740234375,
+            "left": 941.7333984375
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 1142.800048828125,
+            "y": 37.733333587646484,
+            "width": 36,
+            "height": 36,
+            "top": 37.733333587646484,
+            "right": 1178.800048828125,
+            "bottom": 73.73333358764648,
+            "left": 1142.800048828125
+          }
+        },
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 774.2916870117188,
+            "y": 631.4666748046875,
+            "width": 121.0666732788086,
+            "height": 40.000003814697266,
+            "top": 631.4666748046875,
+            "right": 895.3583602905273,
+            "bottom": 671.4666786193848,
+            "left": 774.2916870117188
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 907.3583984375,
+            "y": 631.4666748046875,
+            "width": 149.06668090820312,
+            "height": 40.000003814697266,
+            "top": 631.4666748046875,
+            "right": 1056.4250793457031,
+            "bottom": 671.4666786193848,
+            "left": 907.3583984375
+          }
+        }
+      ]
+    },
+    {
+      "label": "result-150",
+      "zoom": 1.5,
+      "width": 1024,
+      "height": 600,
+      "scroll": 1024,
+      "panels": [
+        {
+          "x": 176,
+          "y": 80,
+          "width": 311.59722900390625,
+          "height": 504,
+          "top": 80,
+          "right": 487.59722900390625,
+          "bottom": 584,
+          "left": 176
+        },
+        {
+          "x": 499.59722900390625,
+          "y": 80,
+          "width": 508.40277099609375,
+          "height": 504,
+          "top": 80,
+          "right": 1008,
+          "bottom": 584,
+          "left": 499.59722900390625
+        }
+      ],
+      "actions": [
+        {
+          "text": "导出视频与全部封面",
+          "rect": {
+            "x": 752.2222290039062,
+            "y": 19.55555534362793,
+            "width": 183.7777862548828,
+            "height": 40,
+            "top": 19.55555534362793,
+            "right": 936.0000152587891,
+            "bottom": 59.55555534362793,
+            "left": 752.2222290039062
+          }
+        },
+        {
+          "text": "",
+          "rect": {
+            "x": 946,
+            "y": 21.55555534362793,
+            "width": 36,
+            "height": 36,
+            "top": 21.55555534362793,
+            "right": 982,
+            "bottom": 57.55555534362793,
+            "left": 946
+          }
+        },
+        {
+          "text": "编辑封面",
+          "rect": {
+            "x": 620.0208129882812,
+            "y": 527.1111450195312,
+            "width": 113.77777862548828,
+            "height": 40,
+            "top": 527.1111450195312,
+            "right": 733.7985916137695,
+            "bottom": 567.1111450195312,
+            "left": 620.0208129882812
+          }
+        },
+        {
+          "text": "导出当前封面",
+          "rect": {
+            "x": 745.7986450195312,
+            "y": 527.1111450195312,
+            "width": 141.7777862548828,
+            "height": 40,
+            "top": 527.1111450195312,
+            "right": 887.5764312744141,
+            "bottom": 567.1111450195312,
+            "left": 745.7986450195312
+          }
+        }
+      ]
+    },
+    {
+      "label": "editor-standard",
+      "zoom": 1,
+      "width": 1536,
+      "height": 900,
+      "scroll": 1536,
+      "panels": [
+        {
+          "x": 216,
+          "y": 104,
+          "width": 508.79168701171875,
+          "height": 772,
+          "top": 104,
+          "right": 724.7916870117188,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 748.7916870117188,
+          "y": 104,
+          "width": 763.2083740234375,
+          "height": 772,
+          "top": 104,
+          "right": 1512.0000610351562,
+          "bottom": 876,
+          "left": 748.7916870117188
+        }
+      ],
+      "actions": [
+        {
+          "text": "返回",
+          "rect": {
+            "x": 242,
+            "y": 35.66666793823242,
+            "width": 60,
+            "height": 40,
+            "top": 35.66666793823242,
+            "right": 302,
+            "bottom": 75.66666793823242,
+            "left": 242
+          }
+        },
+        {
+          "text": "取消",
+          "rect": {
+            "x": 1325.3333740234375,
+            "y": 35.66666793823242,
+            "width": 61.333335876464844,
+            "height": 40,
+            "top": 35.66666793823242,
+            "right": 1386.6667098999023,
+            "bottom": 75.66666793823242,
+            "left": 1325.3333740234375
+          }
+        },
+        {
+          "text": "保存封面",
+          "rect": {
+            "x": 1396.666748046875,
+            "y": 35.66666793823242,
+            "width": 89.33333587646484,
+            "height": 40,
+            "top": 35.66666793823242,
+            "right": 1486.0000839233398,
+            "bottom": 75.66666793823242,
+            "left": 1396.666748046875
+          }
+        },
+        {
+          "text": "使用当前画面",
+          "rect": {
+            "x": 582.7916870117188,
+            "y": 811.3333740234375,
+            "width": 117.33333587646484,
+            "height": 40,
+            "top": 811.3333740234375,
+            "right": 700.1250228881836,
+            "bottom": 851.3333740234375,
+            "left": 582.7916870117188
+          }
+        }
+      ]
+    },
+    {
+      "label": "editor-minimum",
+      "zoom": 1,
+      "width": 826,
+      "height": 614,
+      "scroll": 826,
+      "panels": [
+        {
+          "x": 176,
+          "y": 80,
+          "width": 236.3541717529297,
+          "height": 518,
+          "top": 80,
+          "right": 412.3541717529297,
+          "bottom": 598,
+          "left": 176
+        },
+        {
+          "x": 424.35418701171875,
+          "y": 80,
+          "width": 385.6458435058594,
+          "height": 518,
+          "top": 80,
+          "right": 810.0000305175781,
+          "bottom": 598,
+          "left": 424.35418701171875
+        }
+      ],
+      "actions": [
+        {
+          "text": "返回",
+          "rect": {
+            "x": 202,
+            "y": 19.666667938232422,
+            "width": 60,
+            "height": 40,
+            "top": 19.666667938232422,
+            "right": 262,
+            "bottom": 59.66666793823242,
+            "left": 202
+          }
+        },
+        {
+          "text": "取消",
+          "rect": {
+            "x": 639.3333740234375,
+            "y": 19.666667938232422,
+            "width": 53.333335876464844,
+            "height": 40,
+            "top": 19.666667938232422,
+            "right": 692.6667098999023,
+            "bottom": 59.66666793823242,
+            "left": 639.3333740234375
+          }
+        },
+        {
+          "text": "保存封面",
+          "rect": {
+            "x": 702.6666870117188,
+            "y": 19.666667938232422,
+            "width": 81.33333587646484,
+            "height": 40,
+            "top": 19.666667938232422,
+            "right": 784.0000228881836,
+            "bottom": 59.66666793823242,
+            "left": 702.6666870117188
+          }
+        },
+        {
+          "text": "使用当前画面",
+          "rect": {
+            "x": 286.35418701171875,
+            "y": 541.3333740234375,
+            "width": 109.33333587646484,
+            "height": 40,
+            "top": 541.3333740234375,
+            "right": 395.6875228881836,
+            "bottom": 581.3333740234375,
+            "left": 286.35418701171875
+          }
+        }
+      ]
+    },
+    {
+      "label": "editor-125",
+      "zoom": 1.25,
+      "width": 1229,
+      "height": 720,
+      "scroll": 1229,
+      "panels": [
+        {
+          "x": 216.00001525878906,
+          "y": 104.00000762939453,
+          "width": 385.91668701171875,
+          "height": 592.0000610351562,
+          "top": 104.00000762939453,
+          "right": 601.9167022705078,
+          "bottom": 696.0000686645508,
+          "left": 216.00001525878906
+        },
+        {
+          "x": 625.9166870117188,
+          "y": 104.00000762939453,
+          "width": 578.8833618164062,
+          "height": 592.0000610351562,
+          "top": 104.00000762939453,
+          "right": 1204.800048828125,
+          "bottom": 696.0000686645508,
+          "left": 625.9166870117188
+        }
+      ],
+      "actions": [
+        {
+          "text": "返回",
+          "rect": {
+            "x": 242.00001525878906,
+            "y": 35.733333587646484,
+            "width": 60.000003814697266,
+            "height": 40.000003814697266,
+            "top": 35.733333587646484,
+            "right": 302.0000190734863,
+            "bottom": 75.73333740234375,
+            "left": 242.00001525878906
+          }
+        },
+        {
+          "text": "取消",
+          "rect": {
+            "x": 1018.666748046875,
+            "y": 35.733333587646484,
+            "width": 61.06666946411133,
+            "height": 40.000003814697266,
+            "top": 35.733333587646484,
+            "right": 1079.7334175109863,
+            "bottom": 75.73333740234375,
+            "left": 1018.666748046875
+          }
+        },
+        {
+          "text": "保存封面",
+          "rect": {
+            "x": 1089.7333984375,
+            "y": 35.733333587646484,
+            "width": 89.0666732788086,
+            "height": 40.000003814697266,
+            "top": 35.733333587646484,
+            "right": 1178.8000717163086,
+            "bottom": 75.73333740234375,
+            "left": 1089.7333984375
+          }
+        },
+        {
+          "text": "使用当前画面",
+          "rect": {
+            "x": 460.3166809082031,
+            "y": 631.4666748046875,
+            "width": 117.0666732788086,
+            "height": 40.000003814697266,
+            "top": 631.4666748046875,
+            "right": 577.3833541870117,
+            "bottom": 671.4666786193848,
+            "left": 460.3166809082031
+          }
+        }
+      ]
+    },
+    {
+      "label": "editor-150",
+      "zoom": 1.5,
+      "width": 1024,
+      "height": 600,
+      "scroll": 1024,
+      "panels": [
+        {
+          "x": 176,
+          "y": 80,
+          "width": 311.59722900390625,
+          "height": 504,
+          "top": 80,
+          "right": 487.59722900390625,
+          "bottom": 584,
+          "left": 176
+        },
+        {
+          "x": 499.59722900390625,
+          "y": 80,
+          "width": 508.40277099609375,
+          "height": 504,
+          "top": 80,
+          "right": 1008,
+          "bottom": 584,
+          "left": 499.59722900390625
+        }
+      ],
+      "actions": [
+        {
+          "text": "返回",
+          "rect": {
+            "x": 202,
+            "y": 19.55555534362793,
+            "width": 60,
+            "height": 40,
+            "top": 19.55555534362793,
+            "right": 262,
+            "bottom": 59.55555534362793,
+            "left": 202
+          }
+        },
+        {
+          "text": "取消",
+          "rect": {
+            "x": 836.4444580078125,
+            "y": 19.55555534362793,
+            "width": 53.77777862548828,
+            "height": 40,
+            "top": 19.55555534362793,
+            "right": 890.2222366333008,
+            "bottom": 59.55555534362793,
+            "left": 836.4444580078125
+          }
+        },
+        {
+          "text": "保存封面",
+          "rect": {
+            "x": 900.2222290039062,
+            "y": 19.55555534362793,
+            "width": 81.77777862548828,
+            "height": 40,
+            "top": 19.55555534362793,
+            "right": 982.0000076293945,
+            "bottom": 59.55555534362793,
+            "left": 900.2222290039062
+          }
+        },
+        {
+          "text": "使用当前画面",
+          "rect": {
+            "x": 360.9305725097656,
+            "y": 527.1111450195312,
+            "width": 109.77777862548828,
+            "height": 40,
+            "top": 527.1111450195312,
+            "right": 470.7083511352539,
+            "bottom": 567.1111450195312,
+            "left": 360.9305725097656
+          }
+        }
+      ]
+    }
+  ],
+  "taskFolder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583",
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411",
+    "pid": 37512,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 4504,
+        "title": "短视频工作台",
+        "size": [
+          1536,
+          900
+        ],
+        "bounds": {
+          "x": 77,
+          "y": 39,
+          "width": 1551,
+          "height": 938
+        },
+        "contentBounds": {
+          "x": 85,
+          "y": 69,
+          "width": 1536,
+          "height": 900
+        },
+        "zoom": 1.5
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop\\task-thumbnails",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop\\task-locks",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\app-data\\short-video-desktop\\task-locks\\2026-12-02T02-11-13-942Z-2aea2583",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\.studio-write-b06ff20a-871d-4698-a94d-28d84e0aeea7.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-export-error.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\.studio-write-8b4b688e-0255-4774-8c88-5be488160fa2.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\.studio-write-e04e0ab9-fc45-4ff5-81ca-ac6f3240d93f.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-standard.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-result-150.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-standard.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\screenshots\\final-editor-150.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      }
+    ],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 37512,
+    "code": 0,
+    "signal": null
+  },
+  "logs": {
+    "stdout": "\r\n",
+    "stderr": ""
+  },
+  "finished": "2026-12-02T02:18:06.364Z"
+}

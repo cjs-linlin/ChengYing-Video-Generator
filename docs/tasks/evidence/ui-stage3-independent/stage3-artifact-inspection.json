@@ -1,0 +1,129 @@
+{
+  "created": "2026-12-02T02:14:30.729Z",
+  "ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1080,
+        "height": 1920,
+        "duration": "1.500000"
+      },
+      {
+        "codec_name": "aac",
+        "duration": "1.300000"
+      }
+    ],
+    "format": {
+      "duration": "1.500000",
+      "size": "549239"
+    }
+  },
+  "images": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\任务素材\\cover-image-1b33bd5e-720b-47c3-bf20-37d0fd8cb1ad.png",
+      "size": [
+        1376,
+        768
+      ],
+      "format": "PNG"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\平台素材\\小红书\\封面.jpg",
+      "size": [
+        1080,
+        1440
+      ],
+      "format": "JPEG"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\平台素材\\抖音\\封面.jpg",
+      "size": [
+        1080,
+        1920
+      ],
+      "format": "JPEG"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\55c751be-9185-4635-b688-b2afbb2e3411\\documents\\短视频工作台\\任务\\2026-12-02T02-11-13-942Z-2aea2583\\平台素材\\视频号\\封面.jpg",
+      "size": [
+        1080,
+        1920
+      ],
+      "format": "JPEG"
+    }
+  ],
+  "hashes": [
+    {
+      "file": "desktop/main.cjs",
+      "sha256": "b042545c490b420b0b6f57ba0b17280c09560b14134d29bbefedcf19dce38874"
+    },
+    {
+      "file": "desktop/preload.cjs",
+      "sha256": "cfa7a4f47a33e748cb52b9ba75c35644ae30af911f32dd5883ca5cd1eac1f087"
+    },
+    {
+      "file": "desktop/core/task-service.cjs",
+      "sha256": "f0141c50a286896bdc97b15a83130ca59e41832ec2519a279666324a8506bdff"
+    },
+    {
+      "file": "desktop/core/cover-source.cjs",
+      "sha256": "6b1f3b0773cb27b970bf432c3e3f05c0df4a884fd9acf6c80cb229c368dab0b9"
+    },
+    {
+      "file": "desktop/core/export-service.cjs",
+      "sha256": "b2b885129acd7e2f76bbf01a84195264cf6e3e8b6b3ccbe87ed474d736a31759"
+    },
+    {
+      "file": "src/App.vue",
+      "sha256": "c616fe27ba797bf057737dad088e8d74af7b3067652edc88f459a2b3aaeaa5fd"
+    },
+    {
+      "file": "src/cover/MediaPreview.vue",
+      "sha256": "82a62959a7976ecf20db616f5b5b57b212aaf68f128336bb6e49f72fd1f587d0"
+    },
+    {
+      "file": "src/cover/stage3.css",
+      "sha256": "62394a4a1523baf0ea5befaef840b8e1f82ca7e6fbc70bb86d0a3da1b249153b"
+    },
+    {
+      "file": "platform_assets.py",
+      "sha256": "7fef16c9c33417043c9ac5f15fc379f6975962e1bcb3ec3d1cfafbb9a1f8f071"
+    },
+    {
+      "file": "dist/index.html",
+      "sha256": "d74d69dfa953523f505639c1cedae167972391c47826e713f07e8d784f3a10a5"
+    },
+    {
+      "file": "tests/ui-stage3-independent.cjs",
+      "sha256": "1b1875c22b38a2d6c7f2b2365f35b96fb916373337b1341e0074bae85d15e456"
+    },
+    {
+      "file": "dist/assets/index-RapvqWnH.js",
+      "sha256": "ccf8d51c1c9c8be637eddc0ec944311e1b034bcefd4857a3e71ab5de5fb7a793"
+    },
+    {
+      "file": "dist/assets/index-yQYjpzCU.css",
+      "sha256": "28846e0fef767ef38d765534593591582bd3cca7e5f3e6f96ae9f513c38cf917"
+    }
+  ],
+  "contrast": [
+    {
+      "label": "primary",
+      "ratio": 12.899645157278705
+    },
+    {
+      "label": "info",
+      "ratio": 5.6827339912466925
+    },
+    {
+      "label": "secondary on white",
+      "ratio": 5.2071222409654805
+    },
+    {
+      "label": "error",
+      "ratio": 5.509807981208673
+    }
+  ]
+}

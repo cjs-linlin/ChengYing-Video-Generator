@@ -3,6 +3,8 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import MaterialLibrary from './MaterialLibrary.vue';
 import TaskHome from './home/TaskHome.vue';
 import StudioSidebar from './home/StudioSidebar.vue';
+import MediaPreview from './cover/MediaPreview.vue';
+import ConfigRow from './library/ConfigRow.vue';
 import { useTaskList } from './home/useTaskList.mjs';
 import 'virtual:studio-v12-tokens.css';
 import './desktop-home.css';
@@ -26,12 +28,13 @@ const { tasks, loading: tasksLoading, listError: tasksError, currentPage: taskPa
 const busy = ref(false), status = ref(''), error = ref(''), result = ref(null);
 const initializingDraft = ref(true), templateApplying = ref(false), configApplying = ref(false), taskLoading = ref(false), draftEpoch = ref(0);
 const templates = ref([]), defaultTemplateId = ref(null), templatePicker = ref(''), appliedTemplateRef = ref(null), templateNotice = ref(''), libraryView = ref(null);
-const draftLocked = computed(() => busy.value || platformBusy.value || initializingDraft.value || templateApplying.value || configApplying.value || taskLoading.value);
+const draftLocked = computed(() => busy.value || platformBusy.value || initializingDraft.value || templateApplying.value || configApplying.value || taskLoading.value || settingsBusy.value || coverImageBusy.value);
 let uiRevision = 0, previewFontRevision = 0, voicePreviewRequest = 0;
 const previewFontFamily = ref('PersonalCoverFont');
 const manualSettingsOpen = ref(false), coverStyleOpen = ref(false), currentTaskId = ref(''), resultSourceVideo = ref(null), resultPlatforms = ref([]), savedPlatformStates = ref({}), platformAssetDirty = ref({});
 const platformOptions = [{ id:'xiaohongshu', name:'小红书' }, { id:'douyin', name:'抖音' }, { id:'shipinhao', name:'视频号' }];
 const sourcePlayer = ref(null);
+const sourceSize = ref({width:0,height:0});
 const sourceDuration = ref(0), sourcePlaying = ref(false), voiceAuditionPlayer = ref(null), voiceAuditionPlaying = ref(false);
 const creationPlatformOptions = ['douyin', 'xiaohongshu', 'shipinhao'].map(id => platformOptions.find(x => x.id === id));
 const configEntries = [{ id:'voice', label:'配音', icon:'mic' }, { id:'subtitle', label:'字幕样式', icon:'subtitle' }, { id:'music', label:'背景音乐', icon:'music' }, { id:'cover', label:'封面样式', icon:'image' }];
@@ -41,7 +44,7 @@ const sourceFileDetails = computed(() => {
   const size = video.value?.size;
   return type + (Number.isFinite(size) ? (size < 1024 * 1024 ? ` · ${(size / 1024).toFixed(1)} KB` : ` · ${(size / 1024 / 1024).toFixed(1)} MB`) : ' · 本地素材');
 });
-function setVideoMetadata(event) { sourceDuration.value = Number.isFinite(event.target.duration) ? event.target.duration : 0; }
+function setVideoMetadata(event) { sourceDuration.value = Number.isFinite(event.target.duration) ? event.target.duration : 0;sourceSize.value={width:event.target.videoWidth,height:event.target.videoHeight}; }
 async function toggleSourcePreview() {
   if (!sourcePlayer.value) return;
   try { if (sourcePlayer.value.paused) await sourcePlayer.value.play(); else sourcePlayer.value.pause(); }
@@ -65,11 +68,47 @@ async function listenToVoice() {
   try { await voiceAuditionPlayer.value.play(); if (request.id === voicePreviewRequest && request.revision === uiRevision) voiceAuditionPlaying.value = true; }
   catch { if (request.id === voicePreviewRequest && request.revision === uiRevision) error.value = '试听音频无法播放，请稍后重试。'; }
 }
-watch(video, () => { sourceDuration.value = 0; sourcePlaying.value = false; });
+watch(video, () => { sourceDuration.value = 0; sourcePlaying.value = false;sourceSize.value={width:0,height:0}; });
 
 const previewNotice = ref('');
 const previewRequests = new Map();
 const exportDirectory = ref('');
+const settingsOpen = ref(false), settingsDirectory = ref(''), settingsError = ref(''), settingsBusy = ref(false);
+const coverSource = ref(newCoverSource()), coverImage = ref(null), exportScript = ref(true);
+const coverImageBusy=ref(false);
+const coverPicker = ref(null), originalPicker = ref(null), coverPickTime = ref(0);
+let coverEditorBefore = null;
+let coverEditorAssetDirtyBefore = false;
+function newCoverSource() { return {version:1,kind:'original',source_id:'single-source',original_seconds:0,final_seconds:0,image_ref:null,snapshot:{}}; }
+function rowSource(row) { return row?.cover_source || {...newCoverSource(),original_seconds:Number(row?.frame_seconds)||0}; }
+const currentCoverSource = computed(()=>rowSource(currentPlatform.value));
+function sourceText(source) { if(!source||source.version!==1)return '来源不可读取';return source.kind==='image'?'自定义图片':`${source.kind==='final'?'成片选帧':'原片截帧'} · ${Number(source.kind==='final'?source.final_seconds:source.original_seconds).toFixed(2)} 秒`; }
+const coverPreviewSource = computed(()=>page.value==='cover-edit'?currentCoverSource.value:coverSource.value);
+const coverPreviewImage = computed(()=>coverPreviewSource.value.kind==='image'?(page.value==='cover-edit'?currentPlatform.value?.coverImage?.url:coverImage.value?.url):'');
+const coverPreviewVideo = computed(()=>coverPreviewSource.value.kind==='image'?'':coverPreviewSource.value.kind==='final'?result.value?.video:(page.value==='cover-edit'?resultSourceVideo.value?.url:video.value?.url));
+const coverPreviewSeconds = computed(()=>coverPreviewSource.value.kind==='final'?coverPreviewSource.value.final_seconds:coverPreviewSource.value.original_seconds);
+function seekCoverPreview(event) { const node=event.target,seconds=Number(coverPreviewSeconds.value);if(node?.readyState>=1&&Number.isFinite(node.duration)&&node.duration>0&&Number.isFinite(seconds))node.currentTime=Math.min(seconds,Math.max(0,node.duration-.05)); }
+watch(coverPreviewSeconds,()=>nextTick(()=>{document.querySelectorAll('.stage3-live-cover video,.cover-live video').forEach(node=>seekCoverPreview({target:node}));}));
+async function chooseCoverImage(editing=false) {
+  if(draftLocked.value)return;const revision=uiRevision;error.value='';platformNotice.value='';coverImageBusy.value=true;
+  try {const chosen=await window.studio.selectCoverImage();if(!chosen||chosen.cancelled||revision!==uiRevision)return;if(chosen.error)throw Error(chosen.error);
+    const source={...(editing?currentCoverSource.value:coverSource.value),kind:'image',image_ref:null,image_token:chosen.token,snapshot:{}};
+    if(editing){currentPlatform.value.cover_source=source;currentPlatform.value.coverImage=chosen;}else{coverSource.value=source;coverImage.value=chosen;}
+  }catch(e){if(editing)platformNotice.value=e.message;else error.value=e.message;}finally{coverImageBusy.value=false;}
+}
+function useOriginalCover() {coverSource.value={...coverSource.value,kind:'original',image_ref:null};delete coverSource.value.image_token;}
+function captureFinalFrame() {if(!currentPlatform.value)return;currentPlatform.value.cover_source={...currentCoverSource.value,kind:'final',final_seconds:Math.max(0,Number(coverPickTime.value.toFixed(2))),image_ref:null};delete currentPlatform.value.cover_source.image_token;}
+async function openPublish() {if(draftLocked.value)return;if(!script.value.trim()||!video.value){error.value='请填写口播稿并选择一段视频。';return;}error.value='';page.value='publish';}
+async function openExportSettings() {
+  if(draftLocked.value)return;
+  if(page.value==='library'&&libraryView.value?.confirmLeave&&!await libraryView.value.confirmLeave())return;
+  if(page.value==='cover-edit'&&!await discardCoverEditor())return;
+  settingsError.value='';settingsBusy.value=true;
+  try{const loaded=await window.studio.getExportDirectory();if(loaded.error&&!loaded.invalid)throw Error(loaded.error);exportDirectory.value=loaded.directory||'';settingsDirectory.value=exportDirectory.value;settingsError.value=loaded.invalid?loaded.error||'默认目录不可用，请重新选择或清除。':'';settingsOpen.value=true;}
+  catch(e){error.value=e.message;platformNotice.value=e.message;}finally{settingsBusy.value=false;}
+}
+async function chooseSettingsDirectory() {settingsBusy.value=true;settingsError.value='';try{const chosen=await window.studio.selectExportDirectory();if(chosen?.error)throw Error(chosen.error);if(chosen?.directory)settingsDirectory.value=chosen.directory;}catch(e){settingsError.value=e.message;}finally{settingsBusy.value=false;}}
+async function saveExportSettings() {settingsBusy.value=true;settingsError.value='';try{const saved=await window.studio.saveExportDirectory({directory:settingsDirectory.value});if(saved.error)throw Error(saved.error);if(saved.ok){exportDirectory.value=saved.directory||'';settingsOpen.value=false;}}catch(e){settingsError.value=e.message;}finally{settingsBusy.value=false;}}
 const coverTitle = ref(''), logo = ref(null), maskImage = ref(null), maskMode = ref('white'), maskOpacity = ref(50), logoPosition = ref('right'), logoSize = ref(22), titlePosition = ref('middle'), titleAlign = ref('center'), titleColor = ref('#161616'), titleFont = ref('Microsoft YaHei'), titleSize = ref(84), titleWeight = ref('normal'), titleOutline = ref(true), titleEffect = ref('plain');
 const coverFonts = ref([]), customFont = ref(null);
 let loadedFontFace = null;
@@ -103,7 +142,7 @@ function coverSettings(row) { return { ...row, mask_mode: maskMode.value, mask_o
 const selectedPlatforms = ref(platformOptions.map(x => x.id)), activePlatform = ref('xiaohongshu'), platformData = ref({}), platformBusy = ref(false), platformNotice = ref(''), platformAssetsReady = ref(true);
 const currentPlatform = computed(() => platformData.value[activePlatform.value]);
 const resultPlatformOptions = computed(() => platformOptions.filter(item => resultPlatforms.value.includes(item.id)));
-const coverKeys = ['cover_text','frame_seconds','mask_mode','mask_opacity','logo_position','logo_size','title_position','title_color','title_align','title_font','title_size','title_weight','title_outline','title_effect'];
+const coverKeys = ['cover_text','frame_seconds','cover_source','mask_mode','mask_opacity','logo_position','logo_size','title_position','title_color','title_align','title_font','title_size','title_weight','title_outline','title_effect'];
 function coverSnapshot(row) { return JSON.stringify(Object.fromEntries(coverKeys.map(key => [key, row?.[key] ?? null]))); }
 function platformDirty(key) {
   const row = platformData.value[key]; if (!row) return false;
@@ -113,6 +152,8 @@ function platformDirty(key) {
 function markAssetDirty() { if (page.value === 'cover-edit') platformAssetDirty.value[activePlatform.value] = true; }
 async function navigateTo(target) {
   if (draftLocked.value) return;
+  if (target==='settings') return openExportSettings();
+  if (page.value==='cover-edit' && !await discardCoverEditor()) return;
   if (page.value === 'library' && target !== 'library' && libraryView.value?.confirmLeave && !await libraryView.value.confirmLeave()) return;
   if ((page.value === 'cover-edit' || page.value === 'result') && Object.keys(platformData.value).some(platformDirty) && ['create','tasks','library'].includes(target)) {
     try { await ElMessageBox.confirm('当前平台有未保存的封面调整。离开后草稿可能在打开其他任务或重新生成时丢失，确定继续吗？', '未保存的调整', { type:'warning', confirmButtonText:'继续离开', cancelButtonText:'留在当前页' }); }
@@ -125,8 +166,15 @@ async function navigateTo(target) {
   }
   if (target === 'tasks') await showTasks(); else { error.value = ''; page.value = target; }
 }
-function openCoverEditor() { if (currentPlatform.value) { page.value = 'cover-edit'; nextTick(() => window.scrollTo(0, 0)); } }
+async function openCoverEditor() { if (currentPlatform.value && !draftLocked.value) { exportFailed.value=false;platformNotice.value='';platformBusy.value=true;try{const captured=await window.studio.capturePlatformDraft(activePlatform.value);if(captured?.error)throw Error(captured.error);coverEditorBefore=JSON.parse(JSON.stringify(currentPlatform.value));coverEditorAssetDirtyBefore=!!platformAssetDirty.value[activePlatform.value];coverPickTime.value=currentCoverSource.value.final_seconds||0;page.value = 'cover-edit';}catch(e){platformNotice.value=e.message;}finally{platformBusy.value=false;} } }
+async function discardCoverEditor() {
+  if(page.value!=='cover-edit')return true;
+  if(platformDirty(activePlatform.value)){try{await ElMessageBox.confirm('当前封面有未保存的调整。','放弃未保存修改',{confirmButtonText:'放弃修改',cancelButtonText:'继续编辑',customClass:'stage1-dialog',type:'warning'});}catch{return false;}}
+  if(coverEditorBefore){platformData.value[activePlatform.value]=JSON.parse(JSON.stringify(coverEditorBefore));platformAssetDirty.value[activePlatform.value]=coverEditorAssetDirtyBefore;applyCoverStyle(currentPlatform.value);await activatePlatformAssets(activePlatform.value);}
+  coverEditorBefore=null;page.value='result';platformNotice.value='';return true;
+}
 async function showResult() {
+  if(page.value==='cover-edit'){await discardCoverEditor();return;}
   if (page.value === 'cover-edit' && currentPlatform.value && platformAssetsReady.value) {
     Object.assign(currentPlatform.value, coverSettings(currentPlatform.value));
     const captured = await window.studio.capturePlatformDraft(activePlatform.value);
@@ -152,6 +200,7 @@ async function activatePlatformAssets(key) {
 }
 async function switchPlatform(key) {
   if (platformBusy.value || key === activePlatform.value) return;
+  exportFailed.value=false;
   platformBusy.value = true;
   try {
     if (currentPlatform.value && platformAssetsReady.value) {
@@ -187,6 +236,7 @@ function commitTemplateResponse(response, fresh = false) {
   const s = response.settings, a = response.assets;
   stopDraftAuditions(); previewFontRevision++; previewFontFamily.value = 'sans-serif';
   if (fresh) {
+    coverSource.value=newCoverSource();coverImage.value=null;exportScript.value=true;coverEditorBefore=null;
     script.value = ''; video.value = null; coverTitle.value = ''; currentTaskId.value = ''; result.value = null; resultSourceVideo.value = null;
     selectedPlatforms.value = platformOptions.map(item => item.id); resultPlatforms.value = []; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {};
     activePlatform.value = 'xiaohongshu'; warning.value = ''; status.value = ''; sourceDuration.value = 0; previewNotice.value = ''; platformNotice.value = '';
@@ -321,7 +371,7 @@ async function previewVoice() {
   return null;
 }
 window.studio?.onProgress(message => { status.value = message.trim(); });
-async function selectVideo() { const selected = await window.studio.selectVideo(); if (selected?.error) error.value = selected.error; else if (selected) { video.value = selected; previewNotice.value = ''; } }
+async function selectVideo() { const selected = await window.studio.selectVideo(); if (selected?.error) error.value = selected.error; else if (selected) { video.value = selected; coverSource.value={...coverSource.value,original_seconds:0};previewNotice.value = ''; } }
 async function prepareVideoPreview(item) {
   if (!item) return;
   if (item.previewFallback || item.previewFailed) { previewNotice.value = '预览播放失败，仍可尝试使用原视频生成。'; return; }
@@ -374,6 +424,7 @@ async function loadTask(id) {
   draftEpoch.value = data.draftEpoch ?? draftEpoch.value; appliedTemplateRef.value = data.templateRef || null; templatePicker.value = ''; templateNotice.value = '';
   script.value = data.script; video.value = data.video; resultSourceVideo.value = data.result ? data.video : null; music.value = data.music; selectedTrack.value = ''; result.value = data.result; currentTaskId.value = data.id || id; hasDraftSession.value = true;
   const s = data.settings || {};
+  coverSource.value=s.coverSource?JSON.parse(JSON.stringify(s.coverSource)):newCoverSource();coverImage.value=data.coverImage||null;exportScript.value=s.exportScript===true;coverEditorBefore=null;
   ttsProfile.value = s.tts ?? { provider:'edge' };
   chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' };
   if (data.taskAssets) { logo.value = data.taskAssets.logo; maskImage.value = data.taskAssets.mask; customFont.value = null; if (data.taskAssets.font) await installPreviewFont(data.taskAssets.font); }
@@ -407,13 +458,14 @@ async function loadTask(id) {
 }
 async function cancelJob() { cancelPending.value = true; try { await window.studio.cancel(); status.value = '正在取消任务…'; } finally { cancelPending.value = false; } }
 async function initPlatforms() {
+  exportFailed.value=false;
   platformNotice.value = ''; const response = await window.studio.loadPlatforms();
   if (response.error) { platformNotice.value = `平台素材未准备好：${response.error}`; return; }
   platformData.value = response.data;
   for (const row of Object.values(platformData.value)) if (!row.title_position) Object.assign(row, coverSettings(row));
   const notices = result.value?.coverWarnings || [];
   const savedCount = selectedPlatforms.value.filter(key => platformData.value[key]?.coverUrl).length;
-  platformNotice.value = notices.length ? `成片已生成，${notices.join('；')}` : savedCount ? `已加载 ${savedCount} 个平台封面，可继续修改。` : '';
+  platformNotice.value = notices.length ? `成片已生成，${notices.join('；')}` : '';
   savedPlatformStates.value = Object.fromEntries(Object.entries(platformData.value).map(([key, row]) => [key, coverSnapshot(row)])); platformAssetDirty.value = {};
   if (resultPlatforms.value.length) { applyCoverStyle(currentPlatform.value); await activatePlatformAssets(activePlatform.value); }
 }
@@ -436,27 +488,23 @@ async function applyPlatformCoverConfig(id) {
   platformCoverConfigId.value = '';
 }
 async function savePlatform() {
+  exportFailed.value=false;
   if (!platformAssetsReady.value) { platformNotice.value = '请先确认当前平台要使用的素材。'; return; }
   platformNotice.value = ''; platformBusy.value = true;
-  try { const settings = coverSettings(currentPlatform.value); const saved = await window.studio.savePlatform(activePlatform.value, settings); if (saved.error) platformNotice.value = saved.error; else { Object.assign(currentPlatform.value, settings); currentPlatform.value.coverUrl = saved.coverUrl; savedPlatformStates.value[activePlatform.value] = coverSnapshot(currentPlatform.value); platformAssetDirty.value[activePlatform.value] = false; platformNotice.value = '封面已保存到任务文件夹。'; } }
+  try { const settings = JSON.parse(JSON.stringify(coverSettings(currentPlatform.value))); const saved = await window.studio.savePlatform(activePlatform.value, settings); if (saved.error) platformNotice.value = saved.error; else { platformData.value[activePlatform.value]={...saved.row,coverUrl:saved.coverUrl,coverImage:saved.coverImage||null};savedPlatformStates.value[activePlatform.value] = coverSnapshot(currentPlatform.value); platformAssetDirty.value[activePlatform.value] = false;coverEditorBefore=null;page.value='result';platformNotice.value = '封面已保存到任务文件夹。'; } }
   catch (e) { platformNotice.value = e.message; } finally { platformBusy.value = false; }
 }
-async function exportPlatform(kind) { const response = await window.studio.exportPlatform(activePlatform.value, kind); if (response.ok) platformNotice.value = `文件已导出。${response.openError ? ` 无法自动打开文件夹：${response.openError}；位置：${response.folder}` : ''}`; else if (response.error) platformNotice.value = response.error; }
-async function selectExportDirectory() {
-  const response = await window.studio.selectExportDirectory();
-  if (response.error) platformNotice.value = response.error;
-  else if (response.directory) exportDirectory.value = response.directory;
+const exportFailed=ref(false);let lastExportKind='bundle';
+async function performExport(kind,choose=false) {
+  if(draftLocked.value)return;lastExportKind=kind;platformBusy.value=true;platformNotice.value='';exportFailed.value=false;
+  try{const options={directoryMode:choose?'choose':'default'};const response=kind==='cover'?await window.studio.exportPlatform(activePlatform.value,'cover',options):kind==='covers'?await window.studio.exportAll(options):await window.studio.exportDeliverables(options);
+    if(response.error)throw Error(response.error);if(response.ok){if(kind==='bundle')markResultExported(response);platformNotice.value=`已导出：${response.folder}${response.openError?'；无法打开文件夹：'+response.openError:''}`;}
+  }catch(e){exportFailed.value=true;platformNotice.value=e.message;}finally{platformBusy.value=false;}
 }
-async function exportDeliverables() {
-  platformBusy.value = true; platformNotice.value = '';
-  try {
-    const response = await window.studio.exportDeliverables();
-    if (response.ok) { exportDirectory.value = response.directory; markResultExported(response); platformNotice.value = `已导出视频${response.platforms.length ? '和 ' + response.platforms.join('、') + '封面' : ''}：${response.folder}${response.openError ? `；无法自动打开文件夹：${response.openError}` : ''}`; }
-    else if (response.error) platformNotice.value = response.error;
-  } catch (e) { platformNotice.value = `导出未完成：${e.message}`; }
-  finally { platformBusy.value = false; }
-}
-async function exportAll() { const response = await window.studio.exportAll(); if (response.ok) platformNotice.value = `已导出 ${response.platforms.join('、')}：${response.folder}${response.openError ? `；无法自动打开文件夹：${response.openError}` : ''}`; else if (response.error) platformNotice.value = response.error; }
+async function exportPlatform(kind,choose=false){return performExport('cover',choose);}
+async function exportDeliverables(choose=false){return performExport('bundle',choose);}
+async function exportAll(choose=false){return performExport('covers',choose);}
+async function retryExport(){return performExport(lastExportKind,true);}
 async function generate() {
   if (draftLocked.value) return;
   error.value = ''; warning.value = ''; platformNotice.value = '';
@@ -471,11 +519,11 @@ async function generate() {
       music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, subtitleFont: subtitleFont.value,
       subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value,
       subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value },
-      videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value]
+      videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value],coverSource:JSON.parse(JSON.stringify({...coverSource.value,...(coverSource.value.kind==='image'&&coverImage.value?.token?{image_token:coverImage.value.token}:{})})),exportScript:exportScript.value
     });
     if (response.cancelled) warning.value = '任务已取消，可以修改设置后重新生成。';
     else if (response.error) error.value = response.error;
-    else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || ''; resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); }
+    else { result.value = response; resultSourceVideo.value = video.value; currentTaskId.value = response.id || '';if(response.coverSource)coverSource.value=response.coverSource;if(response.coverImage)coverImage.value=response.coverImage;resultPlatforms.value = [...selectedPlatforms.value]; platformData.value = {}; savedPlatformStates.value = {}; platformAssetDirty.value = {}; activePlatform.value = resultPlatforms.value[0] || 'xiaohongshu'; await initPlatforms(); page.value = 'result'; nextTick(() => window.scrollTo(0, 0)); }
   }
   catch (e) { error.value = e.message; }
   finally { busy.value = false; }
@@ -492,8 +540,7 @@ const resultExportSignature = computed(() => JSON.stringify([
   ...resultPlatforms.value.map(id => [id, platformData.value[id]?.coverUrl || ''])
 ]));
 const resultExported = computed(() => !!lastResultExport.value
-  && lastResultExport.value.signature === resultExportSignature.value
-  && lastResultExport.value.directory === exportDirectory.value);
+  && lastResultExport.value.signature === resultExportSignature.value);
 function markResultExported(response) {
   lastResultExport.value = { signature: resultExportSignature.value, folder: response.folder, directory: response.directory || exportDirectory.value };
 }
@@ -531,8 +578,12 @@ const resultCoverSpec = computed(() => activePlatform.value === 'xiaohongshu'
   ? { aspect: '3 / 4', label: '3:4（竖版）', dimensions: '1080 × 1440' }
   : { aspect: '9 / 16', label: '9:16（竖版）', dimensions: '1080 × 1920' });
 const resultCoverName = computed(() => resultPlatformOptions.value.find(item => item.id === activePlatform.value)?.name || '平台');
-const resultFeedback = computed(() => [warning.value, platformNotice.value]
-  .filter(message => message && !['已生成所选平台封面，可继续修改。', '封面已保存到任务文件夹。'].includes(message)).join('；'));
+const resultFeedback = computed(() => {
+  let notice=warning.value.replace('原始视频已移动或不可用，请重新选择。','原片不可用，仍可从成片选帧。');
+  if(page.value==='cover-edit')notice=notice.replace('原片不可用，仍可从成片选帧。','').trim();
+  return [notice, platformNotice.value].filter(message=>message&&!['已生成所选平台封面，可继续修改。','封面已保存到任务文件夹。'].includes(message)).join('；');
+});
+const stage3Metrics=computed(()=>page.value==='publish'?[{icon:'timer',label:'时长',value:sourceDurationLabel.value},{icon:'aspect',label:'尺寸',value:sourceSize.value.width?`${sourceSize.value.width} × ${sourceSize.value.height}`:'待解析'},{icon:'speed',label:'播放速度',value:'1.00×'}]:[{icon:'timer',label:'时长',value:finishedDuration.value},{icon:'aspect',label:'比例',value:finishedAspect.value},{icon:'speed',label:'画面倍率',value:finishedSpeed.value},{icon:'hd',label:'分辨率',value:finishedResolution.value}]);
 async function playFinishedFullscreen() {
   const player = finishedPlayer.value;
   if (!player) return;
@@ -546,70 +597,67 @@ async function playFinishedFullscreen() {
 
 </script>
 <template>
-  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result', 'home-mode': page === 'tasks', 'library-mode': page === 'library' }"><StudioSidebar :page="page" :disabled="draftLocked || !!homeDeletingId" @navigate="navigateTo"/>
-  <main :class="{ 'stage1-home-main': ['tasks','library'].includes(page) }"><header v-if="!['tasks','library'].includes(page)" class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div :class="['tasks','library'].includes(page) ? 'stage1-home-content' : 'content'"><TaskHome v-if="page === 'tasks'" :tasks="visibleTasks" :total="tasks.length" :current-page="taskPage" :page-count="taskPageCount" :loading="tasksLoading" :disabled="draftLocked || !!homeDeletingId" :error="error || tasksError" :deleting-id="homeDeletingId" @refresh="showTasks" @create="newBlankTask()" @open="loadTask" @delete="removeTask" @page="taskList.setPage" @thumbnail-error="taskList.markThumbnailUnavailable"/><MaterialLibrary ref="libraryView" :disabled="draftLocked" :preview-video-url="video?.url || ''" @use-template="applyTemplate" v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="page === 'result' && result" class="deliverable result-page">
-  <div class="result-page-heading">
-    <div class="result-page-title"><h1>成品管理</h1><p>视频已生成，可检查成片、管理各平台封面并导出。</p></div>
-    <div class="result-heading-actions">
-      <button type="button" @click="navigateTo('tasks')"><StudioIcon name="arrowleft"/>返回任务</button>
-      <button type="button" @click="openFolder"><StudioIcon name="folder"/>打开任务文件夹</button>
+  <div class="app" :class="{ 'creation-mode': page === 'create', 'result-mode': page === 'result', 'home-mode': page === 'tasks', 'library-mode': page === 'library', 'stage3-mode': ['publish','result','cover-edit'].includes(page) }"><StudioSidebar :page="page" :disabled="draftLocked || !!homeDeletingId" @navigate="navigateTo"/>
+  <main :class="{ 'stage1-home-main': ['tasks','library'].includes(page), 'stage3-main': ['publish','result','cover-edit'].includes(page) }"><header v-if="!['tasks','library','publish','result','cover-edit'].includes(page)" class="studio-header"><div class="breadcrumbs"><span>工作台</span><StudioIcon name="chevron"/><template v-if="page !== 'result'"><span>视频生产</span><StudioIcon name="chevron"/></template><span>{{ page === 'create' ? '创建短视频' : page === 'tasks' ? '我的任务' : page === 'library' ? '素材库' : page === 'result' ? '制作成品' : '编辑平台封面' }}</span></div><span class="badge"><StudioIcon name="monitor"/>桌面开发版</span></header><div :class="['tasks','library'].includes(page) ? 'stage1-home-content' : ['publish','result','cover-edit'].includes(page) ? 'stage3-content' : 'content'"><TaskHome v-if="page === 'tasks'" :tasks="visibleTasks" :total="tasks.length" :current-page="taskPage" :page-count="taskPageCount" :loading="tasksLoading" :disabled="draftLocked || !!homeDeletingId" :error="error || tasksError" :deleting-id="homeDeletingId" @refresh="showTasks" @create="newBlankTask()" @open="loadTask" @delete="removeTask" @page="taskList.setPage" @thumbnail-error="taskList.markThumbnailUnavailable"/><MaterialLibrary ref="libraryView" :disabled="draftLocked" :preview-video-url="video?.url || ''" @use-template="applyTemplate" v-else-if="page === 'library'" :voices="voices" :fonts="coverFonts" :project-music="projectMusic" :external-error="error" :cover-title="coverTitle" :has-cover-video="!!video" @changed="libraryChanged" @use="applyLibraryConfig"/><div v-else-if="['publish','result','cover-edit'].includes(page)" class="stage3-page" :class="'stage3-'+page">
+  <header class="stage3-toolbar">
+    <div class="stage3-toolbar-title"><button v-if="page==='cover-edit'" class="stage3-button back" @click="discardCoverEditor" :disabled="draftLocked"><StudioIcon name="arrowleft"/>返回</button><h1>{{ page==='cover-edit'?'编辑'+resultCoverName+'封面':script.trim().slice(0,24)||'未命名视频项目' }}</h1></div>
+    <div class="stage3-actions">
+      <template v-if="page==='cover-edit'"><button class="stage3-button" @click="discardCoverEditor" :disabled="draftLocked">取消</button><button class="stage3-button primary" @click="savePlatform" :disabled="draftLocked || !platformAssetsReady || currentPlatform?.readOnly">{{ platformBusy?'正在保存…':'保存封面' }}</button></template>
+      <template v-else-if="page==='result'"><button class="stage3-button primary" @click="exportDeliverables()" :disabled="draftLocked"><StudioIcon name="download"/>{{ platformBusy?'正在处理…':savedCoverCount<resultPlatforms.length?'导出视频与已生成封面':resultPlatforms.length?'导出视频与全部封面':'导出视频' }}</button><button class="stage3-button icon" aria-label="返回任务" @click="navigateTo('tasks')" :disabled="draftLocked"><StudioIcon name="arrowleft"/></button></template>
+      <button v-else class="stage3-button icon" aria-label="返回制作" @click="navigateTo('create')" :disabled="draftLocked"><StudioIcon name="arrowleft"/></button>
     </div>
-  </div>
-
-  <section class="result-status" aria-label="制作状态">
-    <div class="result-status-title"><span class="result-success-mark"><StudioIcon name="check"/></span><strong>视频制作完成</strong></div>
-    <div class="result-status-item"><StudioIcon name="video"/><span>视频：<strong class="result-success-text">已生成<StudioIcon name="check"/></strong></span></div>
-    <div class="result-status-item"><StudioIcon name="image"/><span>封面：<strong :class="{'result-success-text': savedCoverCount === resultPlatforms.length}">{{ resultPlatforms.length ? `已保存 (${savedCoverCount}/${resultPlatforms.length})` : '未选择' }}<StudioIcon v-if="resultPlatforms.length && savedCoverCount === resultPlatforms.length" name="check"/></strong></span></div>
-    <div class="result-status-item"><StudioIcon name="download"/><span>导出：<strong :class="resultExported ? 'result-success-text' : 'result-pending-text'">{{ resultExported ? '已导出' : '待导出' }}<StudioIcon v-if="resultExported" name="check"/><i v-else class="result-pending-dot"></i></strong></span></div>
-  </section>
-
-  <section class="result-export-panel" aria-label="导出设置">
-    <div class="result-export-label"><StudioIcon name="folder"/><h2>导出设置</h2></div>
-    <div class="result-export-location" :title="exportDirectory || '尚未选择导出目录'">保存位置：<span>{{ exportDirectory || '请选择导出目录' }}</span></div>
-    <button class="result-change-directory" type="button" @click="selectExportDirectory" :disabled="platformBusy">更换目录</button>
-    <button class="result-primary-button result-export-all" type="button" @click="exportDeliverables" :disabled="platformBusy"><StudioIcon name="download"/>{{ platformBusy ? '正在处理…' : resultPlatforms.length ? '导出视频与全部封面' : '导出视频' }}</button>
-  </section>
-
-  <p v-if="resultFeedback" class="result-feedback" role="status" :title="resultFeedback">{{ resultFeedback }}</p>
-
-  <div class="result-body">
-    <section class="result-video-panel" aria-label="成片预览">
-      <div class="result-panel-heading"><h2><span class="result-play-icon"><StudioIcon name="play"/></span>成片预览</h2><button class="result-fullscreen" type="button" @click="playFinishedFullscreen"><StudioIcon name="expand"/>完整播放</button></div>
-      <div class="result-video-frame"><video ref="finishedPlayer" :key="result.video" :src="result.video" controls playsinline preload="metadata" @loadedmetadata="readFinishedVideoMetadata"></video></div>
-      <div class="result-video-stats">
-        <div><StudioIcon name="timer"/><span>时长</span><strong>{{ finishedDuration }}</strong></div>
-        <div><StudioIcon name="aspect"/><span>比例</span><strong>{{ finishedAspect }}</strong></div>
-        <div><StudioIcon name="speed"/><span>播放速度</span><strong>{{ finishedSpeed }}</strong></div>
-        <div><StudioIcon name="hd"/><span>分辨率</span><strong>{{ finishedResolution }}</strong></div>
+  </header>
+  <div v-if="error || (page==='publish' && (busy || warning))" class="stage3-feedback" :class="{error:!!error}" role="status">{{ error || warning || status }}<button v-if="busy" class="stage3-button" @click="cancelJob" :disabled="cancelPending">取消任务</button></div>
+  <div v-if="page!=='publish' && resultFeedback" class="stage3-feedback" :class="{error:exportFailed}" role="status"><span>{{ resultFeedback }}</span><button v-if="exportFailed" class="stage3-button" @click="retryExport" :disabled="draftLocked">重新选择目录</button></div>
+  <div v-if="coverImageBusy" class="stage3-feedback" role="status">正在读取封面图片…</div>
+  <div class="stage3-workspace">
+    <MediaPreview v-if="page==='publish'" ref="originalPicker" :src="video?.url" title="视频预览" tag="原片" :seek="coverSource.original_seconds" :metrics="stage3Metrics" @metadata="setVideoMetadata" @error="prepareVideoPreview(video)"/>
+    <MediaPreview v-else-if="page==='result'" :src="result?.video" title="视频预览" tag="成片" :metrics="stage3Metrics" @metadata="readFinishedVideoMetadata"/>
+    <MediaPreview v-else ref="coverPicker" :src="result?.video" title="成片选帧" tag="成片" :seek="coverPickTime" @metadata="readFinishedVideoMetadata" @time="coverPickTime=$event">
+      <template #footer><div class="stage3-source-picker"><label for="stage3-final-time">成片时间 <output>{{ coverPickTime.toFixed(2) }} 秒</output></label><el-slider id="stage3-final-time" v-model="coverPickTime" :min="0" :max="Math.max(.1,(finishedVideoMetadata.duration||result?.report?.output_seconds||1)-.05)" :step=".01" :disabled="draftLocked"/><div class="stage3-actions"><span class="stage3-hint">本任务成片</span><button class="stage3-button primary" @click="captureFinalFrame" :disabled="draftLocked || currentPlatform?.readOnly">使用当前画面</button></div></div></template>
+    </MediaPreview>
+    <section v-if="page==='publish'" class="stage3-panel stage3-publish-settings" aria-label="发布设置">
+      <div class="stage3-form-scroll">
+        <div class="stage3-group"><h2>视频参数</h2><ConfigRow label="视频比例" target="stage3-aspect"><el-select popper-class="stage3-floating" id="stage3-aspect" v-model="videoAspect" :disabled="draftLocked"><el-option v-for="a in ['9:16','16:9','4:3','1:1','3:4']" :key="a" :label="a" :value="a"/></el-select></ConfigRow></div>
+        <div class="stage3-group"><h2>发布平台</h2><div class="stage3-platforms"><button v-for="p in platformOptions" :key="p.id" :class="{selected:selectedPlatforms.includes(p.id)}" :aria-pressed="selectedPlatforms.includes(p.id)" :disabled="draftLocked" @click="selectedPlatforms=selectedPlatforms.includes(p.id)?selectedPlatforms.filter(x=>x!==p.id):[...selectedPlatforms,p.id]"><StudioIcon :name="p.id" :size="18"/>{{ p.name }}<StudioIcon v-if="selectedPlatforms.includes(p.id)" name="check" :size="16"/></button></div><label class="stage3-check"><input v-model="exportScript" type="checkbox" :disabled="draftLocked"/>同时导出口播稿</label></div>
+        <div class="stage3-group"><h2>封面设置</h2>
+          <ConfigRow label="封面标题" target="stage3-cover-title"><el-input id="stage3-cover-title" v-model="coverTitle" maxlength="40" show-word-limit :disabled="draftLocked"/></ConfigRow>
+          <ConfigRow label="封面样式" target="stage3-cover-style"><el-select popper-class="stage3-floating" id="stage3-cover-style" v-model="chosenConfigs.cover" :placeholder="configSummary('cover')" :disabled="draftLocked" @change="applyLibraryConfig(libraryConfigs.find(x=>x.id===$event),false)"><el-option v-for="item in libraryConfigs.filter(x=>x.type==='cover')" :key="item.id" :value="item.id" :label="item.name"/></el-select><button class="stage3-button" @click="coverStyleOpen=true" :disabled="draftLocked">调整</button></ConfigRow>
+          <ConfigRow label="封面来源"><div class="stage3-segments"><button :class="{selected:coverSource.kind==='original'}" :aria-pressed="coverSource.kind==='original'" @click="useOriginalCover" :disabled="draftLocked">原片截帧</button><button :class="{selected:coverSource.kind==='image'}" :aria-pressed="coverSource.kind==='image'" @click="chooseCoverImage(false)" :disabled="draftLocked">上传自定义图</button></div></ConfigRow>
+          <ConfigRow v-if="coverSource.kind==='original'" label="原片时间" target="stage3-original-time"><el-input-number id="stage3-original-time" v-model="coverSource.original_seconds" :min="0" :max="sourceDuration>0?Math.max(0,sourceDuration-.05):undefined" :step=".1" :precision="2" :disabled="draftLocked || !sourceDuration"/><button class="stage3-button" @click="coverSource.original_seconds=Number(originalPicker.currentTime().toFixed(2))" :disabled="draftLocked || !sourceDuration">选当前帧</button></ConfigRow>
+          <ConfigRow v-else label="自定义图片"><span class="stage3-directory" :title="coverImage?.name">{{ coverImage?.name || '图片不可用' }}</span><button class="stage3-button" @click="chooseCoverImage(false)" :disabled="draftLocked">更换</button></ConfigRow>
+          <ConfigRow label="已选画面"><span class="stage3-pill">{{ sourceText(coverSource) }}</span></ConfigRow>
+        </div>
       </div>
+      <div v-if="coverSource.kind==='image' && coverImage?.url" class="stage3-upload-peek"><img :src="coverImage.url" alt="已选封面底图"/></div>
+      <div class="stage3-footer"><button class="stage3-button primary" @click="generate" :disabled="draftLocked">{{ busy?'正在生成…':'开始生成' }}</button></div>
     </section>
-
-    <section class="result-cover-panel" aria-label="平台封面">
-      <div class="result-covers-heading"><h2><StudioIcon name="image"/>平台封面</h2><p>管理各平台的封面，可单独编辑或导出。</p></div>
-      <template v-if="resultPlatforms.length">
-        <div class="result-platform-tabs" role="tablist" aria-label="选择平台封面">
-          <button v-for="item in resultPlatformOptions" :key="item.id" type="button" role="tab" :aria-selected="activePlatform === item.id" :class="['result-platform-tab', {active: activePlatform === item.id}]" :disabled="platformBusy" @click="switchPlatform(item.id)">
-            <span :class="['result-platform-brand', item.id]"><span v-if="item.id === 'xiaohongshu'">小红</span><StudioIcon v-else :name="item.id === 'shipinhao' ? 'xiaohongshu' : 'douyin'"/></span>
-            <span>{{ item.name }}</span><span v-if="platformData[item.id]?.coverUrl" class="result-tab-check"><StudioIcon name="check"/></span>
-          </button>
-        </div>
-        <div v-if="currentPlatform" class="result-cover-content">
-          <div class="result-cover-image" :style="{aspectRatio:resultCoverSpec.aspect}"><img v-if="currentPlatform.coverUrl" :src="currentPlatform.coverUrl" :alt="`${resultCoverName}已保存封面`"/><div v-else class="result-cover-empty"><StudioIcon name="image"/><span>尚未生成封面</span></div></div>
-          <div class="result-cover-details">
-            <div class="result-cover-title-row"><h3>{{ resultCoverName }}封面</h3><span :class="['result-cover-state', {pending: platformDirty(activePlatform) || !currentPlatform.coverUrl}]"><StudioIcon v-if="currentPlatform.coverUrl && !platformDirty(activePlatform)" name="check"/>{{ platformDirty(activePlatform) ? '未保存调整' : currentPlatform.coverUrl ? '已保存' : '未生成' }}</span></div>
-            <dl class="result-cover-specs"><div><dt><StudioIcon name="aspect"/>封面比例</dt><dd>{{ resultCoverSpec.label }}</dd></div><div><dt><StudioIcon name="image"/>尺寸</dt><dd>{{ resultCoverSpec.dimensions }}</dd></div></dl>
-            <div class="result-cover-actions"><button class="result-primary-button" type="button" @click="openCoverEditor" :disabled="platformBusy"><StudioIcon name="edit"/>编辑封面</button><button class="result-secondary-button" type="button" @click="exportPlatform('cover')" :disabled="platformBusy || !currentPlatform.coverUrl"><StudioIcon name="download"/>导出当前封面</button></div>
-          </div>
-        </div>
-        <div v-else class="result-no-covers"><StudioIcon name="image"/><strong>平台封面信息暂不可用</strong><p>请返回任务重新打开，或稍后重试。</p></div>
+    <section v-else-if="page==='result'" class="stage3-panel stage3-result-covers" aria-label="平台封面">
+      <div class="stage3-panel-heading"><h2><StudioIcon name="image"/>平台封面</h2></div>
+      <template v-if="resultPlatforms.length && currentPlatform">
+        <div class="stage3-tabs" role="tablist" aria-label="平台封面"><button v-for="p in resultPlatformOptions" :key="p.id" role="tab" :aria-selected="activePlatform===p.id" :class="{selected:activePlatform===p.id}" @click="switchPlatform(p.id)" :disabled="draftLocked">{{ p.name }}{{ !platformData[p.id]?.coverUrl?' · 未生成':'' }}</button></div>
+        <div v-if="currentPlatform.sourceError" class="stage3-feedback error" role="alert">{{ currentPlatform.sourceError }}</div>
+        <div class="stage3-cover-center"><img v-if="currentPlatform.coverUrl" class="stage3-saved-cover" :src="currentPlatform.coverUrl" :alt="resultCoverName+'封面'"/><div v-else class="stage3-empty-cover"><StudioIcon name="image"/><strong>封面尚未生成</strong><span>成片和其他平台封面已保留</span><button class="stage3-button primary" @click="savePlatform" :disabled="draftLocked || currentPlatform.readOnly || !platformAssetsReady">重试当前封面</button></div></div>
+        <div class="stage3-cover-meta"><span>{{ resultCoverName }}封面</span><span v-if="!currentPlatform.coverUrl" class="stage3-pill error">未生成</span><span>{{ resultCoverSpec.label }} · {{ resultCoverSpec.dimensions }}</span><span>{{ sourceText(currentCoverSource) }}</span></div>
+        <div class="stage3-footer centered"><button class="stage3-button primary" @click="openCoverEditor" :disabled="draftLocked || currentPlatform.readOnly"><StudioIcon name="edit"/>编辑封面</button><button class="stage3-button" @click="exportPlatform('cover')" :disabled="draftLocked || !currentPlatform.coverUrl"><StudioIcon name="download"/>导出当前封面</button></div>
       </template>
-      <div v-else class="result-no-covers"><StudioIcon name="image"/><strong>本次未选择发布平台</strong><p>已生成视频，可直接导出。创建新视频时可选择平台并生成封面。</p><button type="button" class="result-secondary-button" @click="navigateTo('create')">返回创建视频</button></div>
+      <div v-else class="stage3-empty-cover"><StudioIcon name="image"/><strong>{{ resultPlatforms.length?'平台封面暂不可用':'本次未选择发布平台' }}</strong><button v-if="resultPlatforms.length" class="stage3-button" @click="initPlatforms" :disabled="draftLocked">重新加载</button></div>
+    </section>
+    <section v-else-if="currentPlatform" class="stage3-panel stage3-cover-editor" aria-label="封面编辑">
+      <div class="stage3-panel-heading"><h2>封面设置</h2><span class="stage3-pill">{{ resultCoverSpec.label }}</span></div>
+      <div v-if="!resultSourceVideo" class="stage3-feedback">原片不可用，仍可从当前成片选帧</div>
+      <div class="stage3-form-scroll"><div class="stage3-group">
+        <ConfigRow label="封面标题" target="stage3-edit-title"><el-input id="stage3-edit-title" v-model="currentPlatform.cover_text" maxlength="40" show-word-limit :disabled="draftLocked"/></ConfigRow>
+        <ConfigRow label="封面样式" target="stage3-edit-style"><el-select popper-class="stage3-floating" id="stage3-edit-style" v-model="platformCoverConfigId" :placeholder="configSummary('cover')" :disabled="draftLocked" @change="applyPlatformCoverConfig"><el-option v-for="item in libraryConfigs.filter(x=>x.type==='cover')" :key="item.id" :label="item.name" :value="item.id"/></el-select><button class="stage3-button" @click="coverStyleOpen=true" :disabled="draftLocked">调整</button></ConfigRow>
+        <ConfigRow label="当前来源"><span class="stage3-pill">{{ sourceText(currentCoverSource) }}</span></ConfigRow>
+        <ConfigRow label="自定义封面"><button class="stage3-button" @click="chooseCoverImage(true)" :disabled="draftLocked"><StudioIcon name="image"/>上传图片</button></ConfigRow>
+      </div></div>
+      <div class="stage3-cover-center"><div v-if="coverPreviewVideo || coverPreviewImage" class="stage3-live-cover" :style="{'--cover-ratio':activePlatform==='xiaohongshu'?3/4:9/16}"><img v-if="coverPreviewImage" class="stage3-cover-background" :src="coverPreviewImage" alt="封面底图"/><video v-else :key="coverPreviewVideo" :src="coverPreviewVideo" muted playsinline preload="metadata" @loadedmetadata="seekCoverPreview"></video><img v-if="maskMode==='custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity:maskOpacity/100}" alt=""/><div v-else class="cover-live-mask" :style="{background:'#fff',opacity:maskOpacity/100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><img v-else-if="currentPlatform.coverUrl" class="stage3-saved-cover" :src="currentPlatform.coverUrl" alt="最后保存封面"/><div v-else class="stage3-empty-cover">请从成片选帧或上传图片</div></div>
+      <div class="stage3-cover-meta"><span>{{ resultCoverSpec.dimensions }}</span><span>{{ platformDirty(activePlatform)?'未保存预览':'当前已保存版本' }}</span></div>
     </section>
   </div>
 </div>
-
-  <div v-else-if="page === 'cover-edit' && result && currentPlatform" class="cover-editor-page"><div class="heading"><div><p class="eyebrow">PLATFORM COVER</p><h1>编辑平台封面</h1><p>从原视频选帧，修改后保存当前平台。</p></div><div class="platform-tabs"><el-button v-for="item in resultPlatformOptions" :key="item.id" :type="activePlatform===item.id?'primary':'default'" :disabled="platformBusy" @click="switchPlatform(item.id)">{{ item.name }}<span v-if="platformDirty(item.id)"> · 未保存</span></el-button></div></div><el-alert v-if="warning" :title="warning" type="warning" :closable="false"/><el-alert v-if="platformNotice" :title="platformNotice" :type="!platformAssetsReady || platformNotice.includes('失败') ? 'warning' : 'info'" :closable="false"/><div class="cover-edit-grid"><section class="source-panel"><p class="preview-kicker">SOURCE</p><h2>选择原视频画面</h2><p>封面截帧来自原视频，不是合成后的成片。</p><p v-if="previewNotice" class="helper" role="status">{{ previewNotice }}</p><p v-if="resultSourceVideo" class="source-name" :title="resultSourceVideo.name">原视频：{{ resultSourceVideo.name }}</p><video v-if="resultSourceVideo" ref="sourcePlayer" :src="resultSourceVideo.url" controls @error="prepareVideoPreview(resultSourceVideo)"></video><div v-else class="source-missing">原视频不可用，请返回创建页重新选择。</div><el-button @click="currentPlatform.frame_seconds = Math.max(0, Number((sourcePlayer?.currentTime || 0).toFixed(2)))" :disabled="platformBusy || !resultSourceVideo">使用原视频当前画面</el-button><p>原视频移动后需恢复原路径，或重新选择后生成新任务。</p></section><section class="cover-edit-panel"><h2>{{ resultPlatformOptions.find(x=>x.id===activePlatform)?.name }}封面</h2><p class="helper">{{ activePlatform === 'xiaohongshu' ? '3:4' : '9:16' }} · {{ platformDirty(activePlatform) ? '有未保存的调整' : currentPlatform.coverUrl ? '已保存' : '尚未生成' }}</p><div class="cover-edit-content"><div class="final-cover-frame" :style="{aspectRatio: activePlatform === 'xiaohongshu' ? '3 / 4' : '9 / 16'}"><img v-if="currentPlatform.coverUrl" :src="currentPlatform.coverUrl" alt="最后保存的封面"/><span v-else>尚未生成封面</span></div><div class="cover-edit-form"><label>应用素材库封面样式</label><el-select v-model="platformCoverConfigId" placeholder="选择已保存的封面样式" :disabled="platformBusy" @change="applyPlatformCoverConfig"><el-option v-for="item in libraryConfigs.filter(x=>x.type==='cover')" :key="item.id" :label="item.name + (item.missingAssets?.length ? '（素材缺失）' : '')" :value="item.id"/></el-select><p class="helper">选择后需保存当前平台；其他平台和已导出文件不变。</p><label>封面标题</label><el-input v-model="currentPlatform.cover_text" maxlength="40" show-word-limit :disabled="platformBusy"/><label>截帧时间（秒）</label><el-input-number v-model="currentPlatform.frame_seconds" :min="0" :step="0.1" :precision="2" :disabled="platformBusy"/><label>标题样式</label><div class="cover-quick-style"><span class="cover-color-indicator" :style="{background:titleColor}" aria-hidden="true"></span><span class="helper">{{ titleColor }} · {{ titleWeight === 'bold' ? '加粗' : '常规' }}</span><el-button @click="applyWhiteBoldTitle" :disabled="platformBusy">设为白色粗字</el-button></div><label>标题、蒙版与 IP</label><el-button @click="coverStyleOpen=true" :disabled="platformBusy">调整样式<el-icon><ArrowRight /></el-icon></el-button><p class="helper">右侧图片显示最后保存的版本；调整后点击保存更新。</p><el-button v-if="!platformAssetsReady" @click="platformAssetsReady = true; platformNotice = '已确认使用当前所选素材，请检查样式后保存。'">使用当前素材继续编辑</el-button></div></div></section></div><div class="cover-edit-actions"><el-button @click="showResult">返回成品</el-button><el-button @click="exportPlatform('cover')" :disabled="platformBusy || !currentPlatform.coverUrl">导出已保存封面</el-button><el-button type="primary" :loading="platformBusy" :disabled="!platformAssetsReady" @click="savePlatform">保存并生成封面</el-button></div><p class="helper">切换平台时草稿暂存于当前会话；关闭或打开其他任务前请保存。</p></div>
-  <div v-else class="creation-page">
+<div v-else class="creation-page">
     <div class="creation-heading">
       <div><h1>创建短视频 <StudioIcon name="play"/></h1><p>输入内容，配置参数，一键生成高质量短视频。</p></div>
       <div class="creation-heading-side"><img :src="creationMascot" alt="" class="creation-mascot"/><el-button v-if="result" @click="showResult">返回当前成品</el-button></div>
@@ -657,17 +705,21 @@ async function playFinishedFullscreen() {
       </div>
       <div class="create-side">
         <div class="side-preview"><h2>视频预览</h2><p>当前为原始素材预览，生成后将应用配音、字幕等配置。</p><div class="preview-device" :class="{ 'has-video': !!video }" :style="{ '--preview-aspect': videoAspect.replace(':', ' / ') }"><video v-if="video" ref="sourcePlayer" :key="video.url" :src="video.url" controls playsinline preload="metadata" @loadedmetadata="setVideoMetadata" @play="sourcePlaying=true" @pause="sourcePlaying=false" @ended="sourcePlaying=false" @error="prepareVideoPreview(video)"></video><button v-if="video && !sourcePlaying" class="preview-play" @click="toggleSourcePreview" aria-label="播放视频"><StudioIcon name="play"/></button><button v-else-if="!video" class="preview-empty" @click="selectVideo" :disabled="draftLocked"><StudioIcon name="play"/><span>选择视频后预览</span><small>原始画面完整保留</small></button></div></div>
-        <div class="side-create"><button class="generate-button" :disabled="draftLocked" @click="generate"><StudioIcon name="sparkles"/><span>{{ busy ? '正在生成视频' : '开始生成视频' }}</span><StudioIcon name="chevron"/></button><button v-if="busy && !platformBusy" class="cancel-button" @click="cancelJob" :disabled="cancelPending">{{ cancelPending ? '正在取消…' : '取消任务' }}</button></div>
+        <div class="side-create"><button class="generate-button" :disabled="draftLocked" @click="openPublish"><StudioIcon name="sparkles"/><span>{{ busy ? '正在生成视频' : '下一步（封面与发布）' }}</span><StudioIcon name="chevron"/></button><button v-if="busy && !platformBusy" class="cancel-button" @click="cancelJob" :disabled="cancelPending">{{ cancelPending ? '正在取消…' : '取消任务' }}</button></div>
       </div>
     </div>
     <div v-if="error || warning || busy" class="creation-feedback" :class="{ 'is-error': !!error }" role="status"><StudioIcon :name="error ? 'info' : 'sparkles'"/><span>{{ error || warning || status }}</span><button v-if="!busy" aria-label="关闭提示" @click="error='';warning=''">×</button></div>
   </div>
-  </div>    <el-dialog v-model="manualSettingsOpen" title="临时调整声音、字幕与音乐" width="min(920px, 94vw)" append-to-body>
+  </div>    <el-dialog v-model="settingsOpen" class="stage3-settings" width="min(760px,94vw)" :show-close="false" :close-on-click-modal="!settingsBusy" :close-on-press-escape="!settingsBusy" append-to-body aria-label="导出设置">
+ <template #header><div class="stage3-panel-heading"><h2>导出设置</h2><div class="stage3-actions"><button class="stage3-button" @click="settingsOpen=false" :disabled="settingsBusy">取消</button><button class="stage3-button primary" @click="saveExportSettings" :disabled="settingsBusy">{{ settingsBusy?'正在处理…':'保存设置' }}</button></div></div></template>
+ <div class="stage3-settings-body"><ConfigRow label="默认导出目录" help="未设置时，导出会弹窗选择；临时选择不修改默认目录。"><span class="stage3-directory" :title="settingsDirectory">{{ settingsDirectory || '未设置（导出时选择）' }}</span><button class="stage3-button" @click="chooseSettingsDirectory" :disabled="settingsBusy"><StudioIcon name="folder" :size="18"/>选择目录</button><button class="stage3-button" @click="settingsDirectory='';settingsError=''" :disabled="settingsBusy">清除</button></ConfigRow><div v-if="settingsError" class="stage3-feedback error" role="alert">{{ settingsError }}</div></div>
+</el-dialog>
+<el-dialog v-model="manualSettingsOpen" title="临时调整声音、字幕与音乐" width="min(920px, 94vw)" append-to-body>
     <details class="advanced"><summary>声音与字幕 · 手动调整</summary>    <section><div class="section-title"><span>03</span><h2>声音与字幕</h2><p>可先使用默认设置</p></div><div class="settings"><div><label>配音音色 <small>{{ voiceLoading ? '获取中…' : voiceLive ? `${voices.length} 个中文音色` : '暂用基础音色' }}</small></label><el-select v-model="voice" :disabled="draftLocked || voiceLoading"><el-option v-for="v in voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select><el-button style="margin-top:10px" @click="previewVoice" :loading="previewLoading" :disabled="draftLocked || voiceLoading || !voice">试听音色</el-button> <el-button v-if="!voiceLive" link @click="loadVoices">重新获取</el-button></div><div><label>口播语速 <small>{{ rate.toFixed(2) }} 倍</small></label><el-slider v-model="rate" :min="0.75" :max="1.5" :step="0.05" :disabled="draftLocked"/></div><div><label>字幕</label><div class="switch"><el-switch v-model="subtitle" :disabled="draftLocked"/> <span>{{ subtitle ? '开启字幕' : '关闭字幕' }}</span></div></div></div><p v-if="!voiceLive" class="helper">无法联网获取完整音色列表，暂显示基础音色；试听及配音仍需要网络。</p><audio v-if="voicePreview" :src="voicePreview" controls autoplay style="max-width:100%;height:36px;margin-top:12px"></audio><div class="info">根据实际配音时长自动调整画面速度。试听使用固定示例文字。</div></section></details>
     <details class="advanced"><summary>字幕样式 · 手动调整</summary>    <section v-if="subtitle"><div class="section-title"><span>04</span><h2>字幕样式</h2><p>调整后可在右侧预览</p></div><div class="subtitle-layout"><div><div class="subtitle-settings"><div><label>字体</label><el-select v-model="subtitleFont" :disabled="draftLocked"><el-option label="微软雅黑" value="Microsoft YaHei"/><el-option label="黑体" value="SimHei"/><el-option label="宋体" value="SimSun"/></el-select></div><div><label>字号</label><el-select v-model="subtitleSize" :disabled="draftLocked"><el-option label="小" :value="12"/><el-option label="标准" :value="14"/><el-option label="大" :value="17"/><el-option label="特大" :value="20"/><el-option label="超大" :value="24"/><el-option label="超大 +" :value="28"/><el-option label="超大 ++" :value="32"/></el-select></div><div><label>颜色</label><el-select v-model="subtitleColor" :disabled="draftLocked"><el-option label="白色" value="white"/><el-option label="黄色" value="yellow"/></el-select></div><div><label>位置</label><el-select v-model="subtitlePosition" :disabled="draftLocked"><el-option label="底部 · 更低" value="low"/><el-option label="底部 · 标准" value="bottom"/><el-option label="底部 · 稍高" value="raised"/><el-option label="底部 · 更高" value="higher"/></el-select></div><div><label>字幕蒙版</label><div class="switch"><el-switch v-model="subtitleMask" :disabled="draftLocked"/><span>{{ subtitleMask ? (subtitleLegacyMask ? '旧任务字幕框' : '开启') : '关闭' }}</span></div></div><template v-if="subtitleMask"><div><label>蒙版类型</label><el-select v-model="subtitleMaskMode" :disabled="draftLocked" @change="subtitleLegacyMask = false"><el-option label="纯色" value="color"/><el-option label="背景图片" value="image"/></el-select></div><div v-if="subtitleMaskMode==='color'"><label>颜色</label><el-color-picker v-model="subtitleMaskColor" color-format="hex" :disabled="draftLocked" @change="subtitleMaskColor = $event || '#000000'; subtitleLegacyMask = false"/></div><div v-else><label>背景图片</label><el-select v-model="subtitleMaskImageId" placeholder="选择素材库背景图" :disabled="draftLocked" @change="selectSubtitleMask"><el-option v-for="item in libraryImages.filter(x=>x.category==='background')" :key="item.id" :label="item.name" :value="item.id" :disabled="item.missing"/></el-select><el-button @click="uploadSubtitleMask" :disabled="draftLocked">上传图片</el-button><p class="helper">{{ subtitleMaskImage?.name || '尚未选择图片' }}</p></div><div><label>不透明度 · {{ subtitleMaskOpacity }}%</label><el-slider v-model="subtitleMaskOpacity" :min="0" :max="100" :disabled="draftLocked" @input="subtitleLegacyMask = false"/></div></template></div><p class="helper">蒙版是字幕位置的全宽横带，视频全程显示；图片居中填满并裁切，自身透明度与所选不透明度相乘。旧任务保留原字幕框，调整蒙版设置后改用横带。</p></div><div class="subtitle-preview-wrap"><label>字幕预览 <small>{{ videoAspect }} 黑边填充示意</small></label><div class="subtitle-preview" :style="{ aspectRatio: videoAspect.replace(':', ' / ') }"><video v-if="video" :key="video.url" :src="video.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="subtitle-placeholder">选择视频后<br>在这里预览画面</div><div v-if="subtitleMask && !subtitleLegacyMask" class="subtitle-band" :style="subtitleBandStyle"></div><div class="preview-text" :style="previewStyle"><span :class="{ 'preview-mask': subtitleMask && subtitleLegacyMask }">{{ subtitleExample }}</span></div></div><p class="helper">示例文字取自口播稿首句；预览与成片可能略有差异。</p></div></div></section></details>
-    <details class="advanced"><summary>背景音乐 · 手动调整</summary>    <section><div class="section-title"><span>05</span><h2>背景音乐</h2><p>可选，音乐不足时将循环</p></div><div class="settings"><div><label>项目音乐</label><el-select v-model="selectedTrack" placeholder="不使用项目音乐" :disabled="draftLocked || !projectMusic.length" clearable @change="chooseProjectMusic"><el-option v-for="track in projectMusic" :key="track" :label="track" :value="track"/></el-select><p class="helper">{{ projectMusic.length ? '来自本机 MoneyPrinterTurbo，逐曲授权尚未核实。' : '未找到本机项目音乐，可选择本地音乐。' }}</p></div><div><label>本地音乐</label><el-button @click="selectMusic" :disabled="draftLocked">选择本地音乐</el-button> <el-button v-if="music" link @click="music = null; selectedTrack = ''" :disabled="draftLocked">移除</el-button><p class="helper filename" :title="music?.name || '默认不使用背景音乐'">{{ music?.name || '默认不使用背景音乐' }}</p></div><div><label>音乐音量 <small>{{ Math.round(volume * 100) }}%</small></label><el-slider v-model="volume" :min="0" :max="0.5" :step="0.01" :disabled="draftLocked || !music"/></div><div><label>音乐速度 <small>{{ musicSpeed.toFixed(2) }} 倍</small></label><el-slider v-model="musicSpeed" :min="0.5" :max="4" :step="0.05" :disabled="draftLocked || !music"/></div></div><audio v-if="music" ref="musicPlayer" :src="music.url" controls style="max-width:100%;height:36px"></audio><p class="helper">试听使用所选速度；合成时只改变背景音乐速度，不影响配音。项目音乐授权需另行确认。</p></section></details>
+    <details class="advanced"><summary>背景音乐 · 手动调整</summary>    <section><div class="section-title"><span>05</span><h2>背景音乐</h2><p>可选，音乐不足时将循环</p></div><div class="settings"><div><label>项目音乐</label><el-select v-model="selectedTrack" placeholder="不使用项目音乐" :disabled="draftLocked || !projectMusic.length" clearable @change="chooseProjectMusic"><el-option v-for="track in projectMusic" :key="track" :label="track" :value="track"/></el-select><p class="helper">{{ projectMusic.length ? '来自本机 MoneyPrinterTurbo，逐曲授权尚未核实。' : '未找到本机项目音乐，可选择本地音乐。' }}</p></div><div><label>本地音乐</label><el-button @click="selectMusic" :disabled="draftLocked">选择本地音乐</el-button> <el-button v-if="music" link @click="music = null; selectedTrack = ''" :disabled="draftLocked">移除</el-button><p class="helper filename" :title="music?.name || '默认不使用背景音乐'">{{ music?.name || '默认不使用背景音乐' }}</p></div><div><label>音乐音量 <small>{{ Math.round(volume * 100) }}%</small></label><el-slider v-model="volume" :min="0" :max="0.5" :step="0.01" :disabled="draftLocked || !music"/></div><div v-if="musicSpeed!==1"><label>旧配置倍速</label><span>{{ musicSpeed.toFixed(2) }} 倍</span></div></div><audio v-if="music" ref="musicPlayer" :src="music.url" controls style="max-width:100%;height:36px"></audio><p class="helper"></p></section></details>
     </el-dialog>
-<el-dialog v-model="coverStyleOpen" title="调整封面样式" width="min(900px, 94vw)" append-to-body><div class="cover-studio"><div><div class="cover-options"><div><label>标题位置</label><el-select v-model="titlePosition" :disabled="draftLocked || platformBusy"><el-option label="上方" value="top"/><el-option label="中间" value="middle"/><el-option label="下方" value="bottom"/></el-select></div><div><label>标题水平位置</label><el-select v-model="titleAlign" :disabled="draftLocked || platformBusy"><el-option label="靠左" value="left"/><el-option label="居中" value="center"/><el-option label="靠右" value="right"/></el-select></div><div><label>标题字体</label><el-select v-model="titleFont" :disabled="draftLocked || platformBusy" filterable><el-option v-for="item in coverFonts" :key="item.id" :label="item.name" :value="item.id"/><el-option v-if="customFont" :label="`自定义 · ${customFont.name}`" value="custom"/></el-select><div class="cover-action"><el-button @click="selectCoverFont" :disabled="draftLocked || platformBusy">导入字体</el-button></div><p class="helper">显示本机已有字体；可导入 TTF、OTF。自定义字体保留最近导入的一款。</p></div><div><label>标题字号 <small>{{ titleSize }}</small></label><el-slider v-model="titleSize" :min="48" :max="240" :step="2" :disabled="draftLocked || platformBusy"/><p class="helper">长标题会自动缩小以防溢出。</p></div><div><label>标题颜色</label><div class="title-color-row"><el-color-picker v-model="titleColor" color-format="hex" :predefine="['#161616','#ffffff','#ffdd00','#ff4d4f','#3b82f6','#20a464']" :disabled="draftLocked || platformBusy" @change="titleColor = $event || '#161616'"/><span>{{ titleColor }}</span></div></div><div><label>标题字重</label><el-select v-model="titleWeight" :disabled="draftLocked || platformBusy"><el-option label="常规" value="normal"/><el-option label="加粗" value="bold"/></el-select></div><div><label>标题描边</label><div class="switch"><el-switch v-model="titleOutline" :disabled="draftLocked || platformBusy"/><span>{{ titleOutline ? '开启' : '关闭' }}</span></div></div><div><label>艺术字效果</label><el-select v-model="titleEffect" :disabled="draftLocked || platformBusy"><el-option label="无" value="plain"/><el-option label="柔和投影" value="shadow"/><el-option label="立体叠影" value="stereo"/><el-option label="双色叠影" value="double"/><el-option label="渐变文字" value="gradient"/></el-select><p class="helper">可与字体、颜色和描边搭配。</p></div><div><label>蒙版图片</label><el-select v-model="maskMode" :disabled="draftLocked || platformBusy"><el-option label="纯白蒙版" value="white"/><el-option label="自定义图片" value="custom" :disabled="!maskImage"/></el-select><div class="cover-action"><el-button @click="selectMask" :disabled="draftLocked || platformBusy">{{ maskImage ? '更换蒙版图片' : '上传蒙版图片' }}</el-button><el-button v-if="maskImage" link @click="clearMask" :disabled="draftLocked || platformBusy">移除</el-button></div><p class="helper">{{ maskImage?.name || '支持 PNG、JPG' }}；按比例填充，可能裁切边缘。</p></div><div><label>蒙版不透明度 <small>{{ maskOpacity }}%</small></label><el-slider v-model="maskOpacity" :min="0" :max="100" :step="1" :disabled="draftLocked || platformBusy"/><p class="helper">0% 为完全透明；100% 为原图不透明度。</p></div><div><label>个人 IP 图片 <small>透明背景 PNG</small></label><div class="logo-row"><div v-if="logo" class="logo-preview"><img :src="logo.url" alt="个人 IP 图片"/></div><div><el-button @click="selectLogo" :disabled="draftLocked || platformBusy">{{ logo ? '更换 IP 图片' : '上传 IP 图片' }}</el-button><el-button v-if="logo" link @click="clearLogo" :disabled="draftLocked || platformBusy">移除</el-button><p class="helper">{{ logo?.name || '未上传' }}</p></div></div><p v-if="logo?.opaque" class="helper logo-warning">这张 PNG 未检测到透明区域，背景也会显示。</p></div><div><label>IP 图片位置 <small>固定在画面底部</small></label><el-select v-model="logoPosition" :disabled="draftLocked || platformBusy"><el-option label="底部偏左" value="left"/><el-option label="底部居中" value="center"/><el-option label="底部偏右" value="right"/></el-select><p class="helper">IP 独立于蒙版，按比例缩放，不会被拉伸。</p></div><div><label>IP 图片大小 <small>{{ logoSize }}%</small></label><el-slider v-model="logoSize" :min="5" :max="50" :step="1" :disabled="draftLocked || platformBusy || !logo"/><p class="helper">按封面宽度设置，过高的图片会自动等比缩小。</p></div></div><p class="helper">这些样式适用于接下来生成或保存的封面；不勾选平台可只生成视频。</p></div><div><label>封面叠加预览 <small>竖屏示意</small></label><div class="cover-live"><video v-if="page === 'cover-edit' ? resultSourceVideo : video" :key="(page === 'cover-edit' ? resultSourceVideo : video)?.url" :src="(page === 'cover-edit' ? resultSourceVideo : video)?.url" muted playsinline preload="metadata" @error="prepareVideoPreview(page === 'cover-edit' ? resultSourceVideo : video)" @loadedmetadata="$event.target.currentTime = Math.min(0.1, $event.target.duration || 0)"></video><div v-else class="cover-live-placeholder">选择视频后<br>在这里预览封面</div><img v-if="maskMode === 'custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity: maskOpacity / 100}" alt=""/><div v-else class="cover-live-mask" :style="{background: '#fff', opacity: maskOpacity / 100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle || '封面标题' }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><p class="helper">示意画面为原视频首帧；平台比例及最终渲染可能略有差异。</p></div></div></el-dialog></main></div>
+<el-dialog v-model="coverStyleOpen" class="stage3-settings stage3-style-dialog" title="调整封面样式" width="min(900px, 94vw)" append-to-body><div class="cover-studio"><div><div class="cover-options"><div><label>标题位置</label><el-select v-model="titlePosition" :disabled="draftLocked || platformBusy"><el-option label="上方" value="top"/><el-option label="中间" value="middle"/><el-option label="下方" value="bottom"/></el-select></div><div><label>标题水平位置</label><el-select v-model="titleAlign" :disabled="draftLocked || platformBusy"><el-option label="靠左" value="left"/><el-option label="居中" value="center"/><el-option label="靠右" value="right"/></el-select></div><div><label>标题字体</label><el-select v-model="titleFont" :disabled="draftLocked || platformBusy" filterable><el-option v-for="item in coverFonts" :key="item.id" :label="item.name" :value="item.id"/><el-option v-if="customFont" :label="`自定义 · ${customFont.name}`" value="custom"/></el-select><div class="cover-action"><el-button @click="selectCoverFont" :disabled="draftLocked || platformBusy">导入字体</el-button></div><p class="helper">显示本机已有字体；可导入 TTF、OTF。自定义字体保留最近导入的一款。</p></div><div><label>标题字号 <small>{{ titleSize }}</small></label><el-slider v-model="titleSize" :min="48" :max="240" :step="2" :disabled="draftLocked || platformBusy"/><p class="helper">长标题会自动缩小以防溢出。</p></div><div><label>标题颜色</label><div class="title-color-row"><el-color-picker v-model="titleColor" color-format="hex" :predefine="['#161616','#ffffff','#ffdd00','#ff4d4f','#3b82f6','#20a464']" :disabled="draftLocked || platformBusy" @change="titleColor = $event || '#161616'"/><span>{{ titleColor }}</span></div></div><div><label>标题字重</label><el-select v-model="titleWeight" :disabled="draftLocked || platformBusy"><el-option label="常规" value="normal"/><el-option label="加粗" value="bold"/></el-select></div><div><label>标题描边</label><div class="switch"><el-switch v-model="titleOutline" :disabled="draftLocked || platformBusy"/><span>{{ titleOutline ? '开启' : '关闭' }}</span></div></div><div><label>艺术字效果</label><el-select v-model="titleEffect" :disabled="draftLocked || platformBusy"><el-option label="无" value="plain"/><el-option label="柔和投影" value="shadow"/><el-option label="立体叠影" value="stereo"/><el-option label="双色叠影" value="double"/><el-option label="渐变文字" value="gradient"/></el-select><p class="helper">可与字体、颜色和描边搭配。</p></div><div><label>蒙版图片</label><el-select v-model="maskMode" :disabled="draftLocked || platformBusy"><el-option label="纯白蒙版" value="white"/><el-option label="自定义图片" value="custom" :disabled="!maskImage"/></el-select><div class="cover-action"><el-button @click="selectMask" :disabled="draftLocked || platformBusy">{{ maskImage ? '更换蒙版图片' : '上传蒙版图片' }}</el-button><el-button v-if="maskImage" link @click="clearMask" :disabled="draftLocked || platformBusy">移除</el-button></div><p class="helper">{{ maskImage?.name || '支持 PNG、JPG' }}；按比例填充，可能裁切边缘。</p></div><div><label>蒙版不透明度 <small>{{ maskOpacity }}%</small></label><el-slider v-model="maskOpacity" :min="0" :max="100" :step="1" :disabled="draftLocked || platformBusy"/><p class="helper">0% 为完全透明；100% 为原图不透明度。</p></div><div><label>个人 IP 图片 <small>透明背景 PNG</small></label><div class="logo-row"><div v-if="logo" class="logo-preview"><img :src="logo.url" alt="个人 IP 图片"/></div><div><el-button @click="selectLogo" :disabled="draftLocked || platformBusy">{{ logo ? '更换 IP 图片' : '上传 IP 图片' }}</el-button><el-button v-if="logo" link @click="clearLogo" :disabled="draftLocked || platformBusy">移除</el-button><p class="helper">{{ logo?.name || '未上传' }}</p></div></div><p v-if="logo?.opaque" class="helper logo-warning">这张 PNG 未检测到透明区域，背景也会显示。</p></div><div><label>IP 图片位置 <small>固定在画面底部</small></label><el-select v-model="logoPosition" :disabled="draftLocked || platformBusy"><el-option label="底部偏左" value="left"/><el-option label="底部居中" value="center"/><el-option label="底部偏右" value="right"/></el-select><p class="helper">IP 独立于蒙版，按比例缩放，不会被拉伸。</p></div><div><label>IP 图片大小 <small>{{ logoSize }}%</small></label><el-slider v-model="logoSize" :min="5" :max="50" :step="1" :disabled="draftLocked || platformBusy || !logo"/><p class="helper">按封面宽度设置，过高的图片会自动等比缩小。</p></div></div><p class="helper">这些样式适用于接下来生成或保存的封面；不勾选平台可只生成视频。</p></div><div><label>封面叠加预览 <small>竖屏示意</small></label><div class="cover-live"><img v-if="coverPreviewImage" :src="coverPreviewImage" class="stage3-cover-background" alt="封面底图"/><video v-else-if="coverPreviewVideo" :key="coverPreviewVideo" :src="coverPreviewVideo" muted playsinline preload="metadata" @loadedmetadata="seekCoverPreview"></video><div v-else class="cover-live-placeholder">选择视频后<br>在这里预览封面</div><img v-if="maskMode === 'custom' && maskImage" :src="maskImage.url" class="cover-live-mask" :style="{opacity: maskOpacity / 100}" alt=""/><div v-else class="cover-live-mask" :style="{background: '#fff', opacity: maskOpacity / 100}"></div><div class="cover-live-title" :style="liveTitleStyle">{{ liveCoverTitle || '封面标题' }}</div><img v-if="logo" :src="logo.url" class="cover-live-logo" :style="liveLogoStyle" alt=""/></div><p class="helper">样式预览</p></div></div></el-dialog></main></div>
 </template>
 <style>
 :root{font-family:'Microsoft YaHei',system-ui,sans-serif;color:#202720;background:#f2f3ef;--el-color-primary:#537b57}*{box-sizing:border-box}body{margin:0}.app{display:flex;min-height:100vh}aside{width:218px;flex:none;background:#263a2c;color:#e7eee6;padding:27px 16px;display:flex;flex-direction:column}.brand{display:flex;gap:11px;align-items:center;padding:0 9px 32px}.brand>span{background:#b9d598;color:#263a2c;border-radius:9px;width:36px;height:36px;display:grid;place-items:center;font-size:19px;font-weight:bold}.brand strong,.brand small{display:block}.brand small{font-size:10px;color:#9db0a0}.nav{background:transparent;color:#bfd0c0;border:0;text-align:left;cursor:pointer;padding:12px;border-radius:7px;font-size:14px}.nav.active{background:#405949;color:white}.task-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.side-note{margin-top:auto;border-top:1px solid #49604e;padding:18px 8px;color:#abc0ad;font-size:12px;line-height:2}main{flex:1;min-width:0}header{height:65px;background:white;border-bottom:1px solid #e4e8e1;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-size:13px}header i{font-style:normal;color:#9aa49a}.badge{background:#f2f5ef;border:1px solid #e3eae0;color:#638065;padding:5px 10px;border-radius:5px;font-size:12px}.content{max-width:1100px;padding:30px 36px 60px;margin:auto}.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.heading h1{font-size:25px;margin:0 0 5px}.heading p{color:#7b857c;margin:0}.heading .eyebrow{font-size:10px;letter-spacing:.16em;color:#63866a;font-weight:bold;margin-bottom:5px}.heading>span{color:#9aa59a;font-size:12px}section{background:white;border:1px solid #e4e8e1;border-radius:9px;padding:20px 22px;margin-bottom:15px}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:19px}.section-title span{background:#edf4eb;color:#668568;border-radius:4px;padding:3px 6px;font-weight:bold;font-size:11px}.section-title h2{font-size:15px;margin:0}.section-title p{margin:0 0 0 auto;color:#929c92;font-size:12px}.materials{display:grid;grid-template-columns:1fr 1fr;gap:25px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:9px}label small{font-weight:normal;color:#8b978c;margin-left:5px}.helper{font-size:12px;color:#89958a;line-height:1.6}.video-box{height:193px;border:1px dashed #cbd8c9;border-radius:6px;background:#f8faf7;overflow:hidden}.video-box video{width:100%;height:100%;object-fit:contain;background:#19231b}.placeholder{text-align:center;color:#839084;font-size:12px;padding:18px}.placeholder b{display:block;color:#58765b;font-size:13px}.placeholder p{margin:5px 0 10px}.video-icon{font-size:25px;color:#8da68c}.video-foot{display:flex;justify-content:space-between;color:#89958a;font-size:12px;margin-top:5px;gap:5px}.video-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.settings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:25px}.el-select{width:100%}.switch{height:32px;display:flex;align-items:center;gap:8px;font-size:13px}.info{background:#f5f8f3;border-radius:5px;color:#718171;font-size:12px;padding:12px;margin-top:20px}.bottom{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.bottom p{font-size:12px;color:#8b978c}.working{display:flex;gap:13px;align-items:center}.working p{color:#7b857c;font-size:13px;margin:4px 0;white-space:pre-wrap}.dot{width:10px;height:10px;background:#6e9a70;border-radius:50%;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}.result{display:grid;grid-template-columns:240px 1fr;gap:25px}.result video{width:100%;height:300px;background:#18231a}.result p{font-size:13px;color:#778278}.el-alert{margin-bottom:15px;white-space:pre-wrap}@media(max-width:950px){aside{width:150px;padding:20px 8px}.brand div,.side-note{display:none}.brand{padding:0 6px 20px}.materials,.settings{grid-template-columns:1fr}.heading>span{display:none}.content{padding:24px 18px}.result{grid-template-columns:1fr}}
@@ -747,6 +799,7 @@ header{height:42px;padding:0 26px}.content{padding:14px 26px 28px}.heading{margi
 <style src="./studio-theme.css"></style>
 <style src="./creation-page.css"></style>
 <style src="./result-page.css"></style>
+<style src="./cover/stage3.css"></style>
 
 <style>
 .template-picker-row{display:flex;align-items:end;gap:16px;margin:0 0 10px}.template-picker-row>div{flex:1;min-width:0}.template-picker-row label{display:block;margin-bottom:5px;font-weight:600}.template-picker-row .el-select{width:100%}.template-draft-help,.template-draft-notice{font-size:var(--font-small,14px);line-height:1.5;color:var(--color-muted,#68625a);margin:6px 0 12px}.template-draft-notice{color:var(--color-accent,#c45822)}@media(max-width:900px){.template-picker-row{align-items:stretch;flex-direction:column;gap:8px}.template-picker-row>.el-button{align-self:flex-start}}

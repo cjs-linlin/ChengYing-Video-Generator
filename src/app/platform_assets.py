@@ -1,4 +1,4 @@
-"""Render platform covers from a video frame, user title and optional logo."""
+"""Render platform covers from a video frame or image with shared styling."""
 import argparse
 import io
 import json
@@ -13,18 +13,66 @@ from runtime_tools import tool_path
 
 PLATFORMS = {'xiaohongshu': ('小红书', (1080, 1440)), 'douyin': ('抖音', (1080, 1920)), 'shipinhao': ('视频号', (1080, 1920))}
 FONTS = {'Microsoft YaHei': 'msyh.ttc', 'SimHei': 'simhei.ttf', 'SimSun': 'simsun.ttc', 'KaiTi': 'simkai.ttf', 'FangSong': 'simfang.ttf', 'LiSu': 'SIMLI.TTF', 'YouYuan': 'SIMYOU.TTF', 'STCaiyun': 'STCAIYUN.TTF', 'STHupo': 'STHUPO.TTF', 'STLiti': 'STLITI.TTF', 'STXinwei': 'STXINWEI.TTF', 'STXingkai': 'STXINGKA.TTF'}
+IMAGE_REF = re.compile(r'任务素材/cover-image-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png', re.IGNORECASE)
+
+
+def validate_cover_source(value):
+    """Validate persisted v1 data; paths themselves are resolved by Node."""
+    if not isinstance(value, dict):
+        raise ValueError('封面来源必须是有效对象')
+    if isinstance(value.get('version'), bool) or value.get('version') != 1:
+        raise ValueError('不支持该封面来源版本，请保留原文件并更新应用')
+    if value.get('kind') not in ('original', 'final', 'image') or value.get('source_id') != 'single-source':
+        raise ValueError('封面来源类型或标识无效')
+    for key in ('original_seconds', 'final_seconds'):
+        seconds = value.get(key)
+        try:
+            valid = isinstance(seconds, (int, float)) and not isinstance(seconds, bool) and math.isfinite(seconds) and seconds >= 0
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError('封面来源秒数必须为有限的非负数字')
+    source = dict(value)
+    if 'image_ref' not in source:
+        raise ValueError('封面来源缺少图片引用字段')
+    reference = source.get('image_ref')
+    if reference is not None:
+        if not isinstance(reference, str) or not IMAGE_REF.fullmatch(reference.replace('\\', '/')):
+            raise ValueError('封面图片引用无效')
+        source['image_ref'] = reference.replace('\\', '/')
+    if source['kind'] == 'image' and reference is None:
+        raise ValueError('封面图片来源缺少任务内引用')
+    if not isinstance(source.get('snapshot'), dict):
+        raise ValueError('封面来源快照无效')
+    source.pop('image_token', None)
+    return source
 
 
 def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
           mask_opacity=50, logo_position='right', title_position='middle', title_color='#161616', title_align='center',
           title_font='Microsoft YaHei', title_size=84, title_weight='normal', title_outline=True, logo_size=22,
-          title_effect='plain', custom_font=None):
+          title_effect='plain', custom_font=None, background_image=None):
     if not math.isfinite(timestamp) or timestamp < 0:
         raise ValueError('封面时间无效')
-    result = subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
-    if not result.stdout:
-        raise ValueError('无法在该时间取得画面，请选择更早的时间')
-    im = ImageOps.fit(Image.open(io.BytesIO(result.stdout)).convert('RGB'), dimensions, method=Image.Resampling.LANCZOS).convert('RGBA')
+    if background_image is not None:
+        with Image.open(background_image) as source:
+            background = ImageOps.exif_transpose(source).convert('RGB')
+    else:
+        probe = subprocess.run([tool_path('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(video)], check=True, capture_output=True, timeout=60)
+        try:
+            duration = float(probe.stdout)
+        except ValueError:
+            raise ValueError('无法核对封面视频时长') from None
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError('封面视频时长无效')
+        if timestamp >= duration:
+            raise ValueError('封面时间超出视频时长，请选择更早的时间')
+        result = subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
+        if not result.stdout:
+            raise ValueError('无法在该时间取得画面，请选择更早的时间')
+        with Image.open(io.BytesIO(result.stdout)) as source:
+            background = source.convert('RGB')
+    im = ImageOps.fit(background, dimensions, method=Image.Resampling.LANCZOS).convert('RGBA')
     width, height = dimensions
     if not math.isfinite(mask_opacity) or not 0 <= mask_opacity <= 100:
         raise ValueError('蒙版不透明度必须为 0–100')
@@ -121,7 +169,9 @@ def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--video', type=Path, required=True)
+    source_args = p.add_mutually_exclusive_group(required=True)
+    source_args.add_argument('--video', type=Path)
+    source_args.add_argument('--image', type=Path)
     p.add_argument('--folder', type=Path, required=True)
     p.add_argument('--logo', type=Path)
     p.add_argument('--mask', type=Path)
@@ -131,6 +181,8 @@ def main():
     # redirected stdin using the system code page despite PYTHONUTF8.
     payload = json.loads(sys.stdin.buffer.read().decode('utf-8'))
     key, row = payload['platform'], payload['data']
+    if not isinstance(row, dict):
+        raise ValueError('平台编辑数据必须是 JSON 对象')
     if key not in PLATFORMS:
         raise ValueError('平台无效')
     if not isinstance(row.get('cover_text'), str) or len(row['cover_text']) > 40:
@@ -147,11 +199,27 @@ def main():
         raise ValueError('旧平台编辑数据损坏，请检查后重试') from None
     if not isinstance(previous, dict):
         raise ValueError('旧平台编辑数据必须是 JSON 对象')
+    # Check the disk version before merging so a valid incoming row cannot
+    # silently replace a future or damaged source record.
+    if 'cover_source' in previous:
+        validate_cover_source(previous['cover_source'])
     row = {**previous, **row}
+    if 'cover_source' in row:
+        source = validate_cover_source(row['cover_source'])
+        if (source['kind'] == 'image') != (args.image is not None):
+            raise ValueError('封面来源与后台输入不一致')
+        row['cover_source'] = source
+        row['frame_seconds'] = source['original_seconds']
+        timestamp = source['final_seconds'] if source['kind'] == 'final' else source['original_seconds']
+    else:
+        if args.image is not None:
+            raise ValueError('图片封面必须提供有效的封面来源')
+        legacy_seconds = row.get('frame_seconds')
+        timestamp = float(0 if legacy_seconds is None else legacy_seconds)
     target.mkdir(parents=True, exist_ok=True)
-    cover(args.video, target / '封面.jpg', row['cover_text'], float(row['frame_seconds']), size, args.logo, args.mask,
+    cover(args.video, target / '封面.jpg', row['cover_text'], timestamp, size, args.logo, args.mask,
           float(row.get('mask_opacity', 50)), row.get('logo_position', 'right'), row.get('title_position', 'middle'), row.get('title_color', '#161616'), row.get('title_align', 'center'),
-          row.get('title_font', 'Microsoft YaHei'), row.get('title_size', 84), row.get('title_weight', 'normal'), row.get('title_outline', True), row.get('logo_size', 22), row.get('title_effect', 'plain'), args.font_file)
+          row.get('title_font', 'Microsoft YaHei'), row.get('title_size', 84), row.get('title_weight', 'normal'), row.get('title_outline', True), row.get('logo_size', 22), row.get('title_effect', 'plain'), args.font_file, args.image)
     temp = target / '编辑数据.json.tmp'
     temp.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding='utf-8')
     os.replace(temp, record_path)

@@ -9,7 +9,8 @@ const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { createLibrary } = require('./material-library.cjs');
 const { validId: validTaskId, trashTask } = require('./task-safety.cjs');
-const { exportName, createUniqueExportDirectory } = require('./export-name.cjs');
+const { createExportService } = require('./core/export-service.cjs');
+const { normalizeCoverSource, resolveCoverImage, canonicalPlatform, regularFile } = require('./core/cover-source.cjs');
 const { createRuntimeLocator } = require('./core/runtime-locator.cjs');
 const { runBackend, abortError } = require('./core/backend-runner.cjs');
 const { createTaskService, taskAsset } = require('./core/task-service.cjs');
@@ -32,6 +33,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'studio-media', privileges: { st
 const files = new Map();
 const videoSourceTokens = new Set();
 const pendingVideoPreviews = new Map();
+const coverImageTokens = new Map();
+let coverContext = 0;
 let selectedVideo = null, selectedMusic = null, lastFolder = null, running = false, platformBusy = false;
 let selectedLogo = null, selectedMask = null, selectedFont = null, selectedSubtitleMask = null;
 let selectedAssetHashes = emptyAssets(), appliedTemplateRef = null, draftEpoch = 0, draftMutationBusy = false, voiceCatalogueLive = false;
@@ -60,6 +63,7 @@ async function stopOwnedWork() {
   activeJobController?.abort(); platformController?.abort();
   for (const controller of ownedControllers) controller.abort();
   await Promise.allSettled([activeJob, activePlatform, ...ownedWork].filter(Boolean));
+  await clearCoverSession();
 }
 
 const pendingThumbnails = new Map();
@@ -78,6 +82,44 @@ let availableVoices = fallbackVoices;
 const projectSongs = 'D:\\vscode\\02项目\\MoneyPrinterTurbo\\resource\\songs';
 function mediaUrl(file) { const id = randomUUID(); files.set(id, file); return `studio-media://local/${id}`; }
 function sourceVideoUrl(file) { const url = mediaUrl(file); videoSourceTokens.add(new URL(url).pathname.slice(1)); return url; }
+async function clearCoverSession() {
+  const previous = [...coverImageTokens.values()]; coverImageTokens.clear(); coverContext++;
+  await Promise.all(previous.filter(item => item.owned).map(item => fs.rm(item.file, { force: true }).catch(() => {})));
+}
+async function coverDescriptor(file, event, { name, owned = false } = {}) {
+  if (!file) return null;
+  await regularFile(file);
+  return registerCoverDescriptor({ file, name: name || path.basename(file), sha256: await hashFile(file) }, event, { owned });
+}
+function registerCoverDescriptor({ file, name, sha256 }, event, { owned = false } = {}) {
+  const token = randomUUID();
+  coverImageTokens.set(token, { file, name: name || path.basename(file), sha256, owner: event?.sender?.id, context: coverContext, owned });
+  return { token, name: name || path.basename(file), url: mediaUrl(file), sha256 };
+}
+async function prepareStoredCoverImage(folder, source) {
+  if (source?.kind !== 'image') return null;
+  const file = await resolveCoverImage(folder, source.image_ref);
+  const sha256 = await hashFile(file);
+  if (source.snapshot?.sha256 && sha256 !== source.snapshot.sha256) throw new Error('任务封面图片已变化，请重新选择。');
+  return { file, name: path.basename(file), sha256 };
+}
+async function storedCoverDescriptor(folder, source, event) {
+  const prepared = await prepareStoredCoverImage(folder, source);
+  return prepared ? registerCoverDescriptor(prepared, event) : null;
+}
+async function resolveCoverAuthorization(sourceInput, event, { generation = false } = {}) {
+  const source = normalizeCoverSource(sourceInput, { allowToken: true });
+  if (generation && source.kind === 'final') throw new Error('生成前只能选择原片画面或上传图片。');
+  if (source.kind !== 'image') return {};
+  if (!source.image_token) {
+    // Existing relative references are usable for saving only in the current task.
+    if (generation) throw new Error('封面图片授权已失效，请重新选择或打开任务。');
+    return {};
+  }
+  const item = coverImageTokens.get(source.image_token);
+  if (!item || item.owner !== event?.sender?.id || item.context !== coverContext) throw new Error('封面图片授权已失效，请重新选择。');
+  return { coverImage: item.file, coverImageHash: item.sha256 };
+}
 function backendCommand(kind, args) { return runtime.backend(kind, args); }
 function voiceProcess(args) { return ownedBackend(backendCommand('voice', args)); }
 function draftPaths() { return { logo: selectedLogo, mask: selectedMask, font: selectedFont, music: selectedMusic, subtitleMask: selectedSubtitleMask }; }
@@ -178,7 +220,7 @@ app.whenReady().then(() => {
     const epoch = draftEpoch, prepared = await templateResolver.prepareNewDraft();
     if (epoch !== draftEpoch || quitting) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
     const response = publicPrepared(prepared, epoch + 1);
-    commitPrepared(prepared); selectedVideo = null; lastFolder = null; platformDrafts.clear();
+    commitPrepared(prepared); selectedVideo = null; lastFolder = null; platformDrafts.clear(); await clearCoverSession();
     for (const token of videoSourceTokens) files.delete(token);
     videoSourceTokens.clear(); draftEpoch++;
     return response;
@@ -433,6 +475,20 @@ app.whenReady().then(() => {
       return { name: path.basename(source), url: mediaUrl(target), opaque: !transparent };
     } catch (err) { return { error: err.message }; }
   });
+  handleDraft('select-cover-image', async event => {
+    const selected = await dialog.showOpenDialog({ title: '选择封面图片', properties: ['openFile'], filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg'] }] });
+    if (selected.canceled || !selected.filePaths[0]) return { cancelled: true };
+    const source = selected.filePaths[0], stat = await regularFile(source);
+    if (!['.png', '.jpg', '.jpeg'].includes(path.extname(source).toLowerCase()) || stat.size > 20 * 1024 * 1024) throw new Error('请选择小于 20 MB 的 PNG 或 JPG 图片。');
+    const image = nativeImage.createFromPath(source), { width, height } = image.getSize();
+    if (image.isEmpty() || !width || !height || width * height > 25000000) throw new Error('图片无效或尺寸过大。');
+    const directory = path.join(app.getPath('userData'), 'cover-image-drafts'); await fs.mkdir(directory, { recursive: true });
+    const file = path.join(directory, `${randomUUID()}.png`);
+    try {
+      await fs.writeFile(file, image.toPNG(), { flag: 'wx' });
+      return await coverDescriptor(file, event, { name: path.basename(source), owned: true });
+    } catch (error) { await fs.rm(file, { force: true }).catch(() => {}); throw error; }
+  });
   handleDraft('clear-logo', async () => {
     try { await fs.writeFile(path.join(app.getPath('userData'), 'logo-settings.json'), '{}', 'utf8'); selectedLogo = null; return { ok: true }; }
     catch (err) { return { error: err.message }; }
@@ -545,16 +601,17 @@ app.whenReady().then(() => {
       const request = { sourceVideo: selectedVideo, sourceMusic: selectedMusic, script: job.script,
         settings: JSON.parse(JSON.stringify(job)), assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },
         templateRef: appliedTemplateRef ? { ...appliedTemplateRef } : undefined, expectedAssetHashes: { ...selectedAssetHashes } };
+      Object.assign(request.assets, await resolveCoverAuthorization(job.coverSource, event, { generation: true }));
       activeJob = taskService.runTask(request, { signal: controller.signal, onProgress: msg => event.sender.send('progress', msg) });
       const result = await activeJob;
-      lastFolder = result.folder; platformDrafts.clear();
+      lastFolder = result.folder; platformDrafts.clear(); await clearCoverSession();
       if (result.assets.logo) selectedLogo = taskAsset(result.folder, result.assets.logo);
       if (result.assets.mask) selectedMask = taskAsset(result.folder, result.assets.mask);
       if (result.assets.font) selectedFont = taskAsset(result.folder, result.assets.font);
       if (result.assets.subtitleMask) selectedSubtitleMask = taskAsset(result.folder, result.assets.subtitleMask);
       if (result.assets.music) selectedMusic = taskAsset(result.folder, result.assets.music);
       for (const role of Object.keys(emptyAssets())) if (result.assets[role]) selectedAssetHashes[role] = result.assetHashes?.[role] || selectedAssetHashes[role];
-      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled, templateRef: appliedTemplateRef, assetHashes: result.assetHashes };
+      return { id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath), coverWarnings: result.coverWarnings, coverCancelled: result.coverCancelled, templateRef: appliedTemplateRef, assetHashes: result.assetHashes, coverSource: result.coverSource, coverImage: await storedCoverDescriptor(result.folder, result.coverSource, event) };
     } catch (error) { return { error: error.message, cancelled: controller.signal.aborted || error.name === 'AbortError' }; }
     finally { running = false; activeJob = null; activeJobController = null; }
   });
@@ -610,7 +667,7 @@ app.whenReady().then(() => {
     try {
       release = await acquireTaskLock(id);
       const deleted = await trashTask(taskRoot(), id, target => shell.trashItem(target));
-      if (lastFolder && path.resolve(lastFolder).toLowerCase() === path.resolve(taskRoot(),id).toLowerCase()) { lastFolder = null; platformDrafts.clear(); }
+      if (lastFolder && path.resolve(lastFolder).toLowerCase() === path.resolve(taskRoot(),id).toLowerCase()) { lastFolder = null; platformDrafts.clear(); await clearCoverSession(); }
       return deleted;
     } catch (err) { return { error:err.message }; }
     finally { if (release) await release().catch(() => {}); }
@@ -620,7 +677,7 @@ app.whenReady().then(() => {
     try { const stat = await fs.lstat(path.join(taskRoot(), id)); if (!stat.isDirectory() || stat.isSymbolicLink()) return false; await readTask(id); return true; }
     catch (error) { return error.code === 'ENOENT' ? false : null; }
   });
-  handleDraft('load-task', async (_event, id) => {
+  handleDraft('load-task', async (event, id) => {
     if (running || platformBusy) return { error: '请先等待当前任务结束。' };
     try {
       const { folder, data } = await readTask(id);
@@ -645,13 +702,19 @@ app.whenReady().then(() => {
       const hashes = emptyAssets();
       for (const role of Object.keys(hashes)) if (paths[role]) hashes[role] = data.assetHashes?.[role] || (paths[role] === draftPaths()[role] ? selectedAssetHashes[role] : null) || await hashFile(paths[role]);
       const reference = data.templateRef ? { id: data.templateRef.id, revision: data.templateRef.revision, name: data.templateRef.name } : null;
-      const response = { id: data.id, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings: data.settings, result, status: data.status, taskAssets, warning: [!videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
+      const settings = { ...data.settings, coverSource: normalizeCoverSource(data.settings?.coverSource, { legacySeconds: data.settings?.coverStyle?.frame_seconds ?? 0 }), exportScript: data.settings?.exportScript === true };
+      // Complete all fallible image I/O before retiring the current draft's tokens.
+      const preparedCoverImage = await prepareStoredCoverImage(folder, settings.coverSource);
+      await clearCoverSession();
+      const coverImage = preparedCoverImage ? registerCoverDescriptor(preparedCoverImage, event) : null;
+      const failureWarning = data.status === 'failed' && typeof data.error === 'string' && data.error ? `上次生成失败：${data.error}${!Object.hasOwn(data.settings || {}, 'coverSource') && /封面图片/.test(data.error) ? ' 请重新选择封面图片后重试。' : ''}` : '';
+      const response = { id: data.id, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings, coverImage, result, status: data.status, taskAssets, warning: [failureWarning, !videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
       assignDraftPaths(paths); selectedAssetHashes = hashes; appliedTemplateRef = reference;
       selectedVideo = videoExists ? data.inputVideo : null; lastFolder = folder; platformDrafts.clear(); draftEpoch++;
       return response;
     } catch (err) { return { error: `无法打开任务：${err.message}` }; }
   });
-  ipcMain.handle('load-platforms', async () => {
+  ipcMain.handle('load-platforms', async event => {
     if (!lastFolder) return { error: '请先生成或打开成片。' };
     try {
       const record = JSON.parse(await fs.readFile(path.join(lastFolder, 'task.json'), 'utf8'));
@@ -659,12 +722,18 @@ app.whenReady().then(() => {
       const data = {};
       for (const [key, name] of Object.entries(platformNames)) {
         const dir = path.join(lastFolder, '平台素材', name);
-        let row;
-        try { row = JSON.parse(await fs.readFile(path.join(dir, '编辑数据.json'), 'utf8')); }
-        catch { row = { cover_text: title, frame_seconds: 0 }; }
+        let row, sourceError;
+        try {
+          try { row = JSON.parse(await fs.readFile(path.join(dir, '编辑数据.json'), 'utf8')); }
+          catch (error) { if (error.code !== 'ENOENT') throw error; row = { cover_text: title }; }
+          if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('平台编辑数据无效。');
+          row = canonicalPlatform(row, record.settings);
+        } catch (error) { sourceError = `平台来源无法读取：${error.message}`; row = {}; }
         const cover = path.join(dir, '封面.jpg');
         const exists = await fs.stat(cover).then(x => x.isFile()).catch(() => false);
-        data[key] = { ...row, coverUrl: exists ? mediaUrl(cover) : '' };
+        let coverImage = null;
+        if (!sourceError) try { coverImage = await storedCoverDescriptor(lastFolder, row.cover_source, event); } catch (error) { sourceError = error.message; }
+        data[key] = { ...row, coverUrl: exists ? mediaUrl(cover) : '', coverImage, ...(sourceError ? { sourceError, readOnly: true } : {}) };
       }
       return { data };
     } catch (err) { return { error: err.message }; }
@@ -711,19 +780,20 @@ app.whenReady().then(() => {
       return { logo: sources.logo ? { name:'平台 IP 图片', url:mediaUrl(sources.logo) } : null, mask: sources.mask ? { name:'平台蒙版图片', url:mediaUrl(sources.mask) } : null, font: fontBytes ? { name:'平台字体', bytes:fontBytes } : null };
     } catch (err) { return { error: err.message }; }
   });
-  ipcMain.handle('save-platform', async (_event, key, row) => {
+  ipcMain.handle('save-platform', async (event, key, row) => {
     if (draftMutationBusy || platformBusy || running || quitting) return { error: '正在处理任务或切换配置，请稍候。', code: 'DRAFT_BUSY' };
     if (!lastFolder || !Object.hasOwn(platformNames, key)) return { error: '请先打开有效的成片和平台。' };
     const controller = new AbortController(); platformController = controller; platformBusy = true;
     const folder = lastFolder, sources = { logo: selectedLogo, mask: selectedMask, font: selectedFont };
     try {
       const settings = JSON.parse(JSON.stringify(row));
+      Object.assign(sources, await resolveCoverAuthorization(settings.cover_source, event));
       activePlatform = (async () => {
         const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
         return taskService.savePlatform({ taskId: record.id, platform: key, row: settings, assets: sources }, { signal: controller.signal });
       })();
       const saved = await activePlatform; platformDrafts.delete(key);
-      return { coverUrl: mediaUrl(saved.coverPath) };
+      return { row: saved.row, coverUrl: mediaUrl(saved.coverPath), coverImage: await storedCoverDescriptor(folder, saved.row.cover_source, event) };
     } catch (error) { return { error: error.message }; }
     finally { platformBusy = false; activePlatform = null; platformController = null; }
   });
@@ -732,86 +802,30 @@ app.whenReady().then(() => {
     try { return (await shell.openPath(folder)) || ''; }
     catch (error) { return error.message || '无法打开文件夹'; }
   }
-  ipcMain.handle('export-platform', async (_event, key, kind) => {
-    if (!lastFolder || !Object.hasOwn(platformNames, key) || kind !== 'cover') return { error: '平台或文件类型无效。' };
-    const name = platformNames[key], filename = '封面.jpg';
-    const source = path.join(lastFolder, '平台素材', name, filename);
-    try {
-      if (!await fs.stat(source).then(x => x.isFile()).catch(() => false)) return { error: '请先生成并保存该平台的封面。' };
-      const selection = await dialog.showSaveDialog({ title: `导出${name}${filename}`, defaultPath: `${name}-${filename}`, filters: [{ name: 'JPEG 图片', extensions: ['jpg'] }] });
-      if (selection.canceled || !selection.filePath) return { cancelled: true };
-      if (path.resolve(selection.filePath).toLowerCase() === path.resolve(source).toLowerCase()) return { error: '目标文件与原文件相同。' };
-      await fs.copyFile(source, selection.filePath);
-      return { ok: true, folder: path.dirname(selection.filePath), openError: await openExportFolder(path.dirname(selection.filePath)) };
-    } catch (err) { return { error: err.message }; }
+  const exportService = createExportService({ userDataDir: app.getPath('userData'), lockTask: acquireTaskLock, openFolder: openExportFolder,
+    chooseDirectory: async defaultPath => {
+      const selected = await dialog.showOpenDialog({ title: '选择成品导出目录', properties: ['openDirectory', 'createDirectory'], defaultPath: defaultPath || undefined });
+      return selected.canceled || !selected.filePaths[0] ? { cancelled: true } : { directory: selected.filePaths[0] };
+    } });
+  ipcMain.handle('get-export-directory', () => exportService.getDirectory());
+  ipcMain.handle('select-export-directory', async () => {
+    try { return await exportService.selectDirectory(); } catch (error) { return { error: `无法选择导出目录：${error.message}`, code: error.code }; }
   });
-  const exportDirectoryFile = path.join(app.getPath('userData'), 'export-directory.json');
-  async function readExportDirectory() {
-    try { const data = JSON.parse(await fs.readFile(exportDirectoryFile, 'utf8')); return typeof data.path === 'string' && path.isAbsolute(data.path) ? data.path : ''; } catch { return ''; }
-  }
-  async function chooseExportDirectory() {
-    const selected = await dialog.showOpenDialog({ title:'选择成品导出目录', properties:['openDirectory','createDirectory'], defaultPath:await readExportDirectory() || undefined });
-    if (selected.canceled || !selected.filePaths[0]) return { cancelled:true };
-    const directory = path.resolve(selected.filePaths[0]);
-    const stat = await fs.stat(directory); if (!stat.isDirectory()) throw new Error('导出位置不是文件夹。');
-    await fs.mkdir(path.dirname(exportDirectoryFile), { recursive:true });
-    const temp = `${exportDirectoryFile}.${randomUUID()}.tmp`;
-    try { await fs.writeFile(temp, JSON.stringify({path:directory}), {encoding:'utf8',flag:'wx'}); await fs.rename(temp, exportDirectoryFile); }
-    finally { await fs.rm(temp, {force:true}).catch(() => {}); }
-    return { directory };
-  }
-  ipcMain.handle('get-export-directory', async () => ({ directory:await readExportDirectory() }));
-  ipcMain.handle('select-export-directory', async () => { try { return await chooseExportDirectory(); } catch (error) { return { error:`无法设置导出目录：${error.message}` }; } });
-  ipcMain.handle('export-deliverables', async () => {
-    if (!lastFolder || running || platformBusy) return { error:'请先打开成片并等待当前操作完成。' };
+  ipcMain.handle('save-export-directory', async (_event, request) => {
+    try { return await exportService.saveDirectory(request); } catch (error) { return { error: `无法保存导出目录：${error.message}`, code: error.code }; }
+  });
+  async function exportSaved(kind, platform, options) {
+    if (!lastFolder || running || platformBusy || draftMutationBusy || quitting) return { error: '请先打开成片并等待当前操作完成。', code: 'DRAFT_BUSY' };
+    if (options != null && (typeof options !== 'object' || Array.isArray(options))) return { error: '导出选项无效。' };
     platformBusy = true;
-    let release, target;
-    try {
-      const folder = lastFolder;
-      release = await acquireTaskLock(path.basename(folder));
-      const video = path.join(folder, '成片', 'final.mp4');
-      if (!await fs.stat(video).then(s=>s.isFile()).catch(()=>false)) throw new Error('成片视频不存在，请重新打开任务。');
-      let directory = await readExportDirectory();
-      if (!directory) { const chosen = await chooseExportDirectory(); if (chosen.cancelled) return chosen; directory = chosen.directory; }
-      const realFolder = await fs.realpath(folder), realDirectory = await fs.realpath(directory);
-      const relative = path.relative(realFolder, realDirectory);
-      if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative))) throw new Error('请选择任务文件夹以外的导出目录，避免导出文件随任务删除。');
-      const available = [];
-      for (const name of Object.values(platformNames)) {
-        const cover = path.join(folder, '平台素材', name, '封面.jpg');
-        if (await fs.stat(cover).then(s=>s.isFile()).catch(()=>false)) available.push(name);
-      }
-      const record = JSON.parse(await fs.readFile(path.join(folder, 'task.json'), 'utf8'));
-      target = await createUniqueExportDirectory(fs, path, directory, exportName(record));
-      await fs.copyFile(video, path.join(target, '成片.mp4'), require('node:fs').constants.COPYFILE_EXCL);
-      for (const name of available) {
-        await fs.copyFile(path.join(folder, '平台素材', name, '封面.jpg'), path.join(target, `${name}-封面.jpg`), require('node:fs').constants.COPYFILE_EXCL);
-      }
-      return { ok:true, folder:target, platforms:available, directory, openError: await openExportFolder(target) };
-    } catch (error) { return { error:`导出未完成：${error.message}${target ? `；已创建的目录：${target}` : ''}` }; }
-    finally { if (release) await release().catch(()=>{}); platformBusy = false; }
-  });
-  ipcMain.handle('export-all-platforms', async () => {
-    if (!lastFolder) return { error: '请先生成平台素材。' };
-    const folder = lastFolder;
-    try {
-      const available = [];
-      for (const name of Object.values(platformNames)) {
-        const base = path.join(folder, '平台素材', name);
-        const exists = await Promise.all(['封面.jpg'].map(f => fs.stat(path.join(base, f)).then(s => s.isFile()).catch(() => false)));
-        if (exists.every(Boolean)) available.push(name);
-      }
-      if (!available.length) return { error: '请先保存至少一个平台的素材。' };
-      const selected = await dialog.showOpenDialog({ title: '选择导出位置', properties: ['openDirectory', 'createDirectory'] });
-      if (selected.canceled || !selected.filePaths[0]) return { cancelled: true };
-      const target = path.join(selected.filePaths[0], `短视频平台素材-${Date.now()}-${randomUUID().slice(0, 4)}`);
-      await fs.mkdir(target);
-      for (const name of available) {
-        await fs.copyFile(path.join(folder, '平台素材', name, '封面.jpg'), path.join(target, `${name}-封面.jpg`), require('node:fs').constants.COPYFILE_EXCL);
-      }
-      return { ok: true, folder: target, platforms: available, openError: await openExportFolder(target) };
-    } catch (err) { return { error: `导出未完成：${err.message}` }; }
-  });
+    const work = exportService.exportArtifacts({ folder: lastFolder, kind, platform, directoryMode: options?.directoryMode ?? 'default' });
+    ownedWork.add(work);
+    try { return await work; }
+    finally { ownedWork.delete(work); platformBusy = false; }
+  }
+  ipcMain.handle('export-platform', (_event, key, kind, options) => kind !== 'cover' ? { error: '平台或文件类型无效。' } : exportSaved('cover', key, options));
+  ipcMain.handle('export-all-platforms', (_event, options) => exportSaved('covers', undefined, options));
+  ipcMain.handle('export-deliverables', (_event, options) => exportSaved('bundle', undefined, options));
   makeWindow();
 });
 app.on('before-quit', event => {

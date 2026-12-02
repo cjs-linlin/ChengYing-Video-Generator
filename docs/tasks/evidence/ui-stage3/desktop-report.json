@@ -1,0 +1,595 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222",
+  "checks": [
+    "从真实首页新建→发布设置→真实MP4与三平台封面；原片0.7秒来源落盘；取消上传保持原选择；选图实际加载；成品无目录条",
+    "真实导出视频/3 JPG/口播稿与源字节相同；取消无写入；临时目录不改默认；设置选择后取消不保存，保存才生效",
+    "真实默认目录失效时仍可打开设置，清除并保存完成恢复",
+    "未保存取消/继续编辑与放弃实际生效；移除测试原片后重开仍可从成片0.35秒保存；原片秒数仍0.7；其他平台JPG/JSON字节不变",
+    "自定义底图真实保存并复制到本任务；外部图片删除后重开显示和再次生成封面成功",
+    "生产页面标准/最小/125%/150%无横溢且等高；隔离审计无错误、网络或越界写入"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-publish.png",
+      "bytes": 476843,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-publish-image.png",
+      "bytes": 482188,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-result.png",
+      "bytes": 587858,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-settings.png",
+      "bytes": 466312,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-settings-invalid.png",
+      "bytes": 476804,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-cover-editor.png",
+      "bytes": 517040,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-result-image.png",
+      "bytes": 638095,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-minimum.png",
+      "bytes": 286722,
+      "width": 1239,
+      "height": 921
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-zoom-125.png",
+      "bytes": 638961,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-zoom-150.png",
+      "bytes": 580893,
+      "width": 2304,
+      "height": 1350
+    }
+  ],
+  "layouts": [
+    {
+      "label": "result-standard",
+      "width": 1536,
+      "height": 900,
+      "scroll": 1536,
+      "workspace": {
+        "x": 216,
+        "y": 159.5,
+        "width": 1296,
+        "height": 716.5,
+        "top": 159.5,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 159.5,
+          "width": 508.79168701171875,
+          "height": 716.5,
+          "top": 159.5,
+          "right": 724.7916870117188,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 748.7916870117188,
+          "y": 159.5,
+          "width": 763.2083740234375,
+          "height": 716.5,
+          "top": 159.5,
+          "right": 1512.0000610351562,
+          "bottom": 876,
+          "left": 748.7916870117188
+        }
+      ],
+      "toolbar": {
+        "x": 216,
+        "y": 24,
+        "width": 1296,
+        "height": 64,
+        "top": 24,
+        "right": 1512,
+        "bottom": 88,
+        "left": 216
+      },
+      "footer": {
+        "x": 773.4583740234375,
+        "y": 794.6666870117188,
+        "width": 713.875,
+        "height": 56.66666793823242,
+        "top": 794.6666870117188,
+        "right": 1487.3333740234375,
+        "bottom": 851.3333549499512,
+        "left": 773.4583740234375
+      }
+    },
+    {
+      "label": "result-minimum",
+      "width": 826,
+      "height": 614,
+      "scroll": 826,
+      "workspace": {
+        "x": 176,
+        "y": 130,
+        "width": 634,
+        "height": 468,
+        "top": 130,
+        "right": 810,
+        "bottom": 598,
+        "left": 176
+      },
+      "panels": [
+        {
+          "x": 176,
+          "y": 130,
+          "width": 236.3541717529297,
+          "height": 468,
+          "top": 130,
+          "right": 412.3541717529297,
+          "bottom": 598,
+          "left": 176
+        },
+        {
+          "x": 424.35418701171875,
+          "y": 130,
+          "width": 385.6458435058594,
+          "height": 468,
+          "top": 130,
+          "right": 810.0000305175781,
+          "bottom": 598,
+          "left": 424.35418701171875
+        }
+      ],
+      "toolbar": {
+        "x": 176,
+        "y": 16,
+        "width": 634,
+        "height": 48,
+        "top": 16,
+        "right": 810,
+        "bottom": 64,
+        "left": 176
+      },
+      "footer": {
+        "x": 441.0208435058594,
+        "y": 524.6666870117188,
+        "width": 352.3125,
+        "height": 56.66666793823242,
+        "top": 524.6666870117188,
+        "right": 793.3333435058594,
+        "bottom": 581.3333549499512,
+        "left": 441.0208435058594
+      }
+    },
+    {
+      "label": "result-1.25",
+      "width": 1536,
+      "height": 900,
+      "scroll": 1536,
+      "workspace": {
+        "x": 216,
+        "y": 159.5,
+        "width": 1296,
+        "height": 716.5,
+        "top": 159.5,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "panels": [
+        {
+          "x": 216,
+          "y": 159.5,
+          "width": 508.79168701171875,
+          "height": 716.5,
+          "top": 159.5,
+          "right": 724.7916870117188,
+          "bottom": 876,
+          "left": 216
+        },
+        {
+          "x": 748.7916870117188,
+          "y": 159.5,
+          "width": 763.2083740234375,
+          "height": 716.5,
+          "top": 159.5,
+          "right": 1512.0000610351562,
+          "bottom": 876,
+          "left": 748.7916870117188
+        }
+      ],
+      "toolbar": {
+        "x": 216,
+        "y": 24,
+        "width": 1296,
+        "height": 64,
+        "top": 24,
+        "right": 1512,
+        "bottom": 88,
+        "left": 216
+      },
+      "footer": {
+        "x": 773.4583740234375,
+        "y": 794.6666870117188,
+        "width": 713.875,
+        "height": 56.66666793823242,
+        "top": 794.6666870117188,
+        "right": 1487.3333740234375,
+        "bottom": 851.3333549499512,
+        "left": 773.4583740234375
+      }
+    },
+    {
+      "label": "result-1.5",
+      "width": 1024,
+      "height": 600,
+      "scroll": 1024,
+      "workspace": {
+        "x": 176,
+        "y": 130,
+        "width": 832,
+        "height": 454,
+        "top": 130,
+        "right": 1008,
+        "bottom": 584,
+        "left": 176
+      },
+      "panels": [
+        {
+          "x": 176,
+          "y": 130,
+          "width": 311.59722900390625,
+          "height": 454,
+          "top": 130,
+          "right": 487.59722900390625,
+          "bottom": 584,
+          "left": 176
+        },
+        {
+          "x": 499.59722900390625,
+          "y": 130,
+          "width": 508.40277099609375,
+          "height": 454,
+          "top": 130,
+          "right": 1008,
+          "bottom": 584,
+          "left": 499.59722900390625
+        }
+      ],
+      "toolbar": {
+        "x": 176,
+        "y": 16,
+        "width": 832,
+        "height": 48,
+        "top": 16,
+        "right": 1008,
+        "bottom": 64,
+        "left": 176
+      },
+      "footer": {
+        "x": 516.4861450195312,
+        "y": 510.22222900390625,
+        "width": 474.625,
+        "height": 56.88888931274414,
+        "top": 510.22222900390625,
+        "right": 991.1111450195312,
+        "bottom": 567.1111183166504,
+        "left": 516.4861450195312
+      }
+    }
+  ],
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222",
+    "pid": 35664,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 36272,
+        "title": "短视频工作台",
+        "size": [
+          1536,
+          900
+        ],
+        "bounds": {
+          "x": 77,
+          "y": 39,
+          "width": 1551,
+          "height": 938
+        },
+        "contentBounds": {
+          "x": 85,
+          "y": 69,
+          "width": 1536,
+          "height": 900
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\music\\1f63b6f8-282d-4cc6-8d01-238224839f13.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\music\\3be01fd9-fb2f-4929-8bd5-7afb252a3b84.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\music\\e49cf7e6-51c1-47c0-801b-2d76a3ec97f9.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\library-cacf496e-fe88-43e8-ad8b-5d908c7288a7.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-publish.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\cover-image-drafts",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\cover-image-drafts\\15d8a4da-a898-4522-bf90-a9a6d1e9f6f5.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-publish-image.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\task-locks",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\task-locks\\2026-12-02T02-12-49-936Z-97b5e48d",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\口播稿.txt",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\task-687795f6-73c2-45cc-a275-a92767ed4ff4.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\task.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\task-ba801635-5800-4adb-84ab-f9ea369cfef1.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\task-81c245ec-567d-4ba6-8d77-71e9f06762d3.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\小红书",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\小红书\\配置素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599\\平台素材\\小红书\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599\\平台素材\\小红书\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\小红书\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\小红书\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599\\平台素材\\小红书",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\抖音",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\抖音\\配置素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56\\平台素材\\抖音\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56\\平台素材\\抖音\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\抖音\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\抖音\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56\\平台素材\\抖音",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\视频号",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\视频号\\配置素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8\\平台素材\\视频号\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8\\平台素材\\视频号\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\视频号\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\平台素材\\视频号\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8\\平台素材\\视频号",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\task-a3ef130b-3b07-4d87-8f24-1364df837d22.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-result.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\.studio-write-6d9bb838-b826-40b9-b22f-c91295d00443.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证\\成片.mp4",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证\\小红书-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证\\抖音-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证\\视频号-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证\\口播稿.txt",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-settings.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\default-export\\.studio-write-f265836b-1c5f-4c6a-82ec-fa44b21cecee.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\default-export\\.studio-write-a30ed206-a2ca-4529-9a17-49a0c6c0e70d.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\default-export\\.studio-write-58f57085-3eb6-40c9-b8fc-757a5e596165.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\export-directory.json.357c6ae9-5e79-40c4-b6c7-4364bf001fba.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\export-directory.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\default-export\\.studio-write-73677101-92be-4739-9749-cdc7f129c182.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-settings-invalid.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\export-directory.json.787adb83-3130-426c-abf3-0619bac3f167.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\task-thumbnails",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\task-thumbnails\\f65ba739-89aa-450e-b6a0-ba54cadc3007.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\task-thumbnails\\7def1fd2959671957f004757bd9c138a72cadd1ecffd339e479c18a63cf68314.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-cover-editor.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78\\平台素材\\小红书\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78\\previous.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78\\平台素材\\小红书\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78\\平台素材\\小红书",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\app-data\\short-video-desktop\\cover-image-drafts\\3ab6eee5-5522-4f2f-b1c3-5fd632a2d5b8.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\任务素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\任务素材\\cover-image-a2d09dfa-4602-4a25-bb3d-a8aa5a63b4a6.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c\\平台素材\\小红书\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c\\previous.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c\\平台素材\\小红书\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c\\平台素材\\小红书",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16\\平台素材\\小红书\\编辑数据.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16\\previous.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16\\平台素材\\小红书\\封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16\\平台素材",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16\\平台素材\\小红书",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-result-image.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-zoom-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\screenshots\\stage3-live-zoom-150.png"
+    ],
+    "outsideWrites": [],
+    "shell": [
+      {
+        "method": "openPath",
+        "args": [
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\temporary-export\\阶段三封面验证"
+        ]
+      }
+    ],
+    "dialogs": [
+      {
+        "type": "open",
+        "title": ""
+      },
+      {
+        "type": "open",
+        "title": "选择封面图片"
+      },
+      {
+        "type": "open",
+        "title": "选择封面图片"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择封面图片"
+      }
+    ],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      },
+      {
+        "kind": "media",
+        "args": [
+          "--video",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\fixtures\\示例视频.mp4",
+          "--text",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\口播稿.txt",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\成片",
+          "--provider",
+          "edge",
+          "--voice",
+          "zh-CN-XiaoxiaoNeural",
+          "--rate",
+          "1",
+          "--aspect",
+          "9:16",
+          "--subtitle-mask-mode",
+          "color",
+          "--subtitle-mask-color",
+          "#000000",
+          "--subtitle-mask-opacity",
+          "50",
+          "--subtitle-font",
+          "Microsoft YaHei",
+          "--subtitle-size",
+          "14",
+          "--subtitle-color",
+          "white",
+          "--subtitle-position",
+          "bottom"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--video",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\fixtures\\示例视频.mp4",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-70a655e7-6e54-458e-80a8-b73d0c57c599"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--video",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\fixtures\\示例视频.mp4",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-a19caf4a-04a4-4b64-8d38-154b0bfc5d56"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--video",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\fixtures\\示例视频.mp4",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-daee3e9f-6371-44e1-b749-53fcfc6883d8"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--video",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\成片\\final.mp4",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-baf0a429-9e9a-4952-b4f4-e11f1b69db78"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--image",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\任务素材\\cover-image-a2d09dfa-4602-4a25-bb3d-a8aa5a63b4a6.png",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-1789da1a-6b1f-423f-9fff-aed6a811df3c"
+        ]
+      },
+      {
+        "kind": "platform",
+        "args": [
+          "--image",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\任务素材\\cover-image-a2d09dfa-4602-4a25-bb3d-a8aa5a63b4a6.png",
+          "--folder",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\de9a10b5-0e74-4b59-b78e-61812c55a222\\documents\\短视频工作台\\任务\\2026-12-02T02-12-49-936Z-97b5e48d\\.cover-e71786a3-7265-43c9-a374-9e2f34778f16"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 35664,
+    "code": 0,
+    "signal": null
+  },
+  "logs": {
+    "stdout": "\r\n",
+    "stderr": ""
+  }
+}

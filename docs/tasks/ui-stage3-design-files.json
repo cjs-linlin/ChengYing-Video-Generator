@@ -1,0 +1,140 @@
+{
+  "version": "stage3-draft1",
+  "date": "2026-12-02",
+  "status": "补图待确认；正式业务实施未开始",
+  "branch": "feat/ui-stage3-cover-export",
+  "base": "2c6fa665a388ae4df43e43fad9d86350cb155a9d",
+  "validation": "5 groups / 13 screenshots; design preview only",
+  "files": [
+    {
+      "file": "AGENTS.md",
+      "bytes": 2746,
+      "sha256": "c07c6008779c3f0da0d583f1e480d5ba020c176378b52f6d787854d5db9ddf32"
+    },
+    {
+      "file": "README.md",
+      "bytes": 4454,
+      "sha256": "fa57a122352b691582fbca74f1a0d2698850cb25cb19ebcb32a6c4b31fa4d028"
+    },
+    {
+      "file": "design/check-ui-preview.cjs",
+      "bytes": 10172,
+      "sha256": "292da69e1673a94c0ff4729f702c3b3b0da40fd03c3916da08294b21ad08e4e5"
+    },
+    {
+      "file": "design/stage3-design-draft1.md",
+      "bytes": 5218,
+      "sha256": "8482af70d0bcf362f4b9d58d0071c74c65f9c6c0b545809a95a181f98ba32487"
+    },
+    {
+      "file": "design/stage3-preview-assets/demo-frame.jpg",
+      "bytes": 11784,
+      "sha256": "5967b6f8e819b1d17639c929842a7d45fe2f912fc9312cca6851ac8ef644e37e"
+    },
+    {
+      "file": "design/theme.css",
+      "bytes": 3466,
+      "sha256": "9902153d5c434cff0553c71da8b31778b86081acc1a08a8940f9430320fddbdb"
+    },
+    {
+      "file": "design/ui-baseline.md",
+      "bytes": 5900,
+      "sha256": "9397fc7b6575fe0897fec871b44365c8c2ec948da016bcccd2cb8ed6963dbffd"
+    },
+    {
+      "file": "design/ui-preview.html",
+      "bytes": 36601,
+      "sha256": "88e4f5c5d48c0c792692b2c0a0b54071448430b7ef0a65d2d950819f14e9baad"
+    },
+    {
+      "file": "docs/development-plan.md",
+      "bytes": 34445,
+      "sha256": "92e3eb28fa0a515a8b5ad045e8c41071038807acefd295b4bedf281ac4d465ae"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/preview-report.json",
+      "bytes": 24909,
+      "sha256": "c994ce0c15977bed587c58efcbb427fb0fdd065ef9d9dd3d0f08d04be73d077e"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-cover-editor.png",
+      "bytes": 359834,
+      "sha256": "9ced00ae39ab1b2ccf19806cd546706fe253dfbbc004f4ddffce810181f8d520"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-cover-missing-original.png",
+      "bytes": 330306,
+      "sha256": "bdd9ed779e20563d5ea2afb2ef47be443d06267cf6f8dd818b2de5eacc51ecce"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-export-dialog.png",
+      "bytes": 230816,
+      "sha256": "868ad5052edf6f1469f374e75af4186d9e5759b8a0d8598d16045016aec16203"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-export-failure.png",
+      "bytes": 348642,
+      "sha256": "71bd5314bcb569dd243a2ff4725f9d92af6d1940dc6c17eaea64e428edac03f6"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-minimum.png",
+      "bytes": 134726,
+      "sha256": "dfee96b7f8092ae62801d37854ec8c86c712c3876145e8dc99e554cf58feb265"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-publish-upload.png",
+      "bytes": 300832,
+      "sha256": "44304803d9c9da8b781a9226f018f241b181d1339abf61f7a8dcd2a1ed320366"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-publish.png",
+      "bytes": 294510,
+      "sha256": "39455a974652f826c527ff5a747bb758fe24171c72e5d303aa58592ff3260c46"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-result-partial.png",
+      "bytes": 278336,
+      "sha256": "151e50fc3974a65376dd2a8f675708870f21e4bdcbb85cf89ce127f9b9d3ecd2"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-result.png",
+      "bytes": 382104,
+      "sha256": "522d4512b185799886c8463b186acdc8b6afe88c8ed4258938757601dfd03ac2"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-settings-invalid.png",
+      "bytes": 200021,
+      "sha256": "29dd28c4b4f5aaa5352383dbf8cd3923d6b935ffa66b20655b182528c4703e43"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-settings.png",
+      "bytes": 200204,
+      "sha256": "7b8e5cadc3edbe752ef68d59b16198b00121b3b62a80c2519da5be7471c9412f"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-zoom-125.png",
+      "bytes": 300677,
+      "sha256": "8cc9810d3521fda86f92045abdbda2072586430435ddce17317c53e2510a5d9b"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage3-design/stage3-zoom-150.png",
+      "bytes": 263714,
+      "sha256": "007a3bec57287dd726daaf936f0bc0eaa84b058cadda202c9ae8f46cb2e1eaee"
+    },
+    {
+      "file": "docs/tasks/ui-stage3-brief.md",
+      "bytes": 4346,
+      "sha256": "050a6b36a2cc67df345b24e9cbe3f9de5b9ee23a4a62b476ea3803606da6cb8b"
+    },
+    {
+      "file": "docs/需求状态.md",
+      "bytes": 21559,
+      "sha256": "987bbdcc7c23a09b494e29de26057333dd79260cd8477f802a7f968438112466"
+    },
+    {
+      "file": "docs/项目状态.md",
+      "bytes": 12276,
+      "sha256": "5c7f189a14e3e1381d907d2b949c145472e38035eaede23a7cd92406e332a834"
+    }
+  ]
+}

@@ -77,7 +77,7 @@ async function main() {
     await cardAction(ui,'日常整套','设为默认'); await ui.waitFor(()=>document.querySelector('.default-mark')?.getAttribute('aria-pressed')==='true');
     report.screenshots.push(await ui.screenshot('template-list-default.png'));
     await backCreate(ui); assert.ok((await aspect(ui)).includes('9:16'),'设默认/返回创建页不能覆盖当前草稿');
-    await clickButton(ui, '新建空白任务'); await ui.waitFor(()=>document.querySelector('.template-draft-notice')?.textContent.includes('日常整套'));
+    await clickButton(ui, '新建空白任务'); await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('日常整套'));
     assert.ok((await aspect(ui)).includes('16:9'));
     await ui.setInput('.materials textarea','这份稿件必须保留');
     await ui.queueOpenDialog(ui.fixtures.source); await ui.click('.source-upload');
@@ -103,7 +103,7 @@ async function main() {
     await clickButton(ui, '新建空白任务'); await ui.waitFor(()=>!!document.querySelector('.el-message-box'));
     await clickButton(ui, '保留当前内容',{selector:'.el-message-box button'}); assert.equal(await ui.evaluate(()=>document.querySelector('.materials textarea').value),'这份稿件必须保留');
     await selectOption(ui,'.template-picker-row .el-select','日常整套');
-    await ui.waitFor(()=>document.querySelector('.template-draft-notice')?.textContent.includes('r2'));
+    await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('r2'));
     assert.ok((await aspect(ui)).includes('1:1')); assert.equal(await ui.evaluate(()=>document.querySelector('.materials textarea').value),'这份稿件必须保留');
     assert.ok(await ui.evaluate(()=>document.body.innerText.includes('示例视频')),'手动套用保留原片');
     report.checks.push('另存完整五项、修订独立、创建页一键套用保留稿件与原片、取消新建保留内容');
@@ -118,8 +118,8 @@ async function main() {
     ui=await startElectronUiHarness({root}); await ready(ui);
     assert.ok((await aspect(ui)).includes('4:3'),'重开仅新空白自动使用持久默认');
     await ui.reload(); await ready(ui); assert.ok((await aspect(ui)).includes('4:3'),'真实renderer刷新后仍可初始化默认');
-    await selectOption(ui,'.template-picker-row .el-select','日常整套'); await ui.waitFor(()=>document.querySelector('.template-draft-notice')?.textContent.includes('r2')); assert.ok((await aspect(ui)).includes('1:1'));
-    await clickButton(ui,'新建空白任务'); await ui.waitFor(()=>document.querySelector('.template-draft-notice')?.textContent.includes('另存整套')); assert.ok((await aspect(ui)).includes('4:3'));
+    await selectOption(ui,'.template-picker-row .el-select','日常整套'); await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('r2')); assert.ok((await aspect(ui)).includes('1:1'));
+    await clickButton(ui,'新建空白任务'); await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('另存整套')); assert.ok((await aspect(ui)).includes('4:3'));
     report.reopened=await ui.assertIsolation(); report.checks.push('最小宽度与隐藏窗口隔离、重开默认持久化、真实刷新后新建与套用');
   } catch (error) {
     report.error=error.stack; report.failureAudit=await ui.audit();

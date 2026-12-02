@@ -1,0 +1,18 @@
+[
+  {
+    "file": "src/app/src/MaterialLibrary.vue",
+    "sha256": "6e34344886ae9111a85f5afc845e87fa97c631df58c0d7cb0a2d14e21d605a5e"
+  },
+  {
+    "file": "src/app/dist/index.html",
+    "sha256": "d7c1399d447121f5b6878718d10a175c6a7f03de371ee0dde1d03dc47e1a6fe4"
+  },
+  {
+    "file": "src/app/dist/assets/index-D0V5KJKR.js",
+    "sha256": "c2faf619544262651e4de286a2a977268bad3c3caf83cd7862e572645d640905"
+  },
+  {
+    "file": "src/app/dist/assets/index-Cg_5C_sg.css",
+    "sha256": "bfb38bbdc9c3db355bc2d0df92647cd6e60b13005c0487b2f6d62fa7d5257ae5"
+  }
+]

@@ -1,0 +1,1234 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b",
+  "cases": [
+    {
+      "label": "小红书 3:4",
+      "viewport": {
+        "width": 1300,
+        "height": 900
+      },
+      "card": {
+        "x": 776,
+        "y": 104,
+        "width": 500,
+        "height": 772,
+        "top": 104,
+        "right": 1276,
+        "bottom": 876,
+        "left": 776
+      },
+      "heading": {
+        "x": 801,
+        "y": 129,
+        "width": 450,
+        "height": 28,
+        "top": 129,
+        "right": 1251,
+        "bottom": 157,
+        "left": 801
+      },
+      "tabs": {
+        "x": 801,
+        "y": 177,
+        "width": 450,
+        "height": 40,
+        "top": 177,
+        "right": 1251,
+        "bottom": 217,
+        "left": 801
+      },
+      "canvas": {
+        "x": 801,
+        "y": 233,
+        "width": 450,
+        "height": 618,
+        "top": 233,
+        "right": 1251,
+        "bottom": 851,
+        "left": 801
+      },
+      "phone": {
+        "x": 801,
+        "y": 242,
+        "width": 450,
+        "height": 600,
+        "top": 242,
+        "right": 1251,
+        "bottom": 842,
+        "left": 801
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 536,
+        "height": 772,
+        "top": 104,
+        "right": 752,
+        "bottom": 876,
+        "left": 216
+      },
+      "ip": {
+        "x": 1129.5,
+        "y": 725,
+        "width": 99,
+        "height": 99,
+        "top": 725,
+        "right": 1228.5,
+        "bottom": 824,
+        "left": 1129.5
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "3px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "抖音 9:16",
+      "viewport": {
+        "width": 1300,
+        "height": 900
+      },
+      "card": {
+        "x": 776,
+        "y": 104,
+        "width": 500,
+        "height": 772,
+        "top": 104,
+        "right": 1276,
+        "bottom": 876,
+        "left": 776
+      },
+      "heading": {
+        "x": 801,
+        "y": 129,
+        "width": 450,
+        "height": 28,
+        "top": 129,
+        "right": 1251,
+        "bottom": 157,
+        "left": 801
+      },
+      "tabs": {
+        "x": 801,
+        "y": 177,
+        "width": 450,
+        "height": 40,
+        "top": 177,
+        "right": 1251,
+        "bottom": 217,
+        "left": 801
+      },
+      "canvas": {
+        "x": 801,
+        "y": 233,
+        "width": 450,
+        "height": 618,
+        "top": 233,
+        "right": 1251,
+        "bottom": 851,
+        "left": 801
+      },
+      "phone": {
+        "x": 852.1875,
+        "y": 233,
+        "width": 347.625,
+        "height": 618,
+        "top": 233,
+        "right": 1199.8125,
+        "bottom": 851,
+        "left": 852.1875
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 536,
+        "height": 772,
+        "top": 104,
+        "right": 752,
+        "bottom": 876,
+        "left": 216
+      },
+      "ip": {
+        "x": 1105.96875,
+        "y": 756,
+        "width": 76.46875,
+        "height": 76.46875,
+        "top": 756,
+        "right": 1182.4375,
+        "bottom": 832.46875,
+        "left": 1105.96875
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "2px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "视频号 9:16",
+      "viewport": {
+        "width": 1300,
+        "height": 900
+      },
+      "card": {
+        "x": 776,
+        "y": 104,
+        "width": 500,
+        "height": 772,
+        "top": 104,
+        "right": 1276,
+        "bottom": 876,
+        "left": 776
+      },
+      "heading": {
+        "x": 801,
+        "y": 129,
+        "width": 450,
+        "height": 28,
+        "top": 129,
+        "right": 1251,
+        "bottom": 157,
+        "left": 801
+      },
+      "tabs": {
+        "x": 801,
+        "y": 177,
+        "width": 450,
+        "height": 40,
+        "top": 177,
+        "right": 1251,
+        "bottom": 217,
+        "left": 801
+      },
+      "canvas": {
+        "x": 801,
+        "y": 233,
+        "width": 450,
+        "height": 618,
+        "top": 233,
+        "right": 1251,
+        "bottom": 851,
+        "left": 801
+      },
+      "phone": {
+        "x": 852.1875,
+        "y": 233,
+        "width": 347.625,
+        "height": 618,
+        "top": 233,
+        "right": 1199.8125,
+        "bottom": 851,
+        "left": 852.1875
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 536,
+        "height": 772,
+        "top": 104,
+        "right": 752,
+        "bottom": 876,
+        "left": 216
+      },
+      "ip": {
+        "x": 1105.96875,
+        "y": 756,
+        "width": 76.46875,
+        "height": 76.46875,
+        "top": 756,
+        "right": 1182.4375,
+        "bottom": 832.46875,
+        "left": 1105.96875
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "2px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "小红书 3:4",
+      "viewport": {
+        "width": 1240,
+        "height": 880
+      },
+      "card": {
+        "x": 744.84375,
+        "y": 104,
+        "width": 471.15625,
+        "height": 752,
+        "top": 104,
+        "right": 1216,
+        "bottom": 856,
+        "left": 744.84375
+      },
+      "heading": {
+        "x": 769.84375,
+        "y": 129,
+        "width": 421.15625,
+        "height": 28,
+        "top": 129,
+        "right": 1191,
+        "bottom": 157,
+        "left": 769.84375
+      },
+      "tabs": {
+        "x": 769.84375,
+        "y": 177,
+        "width": 421.15625,
+        "height": 40,
+        "top": 177,
+        "right": 1191,
+        "bottom": 217,
+        "left": 769.84375
+      },
+      "canvas": {
+        "x": 769.84375,
+        "y": 233,
+        "width": 421.15625,
+        "height": 598,
+        "top": 233,
+        "right": 1191,
+        "bottom": 831,
+        "left": 769.84375
+      },
+      "phone": {
+        "x": 769.84375,
+        "y": 251.234375,
+        "width": 421.15625,
+        "height": 561.53125,
+        "top": 251.234375,
+        "right": 1191,
+        "bottom": 812.765625,
+        "left": 769.84375
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 504.84375,
+        "height": 752,
+        "top": 104,
+        "right": 720.84375,
+        "bottom": 856,
+        "left": 216
+      },
+      "ip": {
+        "x": 1077.3125,
+        "y": 703.28125,
+        "width": 92.640625,
+        "height": 92.640625,
+        "top": 703.28125,
+        "right": 1169.953125,
+        "bottom": 795.921875,
+        "left": 1077.3125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "3px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "抖音 9:16",
+      "viewport": {
+        "width": 1240,
+        "height": 880
+      },
+      "card": {
+        "x": 744.84375,
+        "y": 104,
+        "width": 471.15625,
+        "height": 752,
+        "top": 104,
+        "right": 1216,
+        "bottom": 856,
+        "left": 744.84375
+      },
+      "heading": {
+        "x": 769.84375,
+        "y": 129,
+        "width": 421.15625,
+        "height": 28,
+        "top": 129,
+        "right": 1191,
+        "bottom": 157,
+        "left": 769.84375
+      },
+      "tabs": {
+        "x": 769.84375,
+        "y": 177,
+        "width": 421.15625,
+        "height": 40,
+        "top": 177,
+        "right": 1191,
+        "bottom": 217,
+        "left": 769.84375
+      },
+      "canvas": {
+        "x": 769.84375,
+        "y": 233,
+        "width": 421.15625,
+        "height": 598,
+        "top": 233,
+        "right": 1191,
+        "bottom": 831,
+        "left": 769.84375
+      },
+      "phone": {
+        "x": 812.234375,
+        "y": 233,
+        "width": 336.375,
+        "height": 598,
+        "top": 233,
+        "right": 1148.609375,
+        "bottom": 831,
+        "left": 812.234375
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 504.84375,
+        "height": 752,
+        "top": 104,
+        "right": 720.84375,
+        "bottom": 856,
+        "left": 216
+      },
+      "ip": {
+        "x": 1057.796875,
+        "y": 739.0625,
+        "width": 74,
+        "height": 74,
+        "top": 739.0625,
+        "right": 1131.796875,
+        "bottom": 813.0625,
+        "left": 1057.796875
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "2px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "视频号 9:16",
+      "viewport": {
+        "width": 1240,
+        "height": 880
+      },
+      "card": {
+        "x": 744.84375,
+        "y": 104,
+        "width": 471.15625,
+        "height": 752,
+        "top": 104,
+        "right": 1216,
+        "bottom": 856,
+        "left": 744.84375
+      },
+      "heading": {
+        "x": 769.84375,
+        "y": 129,
+        "width": 421.15625,
+        "height": 28,
+        "top": 129,
+        "right": 1191,
+        "bottom": 157,
+        "left": 769.84375
+      },
+      "tabs": {
+        "x": 769.84375,
+        "y": 177,
+        "width": 421.15625,
+        "height": 40,
+        "top": 177,
+        "right": 1191,
+        "bottom": 217,
+        "left": 769.84375
+      },
+      "canvas": {
+        "x": 769.84375,
+        "y": 233,
+        "width": 421.15625,
+        "height": 598,
+        "top": 233,
+        "right": 1191,
+        "bottom": 831,
+        "left": 769.84375
+      },
+      "phone": {
+        "x": 812.234375,
+        "y": 233,
+        "width": 336.375,
+        "height": 598,
+        "top": 233,
+        "right": 1148.609375,
+        "bottom": 831,
+        "left": 812.234375
+      },
+      "left": {
+        "x": 216,
+        "y": 104,
+        "width": 504.84375,
+        "height": 752,
+        "top": 104,
+        "right": 720.84375,
+        "bottom": 856,
+        "left": 216
+      },
+      "ip": {
+        "x": 1057.796875,
+        "y": 739.0625,
+        "width": 74,
+        "height": 74,
+        "top": 739.0625,
+        "right": 1131.796875,
+        "bottom": 813.0625,
+        "left": 1057.796875
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "2px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "小红书 3:4",
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "card": {
+        "x": 600,
+        "y": 76,
+        "width": 384,
+        "height": 608,
+        "top": 76,
+        "right": 984,
+        "bottom": 684,
+        "left": 600
+      },
+      "heading": {
+        "x": 617,
+        "y": 93,
+        "width": 350,
+        "height": 28,
+        "top": 93,
+        "right": 967,
+        "bottom": 121,
+        "left": 617
+      },
+      "tabs": {
+        "x": 617,
+        "y": 141,
+        "width": 350,
+        "height": 40,
+        "top": 141,
+        "right": 967,
+        "bottom": 181,
+        "left": 617
+      },
+      "canvas": {
+        "x": 617,
+        "y": 197,
+        "width": 350,
+        "height": 470,
+        "top": 197,
+        "right": 967,
+        "bottom": 667,
+        "left": 617
+      },
+      "phone": {
+        "x": 617,
+        "y": 198.671875,
+        "width": 350,
+        "height": 466.65625,
+        "top": 198.671875,
+        "right": 967,
+        "bottom": 665.328125,
+        "left": 617
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 412,
+        "height": 608,
+        "top": 76,
+        "right": 588,
+        "bottom": 684,
+        "left": 176
+      },
+      "ip": {
+        "x": 872.5,
+        "y": 574.34375,
+        "width": 77,
+        "height": 77,
+        "top": 574.34375,
+        "right": 949.5,
+        "bottom": 651.34375,
+        "left": 872.5
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "2px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "抖音 9:16",
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "card": {
+        "x": 600,
+        "y": 76,
+        "width": 384,
+        "height": 608,
+        "top": 76,
+        "right": 984,
+        "bottom": 684,
+        "left": 600
+      },
+      "heading": {
+        "x": 617,
+        "y": 93,
+        "width": 350,
+        "height": 28,
+        "top": 93,
+        "right": 967,
+        "bottom": 121,
+        "left": 617
+      },
+      "tabs": {
+        "x": 617,
+        "y": 141,
+        "width": 350,
+        "height": 40,
+        "top": 141,
+        "right": 967,
+        "bottom": 181,
+        "left": 617
+      },
+      "canvas": {
+        "x": 617,
+        "y": 197,
+        "width": 350,
+        "height": 470,
+        "top": 197,
+        "right": 967,
+        "bottom": 667,
+        "left": 617
+      },
+      "phone": {
+        "x": 659.8125,
+        "y": 197,
+        "width": 264.375,
+        "height": 470,
+        "top": 197,
+        "right": 924.1875,
+        "bottom": 667,
+        "left": 659.8125
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 412,
+        "height": 608,
+        "top": 76,
+        "right": 588,
+        "bottom": 684,
+        "left": 176
+      },
+      "ip": {
+        "x": 852.8125,
+        "y": 594.75,
+        "width": 58.15625,
+        "height": 58.15625,
+        "top": 594.75,
+        "right": 910.96875,
+        "bottom": 652.90625,
+        "left": 852.8125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "1px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "视频号 9:16",
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "card": {
+        "x": 600,
+        "y": 76,
+        "width": 384,
+        "height": 608,
+        "top": 76,
+        "right": 984,
+        "bottom": 684,
+        "left": 600
+      },
+      "heading": {
+        "x": 617,
+        "y": 93,
+        "width": 350,
+        "height": 28,
+        "top": 93,
+        "right": 967,
+        "bottom": 121,
+        "left": 617
+      },
+      "tabs": {
+        "x": 617,
+        "y": 141,
+        "width": 350,
+        "height": 40,
+        "top": 141,
+        "right": 967,
+        "bottom": 181,
+        "left": 617
+      },
+      "canvas": {
+        "x": 617,
+        "y": 197,
+        "width": 350,
+        "height": 470,
+        "top": 197,
+        "right": 967,
+        "bottom": 667,
+        "left": 617
+      },
+      "phone": {
+        "x": 659.8125,
+        "y": 197,
+        "width": 264.375,
+        "height": 470,
+        "top": 197,
+        "right": 924.1875,
+        "bottom": 667,
+        "left": 659.8125
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 412,
+        "height": 608,
+        "top": 76,
+        "right": 588,
+        "bottom": 684,
+        "left": 176
+      },
+      "ip": {
+        "x": 852.8125,
+        "y": 594.75,
+        "width": 58.15625,
+        "height": 58.15625,
+        "top": 594.75,
+        "right": 910.96875,
+        "bottom": 652.90625,
+        "left": 852.8125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "1px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "小红书 3:4",
+      "viewport": {
+        "width": 840,
+        "height": 650
+      },
+      "card": {
+        "x": 578.65625,
+        "y": 76,
+        "width": 245.34375,
+        "height": 558,
+        "top": 76,
+        "right": 824,
+        "bottom": 634,
+        "left": 578.65625
+      },
+      "heading": {
+        "x": 595.65625,
+        "y": 93,
+        "width": 211.34375,
+        "height": 28,
+        "top": 93,
+        "right": 807,
+        "bottom": 121,
+        "left": 595.65625
+      },
+      "tabs": {
+        "x": 595.65625,
+        "y": 141,
+        "width": 211.34375,
+        "height": 40,
+        "top": 141,
+        "right": 807,
+        "bottom": 181,
+        "left": 595.65625
+      },
+      "canvas": {
+        "x": 595.65625,
+        "y": 197,
+        "width": 211.34375,
+        "height": 420,
+        "top": 197,
+        "right": 807,
+        "bottom": 617,
+        "left": 595.65625
+      },
+      "phone": {
+        "x": 595.65625,
+        "y": 266.109375,
+        "width": 211.34375,
+        "height": 281.78125,
+        "top": 266.109375,
+        "right": 807,
+        "bottom": 547.890625,
+        "left": 595.65625
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 390.65625,
+        "height": 558,
+        "top": 76,
+        "right": 566.65625,
+        "bottom": 634,
+        "left": 176
+      },
+      "ip": {
+        "x": 749.953125,
+        "y": 492.953125,
+        "width": 46.484375,
+        "height": 46.484375,
+        "top": 492.953125,
+        "right": 796.4375,
+        "bottom": 539.4375,
+        "left": 749.953125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "1px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "抖音 9:16",
+      "viewport": {
+        "width": 840,
+        "height": 650
+      },
+      "card": {
+        "x": 578.65625,
+        "y": 76,
+        "width": 245.34375,
+        "height": 558,
+        "top": 76,
+        "right": 824,
+        "bottom": 634,
+        "left": 578.65625
+      },
+      "heading": {
+        "x": 595.65625,
+        "y": 93,
+        "width": 211.34375,
+        "height": 28,
+        "top": 93,
+        "right": 807,
+        "bottom": 121,
+        "left": 595.65625
+      },
+      "tabs": {
+        "x": 595.65625,
+        "y": 141,
+        "width": 211.34375,
+        "height": 40,
+        "top": 141,
+        "right": 807,
+        "bottom": 181,
+        "left": 595.65625
+      },
+      "canvas": {
+        "x": 595.65625,
+        "y": 197,
+        "width": 211.34375,
+        "height": 420,
+        "top": 197,
+        "right": 807,
+        "bottom": 617,
+        "left": 595.65625
+      },
+      "phone": {
+        "x": 595.65625,
+        "y": 219.140625,
+        "width": 211.34375,
+        "height": 375.71875,
+        "top": 219.140625,
+        "right": 807,
+        "bottom": 594.859375,
+        "left": 595.65625
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 390.65625,
+        "height": 558,
+        "top": 76,
+        "right": 566.65625,
+        "bottom": 634,
+        "left": 176
+      },
+      "ip": {
+        "x": 749.953125,
+        "y": 537.109375,
+        "width": 46.484375,
+        "height": 46.484375,
+        "top": 537.109375,
+        "right": 796.4375,
+        "bottom": 583.59375,
+        "left": 749.953125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "1px",
+        "fit": "cover"
+      },
+      "overflow": false
+    },
+    {
+      "label": "视频号 9:16",
+      "viewport": {
+        "width": 840,
+        "height": 650
+      },
+      "card": {
+        "x": 578.65625,
+        "y": 76,
+        "width": 245.34375,
+        "height": 558,
+        "top": 76,
+        "right": 824,
+        "bottom": 634,
+        "left": 578.65625
+      },
+      "heading": {
+        "x": 595.65625,
+        "y": 93,
+        "width": 211.34375,
+        "height": 28,
+        "top": 93,
+        "right": 807,
+        "bottom": 121,
+        "left": 595.65625
+      },
+      "tabs": {
+        "x": 595.65625,
+        "y": 141,
+        "width": 211.34375,
+        "height": 40,
+        "top": 141,
+        "right": 807,
+        "bottom": 181,
+        "left": 595.65625
+      },
+      "canvas": {
+        "x": 595.65625,
+        "y": 197,
+        "width": 211.34375,
+        "height": 420,
+        "top": 197,
+        "right": 807,
+        "bottom": 617,
+        "left": 595.65625
+      },
+      "phone": {
+        "x": 595.65625,
+        "y": 219.140625,
+        "width": 211.34375,
+        "height": 375.71875,
+        "top": 219.140625,
+        "right": 807,
+        "bottom": 594.859375,
+        "left": 595.65625
+      },
+      "left": {
+        "x": 176,
+        "y": 76,
+        "width": 390.65625,
+        "height": 558,
+        "top": 76,
+        "right": 566.65625,
+        "bottom": 634,
+        "left": 176
+      },
+      "ip": {
+        "x": 749.953125,
+        "y": 537.109375,
+        "width": 46.484375,
+        "height": 46.484375,
+        "top": 537.109375,
+        "right": 796.4375,
+        "bottom": 583.59375,
+        "left": 749.953125
+      },
+      "ipStyle": {
+        "radius": "50%",
+        "border": "1px",
+        "fit": "cover"
+      },
+      "overflow": false
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-redbook.png",
+      "bytes": 271749,
+      "width": 1300,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-douyin.png",
+      "bytes": 250898,
+      "width": 1300,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-channels.png",
+      "bytes": 251003,
+      "width": 1300,
+      "height": 900
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-redbook.png",
+      "bytes": 255882,
+      "width": 1240,
+      "height": 880
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-douyin.png",
+      "bytes": 239893,
+      "width": 1240,
+      "height": 880
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-channels.png",
+      "bytes": 239906,
+      "width": 1240,
+      "height": 880
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-redbook.png",
+      "bytes": 185311,
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-douyin.png",
+      "bytes": 164959,
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-channels.png",
+      "bytes": 165096,
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-redbook.png",
+      "bytes": 130806,
+      "width": 840,
+      "height": 650
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-douyin.png",
+      "bytes": 138963,
+      "width": 840,
+      "height": 650
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-channels.png",
+      "bytes": 139057,
+      "width": 840,
+      "height": 650
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\subtitle-preview-layout.png",
+      "bytes": 255968,
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "subtitle": {
+    "heading": {
+      "x": 801,
+      "y": 129,
+      "width": 450,
+      "height": 28,
+      "top": 129,
+      "right": 1251,
+      "bottom": 157,
+      "left": 801
+    },
+    "canvas": {
+      "x": 801,
+      "y": 177,
+      "width": 450,
+      "height": 674,
+      "top": 177,
+      "right": 1251,
+      "bottom": 851,
+      "left": 801
+    },
+    "phone": {
+      "x": 846,
+      "y": 194,
+      "width": 360,
+      "height": 640,
+      "top": 194,
+      "right": 1206,
+      "bottom": 834,
+      "left": 846
+    },
+    "text": {
+      "x": 924.34375,
+      "y": 738.53125,
+      "width": 203.3125,
+      "height": 53.8125,
+      "top": 738.53125,
+      "right": 1127.65625,
+      "bottom": 792.34375,
+      "left": 924.34375
+    }
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b",
+    "pid": 4820,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\logs"
+    },
+    "menuRemoved": true,
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "menuVisible": false,
+        "nativeHandle": "c20b020000000000",
+        "rendererPid": 31064,
+        "title": "短视频工作台",
+        "size": [
+          1300,
+          900
+        ],
+        "bounds": {
+          "x": 630,
+          "y": 246,
+          "width": 1316,
+          "height": 939
+        },
+        "contentBounds": {
+          "x": 638,
+          "y": 277,
+          "width": 1300,
+          "height": 900
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\26ad9127-28c3-41df-ba6a-4aeed66c7a76.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\932d7eb3-fba7-4472-91cd-06158691c46c.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\c8d235a4-2a69-471c-b791-029eca8be629.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\7af7c98e-fcc0-43bf-b223-34fc130a0186.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\47276599-c582-4de8-8755-e07452a4b0b3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\8f5e636b-f427-45a2-8e49-2605fa9589da.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\a8dd89df-b665-4417-98ef-aebc2b5ae45c.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\dc0f68c6-90d8-4a75-abea-ad3334d2e63e.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\music\\4bc5c786-2c22-4079-9dcd-79d989ab4503.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\library-a358a744-1e9d-4da9-9015-33ba554bf276.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\images",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\images\\e30cc896-6e37-4363-b2de-39e5cbb8e0eb.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\library-749e2568-5e82-4d34-bf7a-29577e5d552e.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\tts-connections",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\tts-connections\\.configuration-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\material-library\\library-3027d228-e522-4bcf-a3fd-abfe75b394ec.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\app-data\\short-video-desktop\\tts-connections\\.connections-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-redbook.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-douyin.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1300-channels.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-redbook.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-douyin.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1240-channels.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-redbook.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-douyin.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-1000-channels.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-redbook.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-douyin.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\preview-840-channels.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\6c15876e-0d84-46e4-925c-30f6fb15db7b\\screenshots\\subtitle-preview-layout.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [
+      {
+        "type": "open",
+        "title": ""
+      }
+    ],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ],
+    "toolCalls": [],
+    "taskIpc": [],
+    "windowOptions": [
+      {
+        "icon": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\desktop\\assets\\icons\\video-studio.ico",
+        "autoHideMenuBar": true
+      }
+    ]
+  },
+  "passed": true,
+  "exit": {
+    "pid": 4820,
+    "code": 0,
+    "signal": null
+  }
+}

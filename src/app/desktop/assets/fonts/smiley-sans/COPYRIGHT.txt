@@ -1,0 +1,5 @@
+Copyright © 2022–2024 atelierAnchor. All rights reserved.
+
+Source: https://github.com/atelier-anchor/smiley-sans/releases/download/v2.0.1/smiley-sans-v2.0.1.zip
+License: OFL-1.1 (see OFL.txt)
+Original unmodified font file; no subsetting, conversion or renaming.

@@ -1,0 +1,67 @@
+{
+  "node": {
+    "fullSuite": 140,
+    "passed": 140,
+    "failed": 0,
+    "skipped": 0,
+    "newStartGate": 1,
+    "uniqueCovered": 141
+  },
+  "independentUi": {
+    "requiredItems": 12,
+    "passed": true,
+    "finalEmptyNarrationRegression": true
+  },
+  "media": {
+    "samples": 62400,
+    "frames": 39,
+    "seconds": 1.3,
+    "tailSeconds": 0,
+    "musicVolume": 0.15,
+    "musicFadeOutConfigured": 1.5,
+    "musicFadeOutActual": 1.3
+  },
+  "cloud": {
+    "siliconflowRealAccount": false,
+    "localHttpContractPassed": true,
+    "edgeLiveCatalogueVerified": false
+  },
+  "build": [
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "3be9e41c8e0de87f18b02642c3f21cb167b8c2ef9b16533b9d4730e45c693ac0"
+    },
+    {
+      "file": "src/app/dist/assets/index-Bl0vQUSq.js",
+      "sha256": "77fe057b01fea8633a752d26276056a0b12683e62a59a02dfd653d9a00cbee79"
+    },
+    {
+      "file": "src/app/dist/assets/index-CLlKAwJ1.css",
+      "sha256": "c9836a6e6828552f12fd113cec92ae2fc10f3b3ffaf0274c5fe965fd5b31699d"
+    }
+  ],
+  "desktop": {
+    "pid": 12344,
+    "parentSession": 31912,
+    "visible": true,
+    "tasks": 9,
+    "backendMocks": false
+  },
+  "dataPreservation": {
+    "passed": true,
+    "failures": [],
+    "preservedMetaRecords": 8,
+    "removedSampleIds": [
+      "2026-12-02T07-11-35-061Z-ed95aee8",
+      "2026-12-02T07-12-16-766Z-dd5f6c29"
+    ],
+    "userConfirmedDeletion": true,
+    "restoredDeletedSamples": false,
+    "preservedLibraryRecords": 20,
+    "newBuiltinConfigs": 9,
+    "visibleTasks": 9,
+    "pid": 12344,
+    "parentSession": 31912,
+    "settingsUnchanged": true
+  }
+}

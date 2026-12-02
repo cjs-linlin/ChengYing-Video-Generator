@@ -15,5 +15,6 @@ extraResources:
   - from: output/packaging/ffmpeg
     to: ffmpeg
 win:
+  icon: desktop/assets/icons/video-studio.ico
   target: dir
-  signAndEditExecutable: false
+  signAndEditExecutable: true

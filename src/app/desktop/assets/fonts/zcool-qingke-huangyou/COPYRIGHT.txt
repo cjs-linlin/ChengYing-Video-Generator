@@ -1,0 +1,5 @@
+Copyright 2018 The ZCOOL QingKe HuangYou Project Authors (https://www.github.com/googlefonts/zcool-qingke-huangyou)
+
+Source: https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf
+License: OFL-1.1 (see OFL.txt)
+Original unmodified font file; no subsetting, conversion or renaming.

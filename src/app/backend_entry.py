@@ -6,6 +6,8 @@ import media_prototype
 import platform_assets
 import voice_service
 import font_service
+import narration_prepare
+import multistage_media
 
 
 def main():
@@ -25,6 +27,10 @@ def main():
         asyncio.run(voice_service.main())
     elif action == 'font':
         font_service.main()
+    elif action == 'narration':
+        narration_prepare.main()
+    elif action == 'stage-media':
+        multistage_media.main()
     else:
         raise ValueError('未知后台操作类型')
 

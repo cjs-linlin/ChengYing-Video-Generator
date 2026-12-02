@@ -24,13 +24,13 @@ test('视频选择返回真实大小；移除后取消选择不会恢复旧视�
     isPackaged: false,
     getPath: key => dirs[key],
     setPath: (key, value) => { dirs[key] = value; },
-    whenReady: () => Promise.resolve(),
+    setAppUserModelId() {}, whenReady: () => Promise.resolve(),
     on() {},
     quit() {}
   };
   const electron = {
     app,
-    BrowserWindow: class { loadFile() {} },
+    Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} },
     ipcMain: { handle: (name, fn) => handlers.set(name, fn) },
     protocol: { registerSchemesAsPrivileged() {}, handle() {} },
     net: {}, shell: {}, nativeImage: {},

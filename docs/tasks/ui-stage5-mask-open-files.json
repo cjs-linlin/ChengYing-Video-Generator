@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-02",
+  "branch": "feat/ui-stage5-production",
+  "comparison": "Explicit current iteration file list; beforeSha256 is prior feedback manifest when available (null otherwise, not proof of a new file).",
+  "files": [
+    {
+      "file": "src/app/desktop/main.cjs",
+      "kind": "production",
+      "beforeSha256": "f25e46826fa338cd915aa0aa1cc758479c0d9d7b7e3f3dc8c75f959e0e04aed6",
+      "sha256": "7191251541c5c66f37a6d9115cfecfe635f787cb9a5e240b0ef32100dc2a2bef"
+    },
+    {
+      "file": "src/app/desktop/material-library.cjs",
+      "kind": "production",
+      "beforeSha256": "ccca51c72341d76de4a5b3665522b13ea82162308981f0586c5f30cc4adf23c6",
+      "sha256": "ceee89ee8d540718e8ce2931b7b9a20f00fa55dc5f9bbb5e1321665717463944"
+    },
+    {
+      "file": "src/app/desktop/builtin-presets.cjs",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "19f88f4d3814bd7e154ef9912e874cc7e09e3adfa5d9f02ea4acee11aed7577c"
+    },
+    {
+      "file": "src/app/desktop/core/task-service.cjs",
+      "kind": "production",
+      "beforeSha256": "7352259defdc0b9d1c7ece6d5c4432e632599ce77d3e056bb6fc6d29d356691e",
+      "sha256": "40fd5fcd73f3c1e229e636c65e6b272e2597023725ca246f231ae2b4035801ad"
+    },
+    {
+      "file": "src/app/desktop/core/template-resolver.cjs",
+      "kind": "production",
+      "beforeSha256": "dadf8271b05df702e45af04227f9c02745e990ba8b036953064c0a531739636e",
+      "sha256": "96a24e2f13100a590f4ea4e1fba4dacc3e7785652f767e7b9866ad4ee5bb63f0"
+    },
+    {
+      "file": "src/app/desktop/core/cover-mask.cjs",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "32f58edd753dc5ac517c76a35e69937b5d9f0b649c2d0bc7fe3a180941853cd1"
+    },
+    {
+      "file": "src/app/desktop/assets/icons/video-studio.ico",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "e6ca02c4b910ca455dc0876381470849330f44a04c88532b3664cf6a75164f4b"
+    },
+    {
+      "file": "src/app/desktop/assets/icons/video-studio.png",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "ade13c3336c486123171d6ee973f866503da9073f0056a2844658229882a9cc3"
+    },
+    {
+      "file": "src/app/electron-builder.yml",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "23b1e4b009fbaef77030da2c009c1f8241133d6bdbf95a3191d116fa47288391"
+    },
+    {
+      "file": "src/app/tools/generate-app-icon.py",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "93cf3f8bdf2ab991137f5dd4f8f096caa7fd603a099d84db7bec92e78f307358"
+    },
+    {
+      "file": "src/app/src/App.vue",
+      "kind": "production",
+      "beforeSha256": "777536f77dc3bfe9ac0c4942fa7cd264eebb412db4f8a11f480fc976ade8c679",
+      "sha256": "a436a314e9d8db5c7fa283e1320b8808349a8493635231eb50e18fd721dcd680"
+    },
+    {
+      "file": "src/app/src/settings/TaskReadOnlyView.vue",
+      "kind": "production",
+      "beforeSha256": "dec7333a55e49d7386bfe0490691dfb4c3aae018e70b70796db132343011198e",
+      "sha256": "e309c06e7db54258d571c6cb322ecca85741288d7c5491b2a6d5c7d20ce1be75"
+    },
+    {
+      "file": "src/app/src/LibraryConfigFields.vue",
+      "kind": "production",
+      "beforeSha256": "ea0feaaa8a609713bb1aa6445af090923b2790119273ee00a23701582b3757d8",
+      "sha256": "e52b1432a0ad0a17d0098ecad66d6acb82ec4779a3cb4727df5fb12913da5984"
+    },
+    {
+      "file": "src/app/src/MaterialLibrary.vue",
+      "kind": "production",
+      "beforeSha256": "a9dd96d8be75be36d17c37e094858f2ebaea2b2de445f694c8e3bd2c6a090ffc",
+      "sha256": "107fe149dcd10e8fdfdae48e3d9e1ea806c7d1626fca9fed5efa34993b815479"
+    },
+    {
+      "file": "src/app/src/stages/StageEditor.vue",
+      "kind": "production",
+      "beforeSha256": "4adc98e183288cfb03eae4975832388767f13a650fcbc89c335176b032a578db",
+      "sha256": "3a93e4cb170fa068d94178199ab6d6e7204a0345eb1f5c675af20fe907633d52"
+    },
+    {
+      "file": "src/app/src/subtitle-mask.mjs",
+      "kind": "production",
+      "beforeSha256": "63e60f97255ed94618c70caa44a6126f7b5a6384511433b78d730c985afccffd",
+      "sha256": "7454b71f550709a6ebddfe95d572051c26af3f13e922853e453975b52b98c0f3"
+    },
+    {
+      "file": "src/app/src/cover-mask.mjs",
+      "kind": "production",
+      "beforeSha256": null,
+      "sha256": "532799bbde221ab1b2f86f62b51aeafb072cbd9acbc88ddbc2c965bd7837bd8a"
+    },
+    {
+      "file": "src/app/media_prototype.py",
+      "kind": "production",
+      "beforeSha256": "f8e9295cbd78ee0fee9a78d9d0137729322c0a02cdcb81ac49e89dea16341903",
+      "sha256": "9f767c350300e49da7d2bbdfff35bea6c6293ff9b1458e9be74bcf3ab3e41c61"
+    },
+    {
+      "file": "src/app/multistage_media.py",
+      "kind": "production",
+      "beforeSha256": "69ba9724251f50f0cab5de9d4f59a9d334f9f237b67692211dd8c3273989f5d0",
+      "sha256": "038c799aaffda6813347973700d82d1edcebb8dbf721c6ea8af27c6b264b150f"
+    },
+    {
+      "file": "src/app/tests/app-draft.test.cjs",
+      "kind": "verification",
+      "beforeSha256": "8938dced186dbcd216a80590462042ffb67958183d29403e4ffd3976a94d3d87",
+      "sha256": "8b3b0255fa557ccacabbf8f4389fc87b419afb163ca7bea9d5f587e7d800ea34"
+    },
+    {
+      "file": "src/app/tests/helpers/electron-ui-harness.cjs",
+      "kind": "verification",
+      "beforeSha256": "a2438f0a9cd494042d71cd608ea778fca27df718b23a22c02de0a165de54f878",
+      "sha256": "e67f4d21814ffe26a2a8a2a7a8ccf4d38256c1dad2c7aaf55f1948b3958762af"
+    },
+    {
+      "file": "src/app/tests/ipc-stage3.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "1f5b2d39a9671a382989336c8a3ab63974128c725af17455e4433f24511af757"
+    },
+    {
+      "file": "src/app/tests/job-integration.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "d26777ffc9fb67ae4b5f8d360d9e3ed0a9c62c21e5170224f100f4c6ec619976"
+    },
+    {
+      "file": "src/app/tests/music-reselection.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "b9719b430c42354003f1bafc971b17b0786a04868fc8c05eb1b64e8c173495b7"
+    },
+    {
+      "file": "src/app/tests/quit-stage4.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "c92b3f8d0bfd162a2c9b060fb98c694e017935c48dfd8fea65875c744936c81b"
+    },
+    {
+      "file": "src/app/tests/template-integration.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "cf4f20fda2c018323404eea28018509a1602204fdda4a96b530b36018867daaa"
+    },
+    {
+      "file": "src/app/tests/tts-integration.test.cjs",
+      "kind": "verification",
+      "beforeSha256": "c287a1dddf1f7c5be89aa5a03da5d429795b339d72adbdcbbc607e28135b9a7d",
+      "sha256": "b09703a989b7b85664b564ba96d3e1f69902fbba260301e8adfde9319619cf78"
+    },
+    {
+      "file": "src/app/tests/video-selection.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "2b6387869f64c0eaec89a1d920b1ef6182c8c2b42d1fee8df8091d15d881e1ab"
+    },
+    {
+      "file": "src/app/tests/fixtures/tts-reference-worker.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "927e98f7d3f615e203a305194710bcd74df5fc951d077152c1e16419415f4b4e"
+    },
+    {
+      "file": "src/app/tests/cover-mask-modes.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "d5095344910876ceada80b691f84a3f5da200ebec49f85e8ee659986f658b0df"
+    },
+    {
+      "file": "src/app/tests/test_cover_mask_modes.py",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "ff52ec067fff577d0c0aab2c2c7ca7aa26f608dd730172327c429619ec13d6c3"
+    },
+    {
+      "file": "src/app/tests/task-inspect-fast.test.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "1dacce140aca05809383e1c8afc7555de2e62226837ddec4946a70de992b4c43"
+    },
+    {
+      "file": "src/app/tests/subtitle-mask.test.mjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "e4ec8682deb005dbca171447fea83adfea847e18ed62962aaac66c1d45582779"
+    },
+    {
+      "file": "src/app/tests/test_subtitle_mask.py",
+      "kind": "verification",
+      "beforeSha256": "73053483c94e75ad0dc63d86d51485109303d0b92900b3d6a090fda2923b2084",
+      "sha256": "05327917c25eaacc008395026f1ccbc862b0c349fdd667bbffae9e86cf21ba06"
+    },
+    {
+      "file": "src/app/tests/test_stage5_mask.py",
+      "kind": "verification",
+      "beforeSha256": "195c406879f7d7f5ee59c12aecdbd18bb127d2babf5d9e78a0dbaf6aacec6d28",
+      "sha256": "b217b3eedfb0662f94fb944ac513cbad64393a99915ee24a4294a482ead045bb"
+    },
+    {
+      "file": "src/app/tests/ui-subtitle-tight.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "92a173008c58ac7d279edb127ffafb76b261288738b763f8ddd6bf52774c405f"
+    },
+    {
+      "file": "src/app/tests/ui-mask-open.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "a54f434c3aa1a342a7861b6ece89455e3c32e7c3bc176dc6982f5ca6980216ed"
+    },
+    {
+      "file": "src/app/tests/ui-mask-open-independent.cjs",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "b197a80152c825305d786ae8e16563bcc6c2889875e365a5761ff903527ee6bf"
+    },
+    {
+      "file": "src/app/tests/verify-owned-window-shell.ps1",
+      "kind": "verification",
+      "beforeSha256": null,
+      "sha256": "e1c489e5246fe1b4887c9ec806034887fc71cfe3e4dde1a3d712b64b90fefb5d"
+    }
+  ],
+  "built": [
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "e5bae2dc019e65f5ff24240bc27d4dc38be959a22720ab27c22438882048cce9"
+    },
+    {
+      "file": "src/app/dist/assets/index-CznBgV5L.js",
+      "sha256": "95714903e8af88d94a0be8d5cbdcfcdcf271ed8dda7278c27813589b615ce0ff"
+    },
+    {
+      "file": "src/app/dist/assets/index-BbylA2y-.css",
+      "sha256": "82e398928b9b9537dfe3cb3ee3bf179c8c9b9e1c454a79079287e74bdd29b928"
+    }
+  ]
+}

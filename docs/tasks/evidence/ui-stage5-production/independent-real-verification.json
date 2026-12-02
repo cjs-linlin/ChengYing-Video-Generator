@@ -1,0 +1,229 @@
+{
+  "tasks": [
+    {
+      "id": "2026-12-02T07-11-35-061Z-ed95aee8",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8",
+      "totalSamples": 1037952,
+      "actualVideoFrames": 649,
+      "videoEnd": 21.633333,
+      "tailSeconds": 0.00933300000000159,
+      "decodedAacSamples": 1037952,
+      "finalSha256": "69b813363daf4b708a6c948a5a809584cf9c5c5077e3853cb870054764cda0ad",
+      "covers": [
+        {
+          "name": "小红书",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\小红书\\封面.jpg",
+          "bytes": 55565,
+          "sha256": "f20c860493f9c87735ad5eb8f7a45058e5e331a5050924493ab5f39deb4608e5"
+        },
+        {
+          "name": "抖音",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\抖音\\封面.jpg",
+          "bytes": 63725,
+          "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+        },
+        {
+          "name": "视频号",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\视频号\\封面.jpg",
+          "bytes": 63725,
+          "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+        }
+      ],
+      "sampleFrames": {
+        "frames": [
+          0,
+          211,
+          212,
+          422,
+          423,
+          648
+        ],
+        "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-independent-probe\\real-evidence\\real-round-1-samples.jpg"
+      }
+    },
+    {
+      "id": "2026-12-02T07-12-16-766Z-dd5f6c29",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29",
+      "totalSamples": 1140480,
+      "actualVideoFrames": 713,
+      "videoEnd": 23.766667,
+      "tailSeconds": 0.0066670000000002005,
+      "decodedAacSamples": 1140480,
+      "finalSha256": "e69725c708d99f086254a3ce800863803b333f26d75edf4e239798a455489c4c",
+      "covers": [
+        {
+          "name": "小红书",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\小红书\\封面.jpg",
+          "bytes": 55565,
+          "sha256": "f20c860493f9c87735ad5eb8f7a45058e5e331a5050924493ab5f39deb4608e5"
+        },
+        {
+          "name": "抖音",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\抖音\\封面.jpg",
+          "bytes": 63725,
+          "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+        },
+        {
+          "name": "视频号",
+          "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\视频号\\封面.jpg",
+          "bytes": 63725,
+          "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+        }
+      ],
+      "sampleFrames": {
+        "frames": [
+          0,
+          211,
+          212,
+          486,
+          487,
+          712
+        ],
+        "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-independent-probe\\real-evidence\\real-round-2-samples.jpg"
+      }
+    }
+  ],
+  "onlyBChanged": true,
+  "additionalRealTtsFromProducer": 1,
+  "independentNetworkCalls": 0,
+  "finalImplementation": {
+    "report": {
+      "realSpeechReused": true,
+      "ttsCalls": 0,
+      "report": {
+        "version": 1,
+        "sample_rate": 48000,
+        "total_samples": 1037952,
+        "total_frames": 649,
+        "fps": 30,
+        "stages": [
+          {
+            "id": "0624b698-80a2-4092-8984-e3b5f8f3a189",
+            "key": "916d89945c10157ab6ae7e61c03df204ca217f43bc7115f542e14b6560cf9839",
+            "sample_count": 339840,
+            "start_sample": 0,
+            "end_sample": 339840,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.9039548022598869,
+            "start_frame": 0,
+            "end_frame": 212
+          },
+          {
+            "id": "7750d0d3-6c0b-4b9f-a3c3-02e753f652c3",
+            "key": "990fc44ecb3f156f4c8acd5882a5faa7bddc3dca55902d1f9f278ad2e36894a5",
+            "sample_count": 337536,
+            "start_sample": 339840,
+            "end_sample": 677376,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.9101251422070534,
+            "start_frame": 212,
+            "end_frame": 423
+          },
+          {
+            "id": "c2f1ff20-93e4-48f5-966f-33bf86122e2a",
+            "key": "a2813316eb8ef3fdfc966f7a1762458f9ed88903bd42b37cba49bc06e0d89fb3",
+            "sample_count": 360576,
+            "start_sample": 677376,
+            "end_sample": 1037952,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.8519701810436634,
+            "start_frame": 423,
+            "end_frame": 649
+          }
+        ],
+        "subtitle_end_sample": 1010376,
+        "video_frame_count": 649,
+        "video_end_seconds": 21.633333333333333,
+        "audio_presented_end_seconds": 21.624,
+        "audio_decoded_sample_count": 1037952,
+        "pcm_end_seconds": 21.624,
+        "tail_error_seconds": 0.009333333333334082,
+        "source_seconds": 19.2,
+        "voice_seconds": 21.624,
+        "speed": 0.8879023307436182,
+        "aspect": "1:1",
+        "width": 1080,
+        "height": 1080,
+        "subtitle_events": 12,
+        "bgm_speed": null,
+        "output_seconds": 21.633333,
+        "streams": [
+          {
+            "type": "video",
+            "duration": "21.633333"
+          },
+          {
+            "type": "audio",
+            "duration": "21.624000"
+          }
+        ]
+      }
+    },
+    "actualVideo": {
+      "index": 0,
+      "codec_name": "h264",
+      "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+      "profile": "High",
+      "codec_type": "video",
+      "codec_tag_string": "avc1",
+      "codec_tag": "0x31637661",
+      "mime_codec_string": "avc1.640020",
+      "width": 1080,
+      "height": 1080,
+      "coded_width": 1088,
+      "coded_height": 1088,
+      "has_b_frames": 2,
+      "sample_aspect_ratio": "1:1",
+      "display_aspect_ratio": "1:1",
+      "pix_fmt": "yuv420p",
+      "level": 32,
+      "chroma_location": "left",
+      "field_order": "progressive",
+      "refs": 4,
+      "is_avc": "true",
+      "nal_length_size": "4",
+      "id": "0x1",
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "time_base": "1/15360",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "duration_ts": 332288,
+      "duration": "21.633333",
+      "bit_rate": "42326",
+      "bits_per_raw_sample": "8",
+      "nb_frames": "649",
+      "nb_read_frames": "649",
+      "extradata_size": 48,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "language": "und",
+        "handler_name": "VideoHandler",
+        "encoder": "Lavc63.1.102 libx264"
+      }
+    }
+  }
+}

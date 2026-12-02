@@ -1,0 +1,1046 @@
+{
+  "version": "stage5-draft1",
+  "kind": "交互设计预览，示例数据，无真实TTS/渲染",
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd",
+  "checks": [
+    "标签编辑不重配音，单段文案仅本段失效；后续起点待计算，更新只处理本段，核心撤销/重做可操作",
+    "本段加载、失败、取消与重试有定位反馈；重试不刷新其他示例阶段",
+    "倍率来源显示、超界不夹值、不截口播；区间修改不刷新配音；0.5x/2.5x边界与0.49x提示正确",
+    "全局固定标签位置；标签纯文字；阶段增删、示例句界拆分、撤销和缺项入口可操作",
+    "单列表单、空值校验、取消不保存、Esc与焦点环绕",
+    "标准/最小/125%/150%三列顶底对齐、时间轴贴底、控件可达；无新增业务调用或网络访问"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-overview.png",
+      "bytes": 548397,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-edit-stage.png",
+      "bytes": 353084,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-stale-stage.png",
+      "bytes": 560049,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speech-failed.png",
+      "bytes": 563830,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speech-loading.png",
+      "bytes": 562154,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speed-warning.png",
+      "bytes": 559109,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-empty-stage.png",
+      "bytes": 554731,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-standard.png",
+      "bytes": 563830,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-minimum.png",
+      "bytes": 259656,
+      "width": 1239,
+      "height": 921
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-125.png",
+      "bytes": 598535,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-150.png",
+      "bytes": 604677,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-edit-minimum.png",
+      "bytes": 177383,
+      "width": 1239,
+      "height": 921
+    }
+  ],
+  "layouts": [
+    {
+      "label": "overview-standard",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "scrollHeight": 900,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "workspace": {
+        "x": 216,
+        "y": 96,
+        "width": 1296,
+        "height": 464,
+        "top": 96,
+        "right": 1512,
+        "bottom": 560,
+        "left": 216
+      },
+      "phone": {
+        "x": 418.2708435058594,
+        "y": 96,
+        "width": 229.4479217529297,
+        "height": 464,
+        "top": 96,
+        "right": 647.7187652587891,
+        "bottom": 560,
+        "left": 418.2708435058594
+      },
+      "audio": {
+        "x": 866,
+        "y": 96,
+        "width": 300,
+        "height": 464,
+        "top": 96,
+        "right": 1166,
+        "bottom": 560,
+        "left": 866
+      },
+      "visual": {
+        "x": 1182,
+        "y": 96,
+        "width": 330,
+        "height": 464,
+        "top": 96,
+        "right": 1512,
+        "bottom": 560,
+        "left": 1182
+      },
+      "timeline": {
+        "x": 216,
+        "y": 576,
+        "width": 1296,
+        "height": 300,
+        "top": 576,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "rect": {
+            "x": 1415.666748046875,
+            "y": 41,
+            "width": 96.33333587646484,
+            "height": 38,
+            "top": 41,
+            "right": 1512.0000839233398,
+            "bottom": 79,
+            "left": 1415.666748046875
+          }
+        },
+        {
+          "label": "按口播句界拆阶段",
+          "rect": {
+            "x": 236.6666717529297,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 270.6666717529297,
+            "bottom": 626.6666870117188,
+            "left": 236.6666717529297
+          }
+        },
+        {
+          "label": "删除当前阶段",
+          "rect": {
+            "x": 278.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 312.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 278.66668701171875
+          }
+        },
+        {
+          "label": "撤销",
+          "rect": {
+            "x": 339.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 373.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 339.66668701171875
+          }
+        },
+        {
+          "label": "重做",
+          "rect": {
+            "x": 381.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 415.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 381.66668701171875
+          }
+        }
+      ],
+      "controls": [
+        {
+          "x": 1398,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1444,
+          "bottom": 32,
+          "left": 1398
+        },
+        {
+          "x": 1444,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1490,
+          "bottom": 32,
+          "left": 1444
+        },
+        {
+          "x": 1490,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1536,
+          "bottom": 32,
+          "left": 1490
+        }
+      ]
+    },
+    {
+      "label": "failure-standard",
+      "width": 1536,
+      "height": 900,
+      "scrollWidth": 1536,
+      "scrollHeight": 900,
+      "main": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "workspace": {
+        "x": 216,
+        "y": 96,
+        "width": 1296,
+        "height": 464,
+        "top": 96,
+        "right": 1512,
+        "bottom": 560,
+        "left": 216
+      },
+      "phone": {
+        "x": 418.2708435058594,
+        "y": 96,
+        "width": 229.4479217529297,
+        "height": 464,
+        "top": 96,
+        "right": 647.7187652587891,
+        "bottom": 560,
+        "left": 418.2708435058594
+      },
+      "audio": {
+        "x": 866,
+        "y": 96,
+        "width": 300,
+        "height": 464,
+        "top": 96,
+        "right": 1166,
+        "bottom": 560,
+        "left": 866
+      },
+      "visual": {
+        "x": 1182,
+        "y": 96,
+        "width": 330,
+        "height": 464,
+        "top": 96,
+        "right": 1512,
+        "bottom": 560,
+        "left": 1182
+      },
+      "timeline": {
+        "x": 216,
+        "y": 576,
+        "width": 1296,
+        "height": 300,
+        "top": 576,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "rect": {
+            "x": 1415.666748046875,
+            "y": 41,
+            "width": 96.33333587646484,
+            "height": 38,
+            "top": 41,
+            "right": 1512.0000839233398,
+            "bottom": 79,
+            "left": 1415.666748046875
+          }
+        },
+        {
+          "label": "按口播句界拆阶段",
+          "rect": {
+            "x": 236.6666717529297,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 270.6666717529297,
+            "bottom": 626.6666870117188,
+            "left": 236.6666717529297
+          }
+        },
+        {
+          "label": "删除当前阶段",
+          "rect": {
+            "x": 278.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 312.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 278.66668701171875
+          }
+        },
+        {
+          "label": "撤销",
+          "rect": {
+            "x": 339.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 373.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 339.66668701171875
+          }
+        },
+        {
+          "label": "重做",
+          "rect": {
+            "x": 381.66668701171875,
+            "y": 592.6666870117188,
+            "width": 34,
+            "height": 34,
+            "top": 592.6666870117188,
+            "right": 415.66668701171875,
+            "bottom": 626.6666870117188,
+            "left": 381.66668701171875
+          }
+        }
+      ],
+      "controls": [
+        {
+          "x": 1398,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1444,
+          "bottom": 32,
+          "left": 1398
+        },
+        {
+          "x": 1444,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1490,
+          "bottom": 32,
+          "left": 1444
+        },
+        {
+          "x": 1490,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1536,
+          "bottom": 32,
+          "left": 1490
+        }
+      ]
+    },
+    {
+      "label": "failure-minimum",
+      "width": 826,
+      "height": 614,
+      "scrollWidth": 826,
+      "scrollHeight": 614,
+      "main": {
+        "x": 160,
+        "y": 0,
+        "width": 666,
+        "height": 614,
+        "top": 0,
+        "right": 826,
+        "bottom": 614,
+        "left": 160
+      },
+      "workspace": {
+        "x": 176,
+        "y": 92,
+        "width": 634,
+        "height": 226,
+        "top": 92,
+        "right": 810,
+        "bottom": 318,
+        "left": 176
+      },
+      "phone": {
+        "x": 212.125,
+        "y": 92,
+        "width": 111.75,
+        "height": 226,
+        "top": 92,
+        "right": 323.875,
+        "bottom": 318,
+        "left": 212.125
+      },
+      "audio": {
+        "x": 370,
+        "y": 92,
+        "width": 210,
+        "height": 226,
+        "top": 92,
+        "right": 580,
+        "bottom": 318,
+        "left": 370
+      },
+      "visual": {
+        "x": 590,
+        "y": 92,
+        "width": 220,
+        "height": 226,
+        "top": 92,
+        "right": 810,
+        "bottom": 318,
+        "left": 590
+      },
+      "timeline": {
+        "x": 176,
+        "y": 330,
+        "width": 634,
+        "height": 268,
+        "top": 330,
+        "right": 810,
+        "bottom": 598,
+        "left": 176
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "rect": {
+            "x": 727.6666870117188,
+            "y": 43,
+            "width": 82.33333587646484,
+            "height": 34,
+            "top": 43,
+            "right": 810.0000228881836,
+            "bottom": 77,
+            "left": 727.6666870117188
+          }
+        },
+        {
+          "label": "按口播句界拆阶段",
+          "rect": {
+            "x": 188.6666717529297,
+            "y": 340.66668701171875,
+            "width": 34,
+            "height": 34,
+            "top": 340.66668701171875,
+            "right": 222.6666717529297,
+            "bottom": 374.66668701171875,
+            "left": 188.6666717529297
+          }
+        },
+        {
+          "label": "删除当前阶段",
+          "rect": {
+            "x": 227.6666717529297,
+            "y": 340.66668701171875,
+            "width": 34,
+            "height": 34,
+            "top": 340.66668701171875,
+            "right": 261.6666717529297,
+            "bottom": 374.66668701171875,
+            "left": 227.6666717529297
+          }
+        },
+        {
+          "label": "撤销",
+          "rect": {
+            "x": 282.66668701171875,
+            "y": 340.66668701171875,
+            "width": 34,
+            "height": 34,
+            "top": 340.66668701171875,
+            "right": 316.66668701171875,
+            "bottom": 374.66668701171875,
+            "left": 282.66668701171875
+          }
+        },
+        {
+          "label": "重做",
+          "rect": {
+            "x": 321.66668701171875,
+            "y": 340.66668701171875,
+            "width": 34,
+            "height": 34,
+            "top": 340.66668701171875,
+            "right": 355.66668701171875,
+            "bottom": 374.66668701171875,
+            "left": 321.66668701171875
+          }
+        }
+      ],
+      "controls": [
+        {
+          "x": 688,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 734,
+          "bottom": 32,
+          "left": 688
+        },
+        {
+          "x": 734,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 780,
+          "bottom": 32,
+          "left": 734
+        },
+        {
+          "x": 780,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 826,
+          "bottom": 32,
+          "left": 780
+        }
+      ]
+    },
+    {
+      "label": "failure-125",
+      "width": 1229,
+      "height": 720,
+      "scrollWidth": 1229,
+      "scrollHeight": 720,
+      "main": {
+        "x": 192.00001525878906,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720.0000610351562,
+        "top": 0,
+        "right": 1228.800064086914,
+        "bottom": 720.0000610351562,
+        "left": 192.00001525878906
+      },
+      "workspace": {
+        "x": 216.00001525878906,
+        "y": 92.00000762939453,
+        "width": 988.800048828125,
+        "height": 332.0000305175781,
+        "top": 92.00000762939453,
+        "right": 1204.800064086914,
+        "bottom": 424.00003814697266,
+        "left": 216.00001525878906
+      },
+      "phone": {
+        "x": 297.308349609375,
+        "y": 92.00000762939453,
+        "width": 164.1750030517578,
+        "height": 332.0000305175781,
+        "top": 92.00000762939453,
+        "right": 461.4833526611328,
+        "bottom": 424.00003814697266,
+        "left": 297.308349609375
+      },
+      "audio": {
+        "x": 558.800048828125,
+        "y": 92.00000762939453,
+        "width": 300.0000305175781,
+        "height": 332.0000305175781,
+        "top": 92.00000762939453,
+        "right": 858.8000793457031,
+        "bottom": 424.00003814697266,
+        "left": 558.800048828125
+      },
+      "visual": {
+        "x": 874.800048828125,
+        "y": 92.00000762939453,
+        "width": 330.0000305175781,
+        "height": 332.0000305175781,
+        "top": 92.00000762939453,
+        "right": 1204.8000793457031,
+        "bottom": 424.00003814697266,
+        "left": 874.800048828125
+      },
+      "timeline": {
+        "x": 216.00001525878906,
+        "y": 436.0000305175781,
+        "width": 988.800048828125,
+        "height": 268,
+        "top": 436.0000305175781,
+        "right": 1204.800064086914,
+        "bottom": 704.0000305175781,
+        "left": 216.00001525878906
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "rect": {
+            "x": 1108.7333984375,
+            "y": 41.000003814697266,
+            "width": 96.0666732788086,
+            "height": 38.000003814697266,
+            "top": 41.000003814697266,
+            "right": 1204.8000717163086,
+            "bottom": 79.00000762939453,
+            "left": 1108.7333984375
+          }
+        },
+        {
+          "label": "按口播句界拆阶段",
+          "rect": {
+            "x": 230.53334045410156,
+            "y": 448.5333557128906,
+            "width": 34,
+            "height": 34,
+            "top": 448.5333557128906,
+            "right": 264.53334045410156,
+            "bottom": 482.5333557128906,
+            "left": 230.53334045410156
+          }
+        },
+        {
+          "label": "删除当前阶段",
+          "rect": {
+            "x": 272.5333557128906,
+            "y": 448.5333557128906,
+            "width": 34,
+            "height": 34,
+            "top": 448.5333557128906,
+            "right": 306.5333557128906,
+            "bottom": 482.5333557128906,
+            "left": 272.5333557128906
+          }
+        },
+        {
+          "label": "撤销",
+          "rect": {
+            "x": 333.5333557128906,
+            "y": 448.5333557128906,
+            "width": 34,
+            "height": 34,
+            "top": 448.5333557128906,
+            "right": 367.5333557128906,
+            "bottom": 482.5333557128906,
+            "left": 333.5333557128906
+          }
+        },
+        {
+          "label": "重做",
+          "rect": {
+            "x": 375.5333557128906,
+            "y": 448.5333557128906,
+            "width": 34,
+            "height": 34,
+            "top": 448.5333557128906,
+            "right": 409.5333557128906,
+            "bottom": 482.5333557128906,
+            "left": 375.5333557128906
+          }
+        }
+      ],
+      "controls": [
+        {
+          "x": 1090.800048828125,
+          "y": 0,
+          "width": 46.000003814697266,
+          "height": 32,
+          "top": 0,
+          "right": 1136.8000526428223,
+          "bottom": 32,
+          "left": 1090.800048828125
+        },
+        {
+          "x": 1136.800048828125,
+          "y": 0,
+          "width": 46.000003814697266,
+          "height": 32,
+          "top": 0,
+          "right": 1182.8000526428223,
+          "bottom": 32,
+          "left": 1136.800048828125
+        },
+        {
+          "x": 1182.800048828125,
+          "y": 0,
+          "width": 46.000003814697266,
+          "height": 32,
+          "top": 0,
+          "right": 1228.8000526428223,
+          "bottom": 32,
+          "left": 1182.800048828125
+        }
+      ]
+    },
+    {
+      "label": "failure-150",
+      "width": 1024,
+      "height": 600,
+      "scrollWidth": 1024,
+      "scrollHeight": 600,
+      "main": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "workspace": {
+        "x": 176,
+        "y": 92,
+        "width": 832,
+        "height": 212,
+        "top": 92,
+        "right": 1008,
+        "bottom": 304,
+        "left": 176
+      },
+      "phone": {
+        "x": 277.5833435058594,
+        "y": 92,
+        "width": 104.83333587646484,
+        "height": 212,
+        "top": 92,
+        "right": 382.4166793823242,
+        "bottom": 304,
+        "left": 277.5833435058594
+      },
+      "audio": {
+        "x": 496,
+        "y": 92,
+        "width": 240,
+        "height": 212,
+        "top": 92,
+        "right": 736,
+        "bottom": 304,
+        "left": 496
+      },
+      "visual": {
+        "x": 748,
+        "y": 92,
+        "width": 260,
+        "height": 212,
+        "top": 92,
+        "right": 1008,
+        "bottom": 304,
+        "left": 748
+      },
+      "timeline": {
+        "x": 176,
+        "y": 316,
+        "width": 832,
+        "height": 268,
+        "top": 316,
+        "right": 1008,
+        "bottom": 584,
+        "left": 176
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "rect": {
+            "x": 911.2222290039062,
+            "y": 41,
+            "width": 96.77777862548828,
+            "height": 38,
+            "top": 41,
+            "right": 1008.0000076293945,
+            "bottom": 79,
+            "left": 911.2222290039062
+          }
+        },
+        {
+          "label": "按口播句界拆阶段",
+          "rect": {
+            "x": 190.88888549804688,
+            "y": 328.8888854980469,
+            "width": 34,
+            "height": 34,
+            "top": 328.8888854980469,
+            "right": 224.88888549804688,
+            "bottom": 362.8888854980469,
+            "left": 190.88888549804688
+          }
+        },
+        {
+          "label": "删除当前阶段",
+          "rect": {
+            "x": 232.88888549804688,
+            "y": 328.8888854980469,
+            "width": 34,
+            "height": 34,
+            "top": 328.8888854980469,
+            "right": 266.8888854980469,
+            "bottom": 362.8888854980469,
+            "left": 232.88888549804688
+          }
+        },
+        {
+          "label": "撤销",
+          "rect": {
+            "x": 293.8888854980469,
+            "y": 328.8888854980469,
+            "width": 34,
+            "height": 34,
+            "top": 328.8888854980469,
+            "right": 327.8888854980469,
+            "bottom": 362.8888854980469,
+            "left": 293.8888854980469
+          }
+        },
+        {
+          "label": "重做",
+          "rect": {
+            "x": 335.8888854980469,
+            "y": 328.8888854980469,
+            "width": 34,
+            "height": 34,
+            "top": 328.8888854980469,
+            "right": 369.8888854980469,
+            "bottom": 362.8888854980469,
+            "left": 335.8888854980469
+          }
+        }
+      ],
+      "controls": [
+        {
+          "x": 886,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 932,
+          "bottom": 32,
+          "left": 886
+        },
+        {
+          "x": 932,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 978,
+          "bottom": 32,
+          "left": 932
+        },
+        {
+          "x": 978,
+          "y": 0,
+          "width": 46,
+          "height": 32,
+          "top": 0,
+          "right": 1024,
+          "bottom": 32,
+          "left": 978
+        }
+      ]
+    },
+    {
+      "label": "edit-minimum",
+      "width": 826,
+      "height": 614,
+      "dialog": {
+        "x": 33,
+        "y": 159.7291717529297,
+        "width": 760,
+        "height": 318.53125,
+        "top": 159.7291717529297,
+        "right": 793,
+        "bottom": 478.2604217529297,
+        "left": 33
+      },
+      "buttons": [
+        {
+          "x": 639.6666870117188,
+          "y": 178.39584350585938,
+          "width": 49.333335876464844,
+          "height": 34,
+          "top": 178.39584350585938,
+          "right": 689.0000228881836,
+          "bottom": 212.39584350585938,
+          "left": 639.6666870117188
+        },
+        {
+          "x": 697,
+          "y": 178.39584350585938,
+          "width": 77.33333587646484,
+          "height": 34,
+          "top": 178.39584350585938,
+          "right": 774.3333358764648,
+          "bottom": 212.39584350585938,
+          "left": 697
+        }
+      ],
+      "input": {
+        "x": 150.6666717529297,
+        "y": 231.39584350585938,
+        "width": 620.6666870117188,
+        "height": 44,
+        "top": 231.39584350585938,
+        "right": 771.3333587646484,
+        "bottom": 275.3958435058594,
+        "left": 150.6666717529297
+      }
+    }
+  ],
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd",
+    "pid": 43852,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 40324,
+        "title": "阶段5 · 三轨编辑态 · 设计预览",
+        "size": [
+          826,
+          614
+        ],
+        "bounds": {
+          "x": 77,
+          "y": 39,
+          "width": 841,
+          "height": 651
+        },
+        "contentBounds": {
+          "x": 85,
+          "y": 69,
+          "width": 826,
+          "height": 614
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\music\\f2d6d3ab-2e92-4bb8-a40c-1d866f20d79b.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\music\\2f20eab2-fb55-4408-9fbd-babf49f3b134.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\music\\d291f33c-139a-4387-ba02-9e9f7648fc63.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\library-6c306e1f-95d8-47b1-a466-034f7b7cb410.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-overview.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-edit-stage.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-stale-stage.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speech-failed.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speech-loading.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-speed-warning.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-empty-stage.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-standard.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-minimum.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-125.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-layout-150.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\5e689469-7dd8-4a6a-8d63-cbd3011819dd\\screenshots\\stage5-edit-minimum.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 43852,
+    "code": 0,
+    "signal": null
+  }
+}

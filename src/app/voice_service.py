@@ -15,16 +15,29 @@ async def main():
     parser.add_argument('--provider', default='edge')
     parser.add_argument('--voice', default='')
     parser.add_argument('--rate', type=float, default=1.0)
+    parser.add_argument('--pitch', type=int, default=0)
+    parser.add_argument('--stdin', action='store_true', dest='read_stdin')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    provider = get_provider(args.provider)
+    if args.read_stdin:
+        data = json.load(sys.stdin)
+        if not isinstance(data, dict) or data.get('version') != 1:
+            raise ValueError('试听请求无效')
+        args.provider, args.voice, args.rate, args.pitch = data.get('provider'), data.get('voice'), data.get('rate'), data.get('pitch', 0)
+        if args.provider not in ('edge', 'siliconflow'):
+            raise ValueError('试听服务无效')
+        private = data.get('providerConfig') or {}
+        config = {'pitch':args.pitch} if args.provider == 'edge' else {**private,'model':data.get('model', 'FunAudioLLM/CosyVoice2-0.5B')}
+        provider = get_provider(args.provider, config=config, credentials=data.get('credentials'))
+    else:
+        provider = get_provider(args.provider, config={'pitch':args.pitch}) if args.provider == 'edge' and args.pitch else get_provider(args.provider)
     if args.action == 'list':
         provider.require_capability('voice_list')
         data = await asyncio.wait_for(provider.list_voices(), timeout=20)
         print(json.dumps(data, ensure_ascii=False))
     else:
         if (not args.voice.strip() or not math.isfinite(args.rate) or not 0.75 <= args.rate <= 1.5 or not args.output
-                or provider.id == 'edge' and not re.fullmatch(r'zh-(?:CN|HK|TW)-[A-Za-z0-9-]+Neural', args.voice)):
+                or provider.id == 'edge' and not re.fullmatch(r'(?:zh|wuu|yue)-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*Neural', args.voice)):
             raise ValueError('无效的音色或语速')
         await asyncio.wait_for(provider.preview(args.voice, args.rate, args.output), timeout=45)
 

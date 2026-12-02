@@ -115,6 +115,7 @@ async function startElectronUiHarness(options = {}) {
     zoom: factor => request('zoom', { factor }),
     reload: () => request('reload'),
     queueOpenDialog: (...filePaths) => request('queueOpenDialog', { filePaths }),
+    queueClipboardVideo: filePath => request('queueClipboardVideo', { filePath }),
     queueSaveDialog: filePath => request('queueSaveDialog', { filePath }),
     archiveControl: control => request('archiveControl', { control }),
     audit: () => request('audit'),
@@ -168,7 +169,7 @@ async function runElectronChild() {
   const config = JSON.parse(process.env.STUDIO_UI_HARNESS || '{}');
   const root = path.resolve(config.root || '');
   if (!within(cacheRoot, root) || root === cacheRoot) throw new Error('Invalid isolated UI test root.');
-  const audit = { writes: new Set(), outsideWrites: [], shell: [], dialogs: [], blockedNetwork: [], skippedLegacyMusicReads: 0, errors: [], backendCalls: [] };
+  const audit = { writes: new Set(), outsideWrites: [], shell: [], dialogs: [], blockedNetwork: [], skippedLegacyMusicReads: 0, errors: [], backendCalls: [], toolCalls: [], taskIpc: [], windowOptions: [] };
   const dirs = { appData: path.join(root, 'app-data'), documents: path.join(root, 'documents'), temp: path.join(root, 'temp'), userData: path.join(root, 'app-data', 'short-video-desktop'), sessionData: path.join(root, 'chromium'), crashDumps: path.join(root, 'crashes'), logs: path.join(root, 'logs') };
   for (const folder of Object.values(dirs)) fs.mkdirSync(folder, { recursive: true });
   for (const [key, value] of Object.entries(dirs)) app.setPath(key, value);
@@ -203,9 +204,20 @@ async function runElectronChild() {
     return archiveRemove.call(this, file, ...args);
   };
   const opens = [], saves = [], windows = [];
+  let clipboardVideo = null;
+  // Clipboard tests never read or modify the user's OS clipboard.
+  const clipboard = {
+    availableFormats: () => clipboardVideo ? ['FileNameW'] : [],
+    readBuffer: format => format === 'FileNameW' && clipboardVideo ? Buffer.from(clipboardVideo + '\0', 'utf16le') : Buffer.alloc(0),
+    readText: () => '',
+  };
   class HiddenBrowserWindow extends BrowserWindow {
+    // Electron's native registry omits JS subclasses. Preserve the production
+    // BrowserWindow static contract using only windows created by this harness.
+    static getAllWindows() { return windows.filter(win => !win.isDestroyed()); }
     constructor(options) {
       super({ ...options, width: config.width, height: config.height, show: false, skipTaskbar: true, webPreferences: { ...options.webPreferences, backgroundThrottling: false } });
+      audit.windowOptions.push({ icon: options.icon, autoHideMenuBar: options.autoHideMenuBar });
       this.webContents.setAudioMuted(true);
       this.show = this.showInactive = this.focus = () => { throw new Error('A UI test cannot show or focus a desktop window.'); };
       windows.push(this);
@@ -244,12 +256,15 @@ async function runElectronChild() {
   const realLocator = require(locatorPath);
   const locator = { createRuntimeLocator(options) {
     const real = realLocator.createRuntimeLocator(options);
-    return { ...real, backend(kind, args = []) {
+    return { ...real, tool(name) { audit.toolCalls.push(name); return real.tool(name); }, backend(kind, args = []) {
       const spec = real.backend(kind, args);
       audit.backendCalls.push({ kind, args });
       const env = { ...spec.env, PYTHONDONTWRITEBYTECODE: '1', TEMP: dirs.temp, TMP: dirs.temp, TMPDIR: dirs.temp };
       if (kind === 'voice') return { ...spec, args: [path.join(appRoot, 'tests', 'fixtures', 'voice_backend.py'), '--fixture', config.fixtureAudio, '--root', root, ...args], env };
       if (kind === 'media') return { ...spec, args: [path.join(appRoot, 'tests', 'fixtures', 'offline_backend.py'), config.fixtureAudio, ...args], env };
+      // New stage production rendering stays real FFmpeg; its speech provider is
+      // explicitly replaced so ordinary UI suites never make network requests.
+      if (kind === 'narration') return { ...spec, args: [path.join(appRoot, 'tests', 'fixtures', 'stage_narration_backend.py'), '--fixture', config.fixtureAudio, '--root', root, ...args], env };
       return { ...spec, env };
     } };
   } };
@@ -263,9 +278,20 @@ async function runElectronChild() {
       callback({ cancel: blocked });
     });
   });
+  const taskChannels = new Set(['inspect-task', 'load-task', 'load-platforms']);
+  const observedIpc = new Proxy(electron.ipcMain, { get(target, key) {
+    if (key !== 'handle') return Reflect.get(target, key);
+    return (channel, handler) => target.handle(channel, !taskChannels.has(channel) ? handler : async (...args) => {
+      const started = performance.now(), result = await handler(...args);
+      const json = JSON.stringify(result);
+      const hasBinary = value => !!value && (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || (typeof value === 'object' && Object.values(value).some(hasBinary)));
+      audit.taskIpc.push({ channel, milliseconds: performance.now() - started, bytes: Buffer.byteLength(json || ''), hasBinary: hasBinary(result), hasDataUrl: /data:[^;]+;base64,/.test(json || '') });
+      return result;
+    });
+  } });
   const originalLoad = Module._load;
   Module._load = function(request, parent, ...args) {
-    if (request === 'electron') return new Proxy(electron, { get: (target, key) => key === 'BrowserWindow' ? HiddenBrowserWindow : key === 'dialog' ? dialog : key === 'shell' ? shell : target[key] });
+    if (request === 'electron') return new Proxy(electron, { get: (target, key) => key === 'BrowserWindow' ? HiddenBrowserWindow : key === 'dialog' ? dialog : key === 'shell' ? shell : key === 'clipboard' ? clipboard : key === 'ipcMain' ? observedIpc : target[key] });
     if (request === './core/runtime-locator.cjs' && parent?.filename === path.join(appRoot, 'desktop', 'main.cjs')) return locator;
     return originalLoad.call(this, request, parent, ...args);
   };
@@ -301,6 +327,7 @@ async function runElectronChild() {
         contents.setZoomFactor(message.factor); return true;
       case 'reload': return new Promise(resolve => { contents.once('did-finish-load', () => resolve(true)); contents.reload(); });
       case 'queueOpenDialog': opens.push(message.filePaths.map(file => inRoot(root, file))); return true;
+      case 'queueClipboardVideo': clipboardVideo = message.filePath ? inRoot(root, message.filePath) : null; return true;
       case 'queueSaveDialog': saves.push(inRoot(root, message.filePath)); return true;
       case 'archiveControl': {
         const next = message.control || {};
@@ -311,7 +338,8 @@ async function runElectronChild() {
       }
       case 'audit': return {
         root, pid: process.pid, paths: Object.fromEntries(Object.keys(dirs).map(key => [key, app.getPath(key)])),
-        windows: windows.filter(item => !item.isDestroyed()).map(item => ({ visible: item.isVisible(), audioMuted: item.webContents.isAudioMuted(), rendererPid: item.webContents.getOSProcessId(), title: item.getTitle(), size: item.getContentSize(), bounds:item.getBounds(), contentBounds:item.getContentBounds(), zoom:item.webContents.getZoomFactor() })),
+        menuRemoved: electron.Menu.getApplicationMenu() === null,
+        windows: windows.filter(item => !item.isDestroyed()).map(item => ({ visible: item.isVisible(), audioMuted: item.webContents.isAudioMuted(), menuVisible: item.isMenuBarVisible(), nativeHandle: item.getNativeWindowHandle().toString('hex'), rendererPid: item.webContents.getOSProcessId(), title: item.getTitle(), size: item.getContentSize(), bounds:item.getBounds(), contentBounds:item.getContentBounds(), zoom:item.webContents.getZoomFactor() })),
         ...audit, writes: [...audit.writes],
       };
       case 'close': setTimeout(() => app.quit(), 25); return { pid: process.pid, quitting: true };

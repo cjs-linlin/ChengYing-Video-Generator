@@ -1,0 +1,547 @@
+{
+  "date": "2026-12-02",
+  "branch": "feat/ui-stage5-production",
+  "main": "63144246e7a60b8abddc8d63260bb5fc0b14cffb",
+  "comparison": "previous stage5 delivery hashes; unchanged prior stage5 files omitted; accepted snapshot and actual HEAD changes only as fallbacks",
+  "files": [
+    {
+      "file": "src/app/desktop/assets/fonts/ma-shan-zheng/COPYRIGHT.txt",
+      "beforeSha256": null,
+      "sha256": "1df5b15b5d339ba59dbc37442c83492a8c6ef81df7830b119a82f30a9dfd03b5",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/ma-shan-zheng/MaShanZheng-Regular.ttf",
+      "beforeSha256": null,
+      "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/ma-shan-zheng/OFL.txt",
+      "beforeSha256": null,
+      "sha256": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/manifest.json",
+      "beforeSha256": null,
+      "sha256": "664ec5e8ba8de9718c8d1fa58a1304bb5a7df9ca8ba0f82f56e31070d66dedec",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/noto-sans-sc-black/COPYRIGHT.txt",
+      "beforeSha256": null,
+      "sha256": "721b7c67037fd154abe29f550257e3b17b625196d0ed75a1ada11e9c5e1e70f9",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/noto-sans-sc-black/NotoSansCJKsc-Black.otf",
+      "beforeSha256": null,
+      "sha256": "2267c4a0312d267dff8c0d1609948f7d949a3da8be3e126f5e2690cb9cc883b4",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/noto-sans-sc-black/OFL.txt",
+      "beforeSha256": null,
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/smiley-sans/COPYRIGHT.txt",
+      "beforeSha256": null,
+      "sha256": "955e4168e3daad4a804c27c1c6d1978fe19e32eac236c45f4ccc69058358e865",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/smiley-sans/OFL.txt",
+      "beforeSha256": null,
+      "sha256": "9401f4050f1b66c26b6ccdc8b0e14a3c1cc37aac122eda84386f25854a9bec72",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/smiley-sans/SmileySans-Oblique.ttf",
+      "beforeSha256": null,
+      "sha256": "b447d7e781f08bc95c4c9f23ba71ed2b8ebb639aa7184485c71c4ca5afcd25c4",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-kuaile/COPYRIGHT.txt",
+      "beforeSha256": null,
+      "sha256": "a5aa59ce95d394a2d783288498dfa0fefde07a726d78d94f5ceffd84f7b7a5f9",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-kuaile/OFL.txt",
+      "beforeSha256": null,
+      "sha256": "538078469839b4a2e7ad22bef4ebe41681a4e53749bb2a072144024f1d6d703d",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-kuaile/ZCOOLKuaiLe-Regular.ttf",
+      "beforeSha256": null,
+      "sha256": "812a6fc1fe54b6d73a419245c32dfeba8aa33104d5be90d1cf6af082007cb71d",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-qingke-huangyou/COPYRIGHT.txt",
+      "beforeSha256": null,
+      "sha256": "750abee5757df6ab77dc41984fc8e4ef86eaca689284a2b45fa5dee545f62701",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-qingke-huangyou/OFL.txt",
+      "beforeSha256": null,
+      "sha256": "f1bce31b817dee01c1e4ef8bc45d8ecb95f01f4abbf0a985007cb3cd0fd8123d",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/fonts/zcool-qingke-huangyou/ZCOOLQingKeHuangYou-Regular.ttf",
+      "beforeSha256": null,
+      "sha256": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/CC0-V2.md",
+      "beforeSha256": null,
+      "sha256": "a942be053769d4882084352e752802cc3aec5c36bdc6ba7ef2ad418acfd2d4d3",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/beat-bounce.wav",
+      "beforeSha256": null,
+      "sha256": "8c1785e9cf8a3d3e29ce8eb180f5184ca5b71b677ac65a4ab21df12965d3392a",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/beat-go.wav",
+      "beforeSha256": null,
+      "sha256": "04abaa04bd0c4458d59d821248b4c668bc8a556813c13e2a0fb387ba2aefba06",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/manifest-v2.json",
+      "beforeSha256": null,
+      "sha256": "55dd81125599642f8080b24a94d0f4fd84e189df16723312f85e3c96f9ffd02b",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/talk-glow.wav",
+      "beforeSha256": null,
+      "sha256": "082d570ab7ada9289137e36cff5913d04bea52a7a3cba8ecde5ca5fce95d6e9e",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/talk-space.wav",
+      "beforeSha256": null,
+      "sha256": "86ccf8b6bf65b65fcc72eb1e0d258ce47cae5670b3c1a4947be84733ea571145",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/tech-orbit.wav",
+      "beforeSha256": null,
+      "sha256": "8d7a0a51def8016f4648f2a73414e606f30d4e908c6ce35eed281d09de11fe3e",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/assets/music/tech-signal.wav",
+      "beforeSha256": null,
+      "sha256": "909806f1663826f2ac107691c42f12859ba035c1e5f20f5061f2ab8fad19412e",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/narration-service.cjs",
+      "beforeSha256": "059a7cf9b7c947664aae3c0e9fe85b5ee985b6116dbd980b979fd67507609ffd",
+      "sha256": "949d2798c23f969d54b679934aa16668b27168bed2e970269681ec660aa48e01",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/project-model.cjs",
+      "beforeSha256": "938852b21e8fb0ddc24b8e43b8052c10a5155d7ba5e179fada67b0634a89f3fb",
+      "sha256": "22e9f96318038c2cc4975ebea6e2c3795a26b2145b14abdebba630f4e3340aca",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/task-service.cjs",
+      "beforeSha256": "5660dd2cba080cc5ed5693ccf4d752fcc805a61af6bdd3b9536a9c65869a072d",
+      "sha256": "7352259defdc0b9d1c7ece6d5c4432e632599ce77d3e056bb6fc6d29d356691e",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/template-resolver.cjs",
+      "beforeSha256": "231c19845391687e23ffbd74e2d1ae5c4d0809c112272eb9ee905eb7c2f35635",
+      "sha256": "dadf8271b05df702e45af04227f9c02745e990ba8b036953064c0a531739636e",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/tts-selection.cjs",
+      "beforeSha256": "3c02db027a775e075053a645a70a0fa48a9a3ef54c6d2df0171c4c4e2d9ba99f",
+      "sha256": "53d5ed02f06481af6f5c92058b565f722fb52a8da2163746dc5dacd293de0496",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/video-clipboard.cjs",
+      "beforeSha256": null,
+      "sha256": "407ec305131d142098c2369ea431af400c6517d5840240844eead857486c936f",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/cover-fonts.cjs",
+      "beforeSha256": null,
+      "sha256": "fdda470ca4256f37ba592f24939878721262c7e952f57afddaa4ef5ad0ca49ed",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/main.cjs",
+      "beforeSha256": "29f89a655e59e9a62da2e7e02e08e323942bdac53b40f6acaec139812da47ebf",
+      "sha256": "f25e46826fa338cd915aa0aa1cc758479c0d9d7b7e3f3dc8c75f959e0e04aed6",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/material-library.cjs",
+      "beforeSha256": "2cfb120e829e4a8543ef1e3acbe49e01e2a270002bfad2e2ea8649e5d64b018c",
+      "sha256": "ccca51c72341d76de4a5b3665522b13ea82162308981f0586c5f30cc4adf23c6",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/preload.cjs",
+      "beforeSha256": "e2c78b13b8175ccad29ceedaccc1ef9e3cfaedfcfd8be35fa27e6efeda4ba266",
+      "sha256": "ad3f4a242d3871eab29074b812d6ef4f719305699775a348ed5ac2415720788a",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/tts-connections.cjs",
+      "beforeSha256": "914e92d4fda8c38d65e620a230d681d7b07c300220dab7787e8303bf8ab32b38",
+      "sha256": "e4e3aca2a0088b42dfeaf7b77116969697a04bf80846e6058735090a7771d896",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/media_prototype.py",
+      "beforeSha256": "b372591b34d45c1b797b89d9abd9b95705b957e9a2b15a4c7b2f635f894dd2b3",
+      "sha256": "f8e9295cbd78ee0fee9a78d9d0137729322c0a02cdcb81ac49e89dea16341903",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/multistage_media.py",
+      "beforeSha256": "d9f3dbbcb47a6c7c8c907dace8651c1c0640abc48c527b348d793dceae146e8c",
+      "sha256": "69ba9724251f50f0cab5de9d4f59a9d334f9f237b67692211dd8c3273989f5d0",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/narration_prepare.py",
+      "beforeSha256": "2813256a74e78fd3464851a9634239f6ad716ea7b731040b40911888d455ea0c",
+      "sha256": "52149b6b2a5dde76b75b700a8aaf244197bc5d64f4ebeb754461eba45a8462fe",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/platform_assets.py",
+      "beforeSha256": "ee94de7676e30ec40cedd6c32e16801ab36913f963dcc7e1f1f7e403df905949",
+      "sha256": "7c9b9142399bccd8826a55037672fc90adb800d5bad0f38698e6d8333719d52f",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/App.vue",
+      "beforeSha256": "74841f4749f343f5388b204c424eeacb4c313e38daf03727ce00e2b1bb486db2",
+      "sha256": "777536f77dc3bfe9ac0c4942fa7cd264eebb412db4f8a11f480fc976ade8c679",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/LibraryConfigFields.vue",
+      "beforeSha256": "ad461293e191ef63f335f8713feae816c5657617341c3ce6267cc3137e072fc4",
+      "sha256": "ea0feaaa8a609713bb1aa6445af090923b2790119273ee00a23701582b3757d8",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/MaterialLibrary.vue",
+      "beforeSha256": "1f2bdad12cddef7e09593b9cf46e94f8b23682c5e79eb7b01e50c49a52c418bf",
+      "sha256": "a9dd96d8be75be36d17c37e094858f2ebaea2b2de445f694c8e3bd2c6a090ffc",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/TtsConnectionsDialog.vue",
+      "beforeSha256": "7d840a4d5c05ff5f29795c7fc50091fcbc39a9b65568aa45fde58e68f9b8a3fd",
+      "sha256": "065e799bb6aba02c2db3e5fe950b6d30be9929b88c50815ced54b21c87604731",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/cover-fonts.mjs",
+      "beforeSha256": null,
+      "sha256": "baee8044289504555c5057d4bda10fa55d80827804884dd6a1791dd46296e265",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/cover/stage3.css",
+      "beforeSha256": "967d0018fa65b4fad91fbe9fda721b2b7d574d904a91a021535d6e5c79292b65",
+      "sha256": "9533ba94809989665c99dbb84d913139538890bfe33210c55cd31ef45f0cc557",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/focus-theme.css",
+      "beforeSha256": null,
+      "sha256": "d644152a85f4dd6506af06a99f9e3c1e05057a227252756456a7972d1f037b8a",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/main.js",
+      "beforeSha256": "7d4f00e1e93338caa3b589d7e01e69d566c6359128020253bb82636b38c463ad",
+      "sha256": "2a80a43302500ad55187cc93b8b5e59372398f8252e50493eeecb7bb8399a78c",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/settings/StorageSettings.vue",
+      "beforeSha256": "5ec2c352fbd054c39841115689e2ff556e9e570f3f13d99f5e15f11065417985",
+      "sha256": "740cbe39f4eb460a423b96b2fca11f733d74edde52e8258080e271737c5e9946",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/settings/TaskReadOnlyView.vue",
+      "beforeSha256": "c724b9d01e0fab3fcec550e025ad227954d47e9df3ea1bb544a46c59913ff467",
+      "sha256": "dec7333a55e49d7386bfe0490691dfb4c3aae018e70b70796db132343011198e",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/StageEditor.vue",
+      "beforeSha256": "e77aa9e82945dcc532628c7767627aa29f8ea138eb999a4378d59d0f00eaf2b4",
+      "sha256": "4adc98e183288cfb03eae4975832388767f13a650fcbc89c335176b032a578db",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/StageInlineEdit.vue",
+      "beforeSha256": "7653362d7e818215fa9e0cc166c366e3b64a10cfaaf3e7fd28038203a58e3e73",
+      "sha256": "5d9402626f123a91bc3d97b5c1f8b9afba7dc15df91f20d1dc1b37c08f0e29bd",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/stage-editor.css",
+      "beforeSha256": "f0fd54ecc55d8df9d7d2d39e740a59f17d0bbaef49665ec48917c0ff9a5afadb",
+      "sha256": "6ff372d7f86ed3115daa25aacd47d7251aaadbfa817a036a2ef80a8c4fdd3d94",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/subtitle-mask.mjs",
+      "beforeSha256": null,
+      "sha256": "63e60f97255ed94618c70caa44a6126f7b5a6384511433b78d730c985afccffd",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/tts-profile.mjs",
+      "beforeSha256": null,
+      "sha256": "bc39c953ecc415bb728f3a0685d5db6fb09125ce6d0869c603036e248cef4444",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/voice-label.js",
+      "beforeSha256": "a33355929e8ad057efb89c3010b53eab9f800b99009949bdfed5b3b80b4ac8c1",
+      "sha256": "7b4b9a0271c2be19f889c47da1bc7480013143b58dac4a60a3df69892037e053",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/tests/app-draft.test.cjs",
+      "beforeSha256": "7ef2c33d2b250a95dc3e99130ffd2d72fee7ae383caedd0fcaade71fdbec9fa1",
+      "sha256": "8938dced186dbcd216a80590462042ffb67958183d29403e4ffd3976a94d3d87",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/builtin-cover-fonts.test.cjs",
+      "beforeSha256": null,
+      "sha256": "c93ecee69b886275e37775bca667a6f2b38e787293e4eb223a874504470719a7",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/fixtures/voice_backend.py",
+      "beforeSha256": "5ffb0aebe4d5e32fbe90e9d2c3790803a62c9b6456908606ba9375db4fda5549",
+      "sha256": "04b89736c4fd46a223a753e7d4098de62813b4f1a94edc3dd4c365cc4f6e5f5c",
+      "baseline": "tracked-HEAD-fallback",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/helpers/electron-ui-harness.cjs",
+      "beforeSha256": "782fa08c7f264518752374f2cbf7af0d926bc5eeb057676184c03e70547f7c25",
+      "sha256": "a2438f0a9cd494042d71cd608ea778fca27df718b23a22c02de0a165de54f878",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/material-library.test.cjs",
+      "beforeSha256": "d91eb3f7bbd548088bdda5c1ac713126e8b5d9da11c10dbfd777b2a0faa65daf",
+      "sha256": "03827d236ec66c904e425bfad9cf7bb45670db4af9fe325782bc8f3203006acd",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-model.test.cjs",
+      "beforeSha256": "36c59d929537e17d54d492ff4550bd099317123b2e4b8d7395a0d82711e41b46",
+      "sha256": "2c7c9a7e349efedfb0e35f9bdf6adfd9dd78b80a1e030c9b63cc3e571d31bb00",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-start-gate.test.cjs",
+      "beforeSha256": null,
+      "sha256": "2a7d18252a85077b7228a70fd17242c71ec5785c88ae83dce4ede738cb28f285",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-tts-upgrade.test.cjs",
+      "beforeSha256": null,
+      "sha256": "5d696ac8d22a7a3a8b409e886947940470f11150e76fe4a4547bf33b656dc4de",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_builtin_cover_fonts.py",
+      "beforeSha256": null,
+      "sha256": "d6d4929dfa35d367aa7da867c7597fd7598cfc6203812e65ae5e8005a23265c2",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_music_fade.py",
+      "beforeSha256": null,
+      "sha256": "0db85d2c594504151619742928ea91164a04631ae7187e30b6a90a0a3d074234",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_stage5_mask.py",
+      "beforeSha256": null,
+      "sha256": "195c406879f7d7f5ee59c12aecdbd18bb127d2babf5d9e78a0dbaf6aacec6d28",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_stage5_sentence_media.py",
+      "beforeSha256": null,
+      "sha256": "970d58c27dc1ce7c3b0af09f5bdc7b08f623c335e3aba85281be310018b0e92d",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_stage5_tts_upgrade.py",
+      "beforeSha256": null,
+      "sha256": "d0d9cf83b3554e11530a1e9a36b756bb5ea50f975abe53c285a4a74c5dd33f9a",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_subtitle_mask.py",
+      "beforeSha256": "554cdf23648ec5ac36f839bdc474df6ffc26da4f295b9a69da3aa13a2cfb60cb",
+      "sha256": "73053483c94e75ad0dc63d86d51485109303d0b92900b3d6a090fda2923b2084",
+      "baseline": "tracked-HEAD-fallback",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/tts-connections.test.cjs",
+      "beforeSha256": "55ab57f3c14397dca0a28db26b140bb5df810a8924f8faf6fff787f8c0213f7e",
+      "sha256": "321006964c01b3ad708c276c663acdfb71dd55afd7a0d9924ec55e307314f5e9",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/tts-integration.test.cjs",
+      "beforeSha256": "91de5e48aeb99ed2997208128efb59a0586897a0a4a3810e0cda60d0989bd2a4",
+      "sha256": "c287a1dddf1f7c5be89aa5a03da5d429795b339d72adbdcbbc607e28135b9a7d",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/ui-stage5-feedback.cjs",
+      "beforeSha256": null,
+      "sha256": "0ba72d33402932d467d8a324110c596caffd284373df40970715635906ee64d5",
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tools/create-builtin-music-v2.py",
+      "beforeSha256": null,
+      "sha256": "6e3138c9199d8ffe173eac4f8c04cc47f1459494a070728d046ac32b2c23baa6",
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/tts_provider.py",
+      "beforeSha256": "3a3dde97c2f06b6a657b5afa8bebcfeb1f27aeab36e357f75b52cb947cf41a4e",
+      "sha256": "26555a4b9c7ef7c8f0ae0a5ee1b68168f73a623134364c765b1b88c196af8a76",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/voice_service.py",
+      "beforeSha256": "ebd86b89fdd0cbe510950f180df02912a3d6caa3eb51812c4b1d1067d851357f",
+      "sha256": "56a6922a78e898477430d549db2bb2058ba34c2f3e3f343b179f9200bae722b9",
+      "baseline": "previous-stage5-delivery-or-accepted-snapshot",
+      "kind": "production"
+    }
+  ],
+  "built": [
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "3be9e41c8e0de87f18b02642c3f21cb167b8c2ef9b16533b9d4730e45c693ac0"
+    },
+    {
+      "file": "src/app/dist/assets/index-Bl0vQUSq.js",
+      "sha256": "77fe057b01fea8633a752d26276056a0b12683e62a59a02dfd653d9a00cbee79"
+    },
+    {
+      "file": "src/app/dist/assets/index-CLlKAwJ1.css",
+      "sha256": "c9836a6e6828552f12fd113cec92ae2fc10f3b3ffaf0274c5fe965fd5b31699d"
+    }
+  ]
+}

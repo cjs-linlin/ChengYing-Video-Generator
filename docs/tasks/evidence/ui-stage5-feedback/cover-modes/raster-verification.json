@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "modes": [
+    "none",
+    "bottom-gradient",
+    "vignette",
+    "color",
+    "image"
+  ],
+  "files": [
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\bottom-gradient-60.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\color-20.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\color-60.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\color-80.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\color-selected.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\custom-50.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\image-50.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\image-60.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\legacy-white-as-color.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\none-100.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\none-60.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\vignette-60.jpg",
+    "D:\\AI-Workspace\\Projects\\\u77ed\u89c6\u9891\u5de5\u5177\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a\\white-50.jpg"
+  ],
+  "gradientBottom": [
+    77,
+    77,
+    77
+  ],
+  "vignetteCenter": [
+    192,
+    192,
+    192
+  ],
+  "vignetteEdge": [
+    123,
+    123,
+    123
+  ]
+}

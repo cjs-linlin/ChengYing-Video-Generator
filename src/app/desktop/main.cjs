@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, net, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell, nativeImage, clipboard } = require('electron');
 const fs = require('node:fs/promises');
 const { createReadStream } = require('node:fs');
 const { Readable } = require('node:stream');
@@ -8,6 +8,7 @@ const { randomUUID } = require('node:crypto');
 const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { createLibrary } = require('./material-library.cjs');
+const { isImageCoverMask } = require('./core/cover-mask.cjs');
 const { validId: validTaskId, trashTask } = require('./task-safety.cjs');
 const { createExportService } = require('./core/export-service.cjs');
 const { createWorkspaceSettings } = require('./core/workspace-settings.cjs');
@@ -20,8 +21,13 @@ const { createTaskService, taskAsset } = require('./core/task-service.cjs');
 const { hashFile } = require('./core/asset-integrity.cjs');
 const { createTemplateResolver, templateError, emptyAssets } = require('./core/template-resolver.cjs');
 const { createTtsConnections } = require('./tts-connections.cjs');
-const { normalizeVoiceSettings, selectionFromVoice, requireImplemented } = require('./core/tts-selection.cjs');
+const { normalizeVoiceSettings, normalizeSelection, selectionFromVoice, requireImplemented, EDGE_VOICE } = require('./core/tts-selection.cjs');
 const { createTtsMutation } = require('./core/tts-mutation.cjs');
+const { createNarrationService, validateArtifact } = require('./core/narration-service.cjs');
+const { splitStage, normalizeProject, canonicalNarrationRequest } = require('./core/project-model.cjs');
+const { createStageSession } = require('./stage-session.cjs');
+const { videoPath, readVideoClipboard } = require('./core/video-clipboard.cjs');
+const { listBuiltinCoverFonts, readBuiltinCoverFont } = require('./cover-fonts.cjs');
 // Preserve the development version's logo and mask settings in the packaged build.
 app.setPath('userData', path.join(app.getPath('appData'), 'short-video-desktop'));
 const library = createLibrary(app.getPath('userData'));
@@ -30,6 +36,18 @@ const ttsMutation = createTtsMutation(app.getPath('userData'));
 async function validateConnectionVoice(settings) {
   const voice = normalizeVoiceSettings(settings);
   if (voice.provider === 'connection' && !(await ttsConnections.list()).some(item => item.id === voice.connectionId)) throw Object.assign(new Error('配音服务连接不存在，请在素材库中重新选择。'), { code: 'CONNECTION_NOT_FOUND' });
+}
+async function bindConnectionVoice(settings) {
+  const voice = normalizeVoiceSettings(settings);
+  if (voice.provider !== 'connection') return voice;
+  const item = (await ttsConnections.list()).find(item => item.id === voice.connectionId);
+  if (!item || !item.implemented) throw Object.assign(new Error('请先配置硅基流动服务连接。'), { code:'CONNECTION_UNAVAILABLE' });
+  return { ...voice, connectionRevision: item.revision };
+}
+async function connectionIssue(settings) {
+  if (settings?.provider !== 'connection') return '';
+  const item = (await ttsConnections.list()).find(item => item.id === settings.connectionId);
+  return !item ? '服务连接已删除' : !item.implemented ? '服务连接尚未接入' : !item.hasKey ? '请先配置 API Key' : '';
 }
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'studio-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
@@ -50,11 +68,16 @@ const workspaceSettings = createWorkspaceSettings({ userDataDir: app.getPath('us
 const taskRepository = createTaskRepository({ settings: workspaceSettings, userDataDir: app.getPath('userData') });
 const archiveService = createArchiveService({ repository: taskRepository });
 const runtime = createRuntimeLocator({ appRoot: path.join(__dirname, '..'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
-const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
+const narrationService = createNarrationService({ userDataDir: app.getPath('userData'), runtime, runner: ownedBackend, resolveConnection: id => ttsConnections.resolve(id) });
+const stageSession = createStageSession({ runtime, runner: ownedBackend, narration: narrationService,
+  mediaUrl, sourceUrl: sourceVideoUrl, revokeUrl: url => { const token = new URL(url).pathname.slice(1); files.delete(token); videoSourceTokens.delete(token); },
+  getEpoch: () => draftEpoch, send: (owner, channel, value) => sendTo(BrowserWindow.getAllWindows().find(win => win.webContents.id === owner)?.webContents, channel, value) });
+const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, narration: narrationService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
 const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
 let activeJobState = null;
 const cleanupOwners = new Map();
+let draftDirty = false;
 const ownedControllers = new Set(), ownedWork = new Set();
 function handleOwned(name, handler) {
   ipcMain.handle(name, (...args) => {
@@ -77,7 +100,9 @@ function ownedBackend(spec, options = {}) {
 }
 async function stopOwnedWork() {
   activeJobController?.abort(); platformController?.abort();
+  await stageSession.retire(-1);
   for (const controller of ownedControllers) controller.abort();
+  await narrationService.close();
   await Promise.allSettled([activeJob, activePlatform, ...ownedWork].filter(Boolean));
   await clearCoverSession();
 }
@@ -117,7 +142,9 @@ async function readPlatforms(entry, event, viewOnly = false) {
     } catch (error) { sourceError = '平台来源无法读取：' + error.message; row = {}; }
     const cover = await optionalTaskFile(entry, '平台素材/' + name + '/封面.jpg');
     let coverImage = null;
-    if (!sourceError && row.cover_source?.kind === 'image') {
+    // Viewing uses saved artwork only. Source-image integrity/bytes are needed
+    // when entering the editor, never on the home-page eye action.
+    if (!viewOnly && !sourceError && row.cover_source?.kind === 'image') {
       try {
         const prepared = await prepareStoredCoverImage(entry.folder, row.cover_source);
         coverImage = viewOnly ? { name: prepared.name, url: mediaUrl(prepared.file), sha256: prepared.sha256 } : registerCoverDescriptor(prepared, event);
@@ -129,8 +156,9 @@ async function readPlatforms(entry, event, viewOnly = false) {
 }
 async function inspectTask(event, id) {
   const { entry, data, folder } = await readTask(id);
-  const scriptFile = await optionalTaskFile(entry, '口播稿.txt'), final = await optionalTaskFile(entry, '成片/final.mp4');
-  const platforms = await readPlatforms(entry, event, true);
+  const [scriptFile, final, platforms] = await Promise.all([
+    optionalTaskFile(entry, '口播稿.txt'), optionalTaskFile(entry, '成片/final.mp4'), readPlatforms(entry, event, true),
+  ]);
   const requested = Array.isArray(data.settings?.platforms) ? data.settings.platforms : [];
   platforms.data = Object.fromEntries(Object.entries(platforms.data).filter(([key, row]) => requested.includes(key) || row.coverUrl));
   return { id, kind: entry.kind, capabilities: entry.capabilities, name: data.name || id, status: data.status,
@@ -221,7 +249,7 @@ function commitPrepared(prepared) {
 async function templateView(item) {
   try {
     const resolved = await library.resolveTemplate(item.id);
-    const unavailableReason = resolved.item.settings.voice.provider === 'connection' ? '第三方配音服务尚未接入，配置可以保存；当前不能套用或生成。' : '';
+    const unavailableReason = await connectionIssue(resolved.item.settings.voice);
     return { ...resolved.item, missingAssets: [], invalidAssets: [], unavailableReason, previewUrl: resolved.assets.music ? mediaUrl(resolved.assets.music.file) : '' };
   } catch (error) {
     const invalid = /校验|篡改|变化|不一致|损坏|hash/i.test(error.message);
@@ -229,10 +257,25 @@ async function templateView(item) {
   }
 }
 function makeWindow() {
-  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  win.removeMenu();
+  win.setMenuBarVisibility(false);
+  let confirmingClose = false, allowClose = false;
+  win.on('close', event => {
+    if (!draftDirty || quitting || allowClose) return;
+    event.preventDefault();
+    if (confirmingClose) return;
+    confirmingClose = true;
+    dialog.showMessageBox(win, { type: 'question', title: '关闭工作台', message: '当前阶段编辑尚未生成，确认关闭？',
+      buttons: ['继续编辑', '关闭'], defaultId: 0, cancelId: 0, noLink: true }).then(({ response }) => {
+      if (response === 1) { allowClose = true; win.close(); }
+    }).finally(() => { confirmingClose = false; });
+  });
   win.loadFile(path.join(__dirname, '../dist/index.html'));
 }
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  if (process.platform === 'win32') app.setAppUserModelId('local.shortvideostudio.desktop');
   const libraryCall = fn => async (_event, ...args) => {
     try { return await fn(...args); } catch (error) { return { error: error.message }; }
   };
@@ -256,7 +299,11 @@ app.whenReady().then(() => {
   })));
   ipcMain.handle('library-delete-template', templateCall(request => ttsMutation(() => library.removeTemplate(request))));
   ipcMain.handle('library-set-default-template', templateCall(request => ttsMutation(async () => {
-    if (request?.id) requireImplemented(selectionFromVoice((await library.resolveTemplate(request.id)).item.settings.voice));
+    if (request?.id) {
+      const voice = (await library.resolveTemplate(request.id)).item.settings.voice;
+      await bindConnectionVoice(voice);
+      if (await connectionIssue(voice)) throw Object.assign(new Error('请先配置可用的配音服务连接。'), { code:'CONNECTION_UNAVAILABLE' });
+    }
     return library.setDefaultTemplate(request?.id);
   })));
   ipcMain.handle('tts-list-connections', templateCall(async () => ({ items: await ttsConnections.list() })));
@@ -273,6 +320,7 @@ app.whenReady().then(() => {
   handleDraft('library-use-template', templateCall(async request => {
     if (!request || request.draftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前草稿已改变，请重新套用模板。');
     const epoch = draftEpoch, prepared = await templateResolver.prepareTemplate(request);
+    prepared.settings.voice = await bindConnectionVoice(prepared.settings.voice);
     if (epoch !== draftEpoch || quitting) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
     const response = publicPrepared(prepared, epoch);
     commitPrepared(prepared); return response;
@@ -280,11 +328,13 @@ app.whenReady().then(() => {
   handleDraft('new-draft', templateCall(async request => {
     if (!request || request.expectedDraftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
     const epoch = draftEpoch, prepared = await templateResolver.prepareNewDraft();
+    prepared.settings.voice = await bindConnectionVoice(prepared.settings.voice);
     if (epoch !== draftEpoch || quitting) throw templateError('STALE_DRAFT', '当前草稿已改变，请重试。');
     const response = publicPrepared(prepared, epoch + 1);
     commitPrepared(prepared); selectedVideo = null; lastFolder = null; platformDrafts.clear(); await clearCoverSession();
     for (const token of videoSourceTokens) files.delete(token);
     videoSourceTokens.clear(); draftEpoch++;
+    draftDirty = false; await stageSession.retire(draftEpoch);
     return response;
   }));
   ipcMain.handle('library-list', libraryCall(async () => {
@@ -307,7 +357,7 @@ app.whenReady().then(() => {
         const available = await fs.stat(item.settings.sourcePath).then(x => x.isFile()).catch(() => false);
         if (!available) missingAssets.push('背景音乐'); else previewUrl = mediaUrl(item.settings.sourcePath);
       }
-      const unavailableReason = item.type === 'voice' && item.settings.provider === 'connection' ? '第三方配音服务尚未接入，可编辑保存；当前不能试听或选用。' : '';
+      const unavailableReason = item.type === 'voice' ? await connectionIssue(item.settings) : '';
       return { ...item, missingAssets, unavailableReason, ...(item.type === 'music' ? { previewUrl } : {}) };
     }));
     data.images = await Promise.all(data.images.map(async item => {
@@ -325,14 +375,14 @@ app.whenReady().then(() => {
       const title = typeof request.title === 'string' && request.title.trim() ? request.title.trim().slice(0,40) : '封面标题预览';
       const settings = await library.validateCoverPreview(request.settings);
       const source = selectedVideo;
-      const mask = settings.maskMode === 'custom' ? await library.imagePath(settings.maskImageId) : null;
+      const mask = isImageCoverMask(settings.maskMode) ? await library.imagePath(settings.maskImageId) : null;
       const logo = settings.ipImageId ? await library.imagePath(settings.ipImageId) : null;
       const font = settings.titleFont === 'custom' ? (await library.readFont(settings.customFontId)).file : null;
       temp = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-cover-preview-'));
       const args = ['--video', source, '--folder', temp];
       if (logo) args.push('--logo', logo); if (mask) args.push('--mask', mask); if (font) args.push('--font-file', font);
       const backend = backendCommand('platform', args);
-      const row = {cover_text:title, frame_seconds:0, mask_mode:settings.maskMode, mask_opacity:settings.maskOpacity, logo_position:settings.logoPosition, logo_size:settings.logoSize, title_position:settings.titlePosition, title_color:settings.titleColor, title_align:settings.titleAlign, title_font:settings.titleFont, title_size:settings.titleSize, title_weight:settings.titleWeight, title_outline:settings.titleOutline, title_effect:settings.titleEffect};
+      const row = {cover_text:title, frame_seconds:0, mask_mode:settings.maskMode, mask_color:settings.maskColor, mask_opacity:settings.maskOpacity, logo_position:settings.logoPosition, logo_size:settings.logoSize, title_position:settings.titlePosition, title_color:settings.titleColor, title_align:settings.titleAlign, title_font:settings.titleFont, title_size:settings.titleSize, title_weight:settings.titleWeight, title_outline:settings.titleOutline, title_effect:settings.titleEffect};
       await ownedBackend(backend, { input: { platform: request.platform, data: row }, timeoutMs: 60000 });
       const bytes = await fs.readFile(path.join(temp,'平台素材',platformNames[request.platform],'封面.jpg'));
       return { url:`data:image/jpeg;base64,${bytes.toString('base64')}` };
@@ -369,7 +419,7 @@ app.whenReady().then(() => {
       if (!image || image.missing) throw new Error(`${category === 'ip' ? 'IP 图片' : '蒙版图片'}缺失，请重新选择。`);
       return { file: await library.imagePath(imageId), name: image.name };
     };
-    const mask = await resolveImage(s.maskMode === 'custom' ? s.maskImageId : null, 'background');
+    const mask = await resolveImage(isImageCoverMask(s.maskMode) ? s.maskImageId : null, 'background');
     const logo = await resolveImage(s.ipImageId, 'ip');
     const font = s.titleFont === 'custom' ? await library.readFont(s.customFontId) : null;
     selectedMask = mask?.file || null; selectedLogo = logo?.file || null; selectedFont = font?.file || null;
@@ -476,6 +526,52 @@ app.whenReady().then(() => {
     if (running || platformBusy) return { error: '请等待当前任务完成后再移除视频。' };
     selectedVideo = null;
     return { ok: true };
+  });
+  handleDraft('select-stage-video', async (event, request) => {
+    if (request?.draftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前稿件已改变，请重试。');
+    const result = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: '视频', extensions: ['mp4', 'mov', 'mkv', 'avi'] }] });
+    if (result.canceled || !result.filePaths[0]) return { cancelled: true };
+    const chosen = await stageSession.authorize(result.filePaths[0], event.sender.id);
+    if (!selectedVideo) selectedVideo = result.filePaths[0];
+    return { source: chosen, draftEpoch };
+  });
+  handleDraft('paste-stage-video', async (event, request) => {
+    if (request?.draftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前稿件已改变，请重试。');
+    const file = request.file === undefined ? readVideoClipboard(clipboard) : videoPath(request.file);
+    if (!file) return { empty: true };
+    const chosen = await stageSession.authorize(file, event.sender.id, request.draftEpoch);
+    if (request.draftEpoch !== draftEpoch) throw templateError('STALE_DRAFT', '当前稿件已改变，请重试。');
+    if (!selectedVideo) selectedVideo = file;
+    return { source: chosen, draftEpoch };
+  });
+  const stageCall = handler => async (event, request) => {
+    try {
+      if (running || platformBusy || draftMutationBusy) throw templateError('DRAFT_BUSY', '正在处理任务，请稍后操作。');
+      return await handler(event, request);
+    } catch (error) { return { error: error.message, code: error.code, ...(request ? { draftEpoch: request.draftEpoch, stageId: request.stageId, speechRevision: request.speechRevision, requestId: request.requestId } : {}) }; }
+  };
+  handleOwned('sync-stage-draft', stageCall((event, request) => stageSession.sync(request, event.sender.id)));
+  handleOwned('prepare-stage-narration', stageCall((event, request) => {
+    requireImplemented(request?.tts);
+    if (normalizeSelection(request.tts).provider === 'edge' && !availableVoices.some(row => row.id === request.voice)) throw new Error('此配音音色暂不可用，请重新选择。');
+    return stageSession.prepare(request, event.sender.id);
+  }));
+  handleOwned('cancel-stage-narration', async (event, request) => {
+    try { return stageSession.cancel(request, event.sender.id); }
+    catch (error) { return { error: error.message, code: error.code }; }
+  });
+  handleOwned('stage-timeline', stageCall((event, request) => stageSession.timeline(request, event.sender.id)));
+  handleOwned('split-stage', stageCall(async (event, request) => {
+    stageSession.sync(request, event.sender.id);
+    const stage = request.project.stages.find(row => row.id === request.stageId);
+    if (!stage) throw new Error('此阶段已被删除。');
+    const artifact = await stageSession.resolveArtifact({ text: stage.text, voice: request.voice, rate: request.rate, tts: request.tts }, event.sender.id);
+    if (!artifact) throw new Error('请先生成当前阶段配音，再按真实句界拆分。');
+    return { project: splitStage(request.project, { stageId: stage.id, playbackSample: request.playbackSample, artifact, newId: randomUUID() }), draftEpoch };
+  }));
+  ipcMain.handle('set-draft-dirty', (event, request) => {
+    if (request?.draftEpoch !== draftEpoch || typeof request.dirty !== 'boolean') return { ok: false };
+    draftDirty = request.dirty; return { ok: true };
   });
   ipcMain.handle('video-preview', async (_event, url) => {
     try {
@@ -588,7 +684,11 @@ app.whenReady().then(() => {
   ipcMain.handle('list-cover-fonts', async () => {
     const fontsPath = path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts');
     const items = await Promise.all(Object.entries(coverFonts).map(async ([id, [name, file]]) => (await fs.stat(path.join(fontsPath, file)).then(s => s.isFile()).catch(() => false)) ? { id, name } : null));
-    return items.filter(Boolean);
+    return [...await listBuiltinCoverFonts(), ...items.filter(Boolean)];
+  });
+  ipcMain.handle('builtin-cover-font', async (_event, id) => {
+    try { const font = await readBuiltinCoverFont(id); return { id: font.id, name: font.name, bytes: font.bytes }; }
+    catch (error) { return { error: error.message }; }
   });
   handleDraft('get-cover-font', async () => {
     try {
@@ -636,30 +736,53 @@ app.whenReady().then(() => {
     try {
       const result = JSON.parse(await voiceProcess(['list']));
       if (!Array.isArray(result) || !result.length) throw new Error('未找到中文音色');
-      availableVoices = result.filter(v => /^zh-(CN|HK|TW)-[A-Za-z0-9-]+Neural$/.test(v.id));
+      availableVoices = result.filter(v => EDGE_VOICE.test(v.id));
       if (!availableVoices.length) throw new Error('未找到中文音色');
       voiceCatalogueLive = true;
       return { voices: availableVoices, live: true };
     } catch { voiceCatalogueLive = false; availableVoices = fallbackVoices; return { voices: availableVoices, live: false }; }
   });
   ipcMain.handle('preview-voice', async (_event, voice, rate, tts) => {
-    try { requireImplemented(tts); } catch (error) { return { error: error.message, code: error.code }; }
-    if (!availableVoices.some(v => v.id === voice) || !Number.isFinite(rate) || rate < .75 || rate > 1.5) return { error: '音色或语速无效' };
     try {
+      const selection = requireImplemented(tts);
+      normalizeVoiceSettings({ ...selection, voice, rate });
+      if (selection.provider === 'edge' && !availableVoices.some(v => v.id === voice)) return { error: '音色暂不可用，请刷新音色列表。' };
       const folder = path.join(app.getPath('temp'), 'short-video-studio-previews');
       await fs.mkdir(folder, { recursive: true });
       const file = path.join(folder, `${randomUUID()}.mp3`);
-      await voiceProcess(['preview', '--provider', 'edge', '--voice', voice, '--rate', String(rate), '--output', file]);
+      if (selection.provider === 'edge') await voiceProcess(['preview', '--provider', 'edge', '--voice', voice, '--rate', String(rate), ...(selection.pitch ? ['--pitch', String(selection.pitch)] : []), '--output', file]);
+      else {
+        const connection = await ttsConnections.resolve(selection.connectionId);
+        if (connection.revision !== selection.connectionRevision) throw new Error('服务连接已更新，请重新选用配音配置。');
+        await ownedBackend(backendCommand('voice', ['preview', '--stdin', '--output', file]), { input: { version:1, provider:'siliconflow', voice, rate, model:selection.model, providerConfig:{baseUrl:connection.baseUrl}, credentials:{apiKey:connection.apiKey} } });
+      }
       return { url: mediaUrl(file) };
-    } catch (error) { return { error: error.message }; }
+    } catch (error) { return { error: error.message, code: error.code }; }
   });
   ipcMain.handle('start-job', async (event, job) => {
     if (draftMutationBusy || running || platformBusy || quitting) return { error: '已有任务正在处理或制作配置正在切换', code: 'DRAFT_BUSY' };
     try { requireImplemented(job?.tts); } catch (error) { return { error: error.message, code: error.code }; }
-    if (!selectedVideo || typeof job?.script !== 'string' || !job.script.trim() || job.script.length > 30000) return { error: '请选择视频并输入不超过 30000 字的口播稿' };
-    if (!availableVoices.some(v => v.id === job.voice)) return { error: '生成参数无效：音色暂不可用。' };
+    if (normalizeSelection(job.tts).provider === 'connection') {
+      try {
+        const connection = await ttsConnections.resolve(job.tts.connectionId);
+        if (connection.revision !== normalizeSelection(job.tts).connectionRevision) throw new Error('服务连接已更新，请重新选用配音配置。');
+      } catch (error) { return { error:error.message, code:error.code || 'CONNECTION_UNAVAILABLE' }; }
+    }
+    // Resolving a connection yields to other IPC handlers. Claim the job only
+    // after rechecking the same gate, so two launches cannot overlap.
+    if (draftMutationBusy || running || platformBusy || quitting) return { error: '已有任务正在处理或制作配置正在切换', code: 'DRAFT_BUSY' };
+    let project, sources;
+    if (job?.project) {
+      try {
+        stageSession.sync({ ...job, draftEpoch: job.draftEpoch }, event.sender.id);
+        sources = stageSession.resolveSources(job.project, event.sender.id);
+        project = normalizeProject(job.project, { sources });
+      } catch (error) { return { error: error.message, code: error.code, stageId: error.stageId }; }
+    } else if (!selectedVideo || typeof job?.script !== 'string' || !job.script.trim() || job.script.length > 30000) return { error: '请选择视频并输入不超过 30000 字的口播稿' };
+    if (normalizeSelection(job.tts).provider === 'edge' && !availableVoices.some(v => v.id === job.voice)) return { error: '生成参数无效：音色暂不可用。' };
     const jobId = randomUUID(), taskId = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);
     const controller = new AbortController();
+    stageSession.cancelAll();
     activeJobController = controller; running = true;
     activeJobState = { jobId, taskId, owner: event.sender.id, phase: 'preparing', copiedBytes: 0, totalBytes: 0, currentFile: '' };
     const archiveProgress = update => {
@@ -671,7 +794,7 @@ app.whenReady().then(() => {
     archiveProgress({ phase: 'preparing', message: '正在准备任务归档…' });
     // The entire operation, including authorization and rollback, belongs to this promise.
     activeJob = (async () => {
-      const request = { sourceVideo: selectedVideo, sourceMusic: selectedMusic, script: job.script,
+      const request = { ...(project ? { project, sources, narration: await stageSession.resolveNarrations(project, job, event.sender.id), name: job.name } : { sourceVideo: selectedVideo }), sourceMusic: selectedMusic, script: project ? project.stages.map(stage => stage.text.trim()).join('\n\n') : job.script,
         settings: JSON.parse(JSON.stringify(job)),
         assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },
         templateRef: appliedTemplateRef ? { ...appliedTemplateRef } : undefined, expectedAssetHashes: { ...selectedAssetHashes } };
@@ -684,6 +807,7 @@ app.whenReady().then(() => {
     })();
     try {
       const result = await activeJob;
+      draftDirty = false;
       archiveProgress({ phase: 'completed', message: '视频已生成并归档。' });
       // Completing a background job never activates its draft or overwrites the visible task.
       return { jobId, id: result.id, report: result.report, folder: result.folder, video: mediaUrl(result.videoPath),
@@ -815,14 +939,25 @@ app.whenReady().then(() => {
       for (const role of Object.keys(hashes)) if (paths[role]) hashes[role] = data.assetHashes?.[role] || (paths[role] === draftPaths()[role] ? selectedAssetHashes[role] : null) || await hashFile(paths[role]);
       const reference = data.templateRef ? { id: data.templateRef.id, revision: data.templateRef.revision, name: data.templateRef.name } : null;
       const settings = { ...data.settings, coverSource: normalizeCoverSource(data.settings?.coverSource, { legacySeconds: data.settings?.coverStyle?.frame_seconds ?? 0 }), exportScript: data.settings?.exportScript === true };
+      const restoredStages = await stageSession.restore({ entry, repository: taskRepository, owner: event.sender.id, epoch: draftEpoch + 1, script });
+      if (settings.coverSource.version === 2 && restoredStages.remap[settings.coverSource.source_id]) settings.coverSource.source_id = restoredStages.remap[settings.coverSource.source_id];
       // Complete all fallible image I/O before retiring the current draft's tokens.
       const preparedCoverImage = await prepareStoredCoverImage(folder, settings.coverSource);
       await clearCoverSession();
       const coverImage = preparedCoverImage ? registerCoverDescriptor(preparedCoverImage, event) : null;
       const failureWarning = data.status === 'failed' && typeof data.error === 'string' && data.error ? `上次生成失败：${data.error}${!Object.hasOwn(data.settings || {}, 'coverSource') && /封面图片/.test(data.error) ? ' 请重新选择封面图片后重试。' : ''}` : '';
-      const response = { id: data.id, kind: entry.kind, capabilities: entry.capabilities, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings, coverImage, result, status: data.status, taskAssets, warning: [failureWarning, !videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
+      const response = { id: data.id, name: data.name, kind: entry.kind, capabilities: entry.capabilities, draftEpoch: draftEpoch + 1, templateRef: reference, script, video, music, settings, coverImage, result, status: data.status, taskAssets,
+        project: restoredStages.project, sources: restoredStages.sources, narrations: {},
+        resultProject: data.project || null,
+        resultSources: Object.fromEntries(Object.entries(restoredStages.remap).map(([oldId, token]) => [oldId, restoredStages.sources[token]])),
+        warning: [failureWarning, ...restoredStages.warnings, !videoExists ? '原始视频已移动或不可用，请重新选择。' : '', data.inputMusic && !musicExists ? '背景音乐已移动或不可用，请重新选择。' : '', missingAssets.length ? `任务素材缺失：${missingAssets.join('、')}，请重新选择。` : ''].filter(Boolean).join(' ') };
       assignDraftPaths(paths); selectedAssetHashes = hashes; appliedTemplateRef = reference;
       selectedVideo = videoExists ? data.inputVideo : null; lastFolder = folder; platformDrafts.clear(); draftEpoch++;
+      draftDirty = false; await stageSession.retire(draftEpoch);
+      for (const [stageId, artifact] of Object.entries(restoredStages.narrationArtifacts)) {
+        stageSession.adopt(artifact, event.sender.id);
+        response.narrations[stageId] = stageSession.describeArtifact(artifact);
+      }
       return response;
     } catch (err) { return { error: `无法打开任务：${err.message}` }; }
   });
@@ -965,9 +1100,8 @@ app.whenReady().then(() => {
   makeWindow();
 });
 app.on('before-quit', event => {
-  if (!quitting && (activeJob || activePlatform || ownedWork.size)) {
-    event.preventDefault(); quitting = true; stopOwnedWork().finally(() => app.quit());
-  }
+  if (quitting) return;
+  event.preventDefault(); quitting = true; stopOwnedWork().finally(() => app.quit());
 });
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

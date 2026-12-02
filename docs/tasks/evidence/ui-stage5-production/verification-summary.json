@@ -1,0 +1,53 @@
+{
+  "node": {
+    "suite": {
+      "total": 130,
+      "passed": 129,
+      "failed": 0,
+      "skipped": 1
+    },
+    "goldenFollowup": {
+      "total": 1,
+      "passed": 1
+    },
+    "finalApp": {
+      "total": 11,
+      "passed": 11,
+      "newUniqueCases": 4
+    },
+    "uniqueCasesCovered": 134
+  },
+  "python": {
+    "new": 9,
+    "legacy": 22
+  },
+  "independentUi": {
+    "mainGroups": 11,
+    "targetedGroups": 3,
+    "layoutGroups": 15,
+    "extraQuitCopy": 1,
+    "compatPreviewGroups": 2
+  },
+  "build": [
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "8bba8ae049634a0c376984be02338962f0e761d06ea4d1cd6ea2c2d4cce315fa"
+    },
+    {
+      "file": "src/app/dist/assets/index-e1bOBqOS.js",
+      "sha256": "1d328d803ca80524f24a79aedf94d6cb39ea24b577813b70688e8f5eb1b8cd40"
+    },
+    {
+      "file": "src/app/dist/assets/index-DI0xzdsC.css",
+      "sha256": "50e05073648a5771d307fcd32a97fe36b7ba888e8fad74f5359b91c1661f16e2"
+    }
+  ],
+  "visible": {
+    "pid": 40632,
+    "parentSession": 25448,
+    "existingTasks": 9,
+    "addedRealEdgeTasks": 2,
+    "totalTasks": 11,
+    "backendMocks": false
+  }
+}

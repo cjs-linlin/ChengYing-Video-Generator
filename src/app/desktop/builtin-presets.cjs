@@ -12,7 +12,7 @@ const presets = [
   { type: 'music', name: '轻快律动 · 轻配乐', musicFile: 'light-groove.wav', settings: { enabled: true, volume: 0.1 } },
   { type: 'music', name: '温暖叙事 · 轻配乐', musicFile: 'warm-story.wav', settings: { enabled: true, volume: 0.08 } },
   { type: 'music', name: '科技脉冲 · 轻配乐', musicFile: 'tech-pulse.wav', settings: { enabled: true, volume: 0.08 } },
-  { type: 'cover', name: '简洁白底 · 居中标题', settings: { titleWeight: 'bold' } },
+  { type: 'cover', name: '底部深色渐变 · 清晰标题', settings: { maskMode: 'bottom-gradient', maskColor: '#000000', titleWeight: 'bold' } },
   { type: 'cover', name: '原片白字 · 醒目标题', settings: { maskOpacity: 0, titleColor: '#FFFFFF', titleWeight: 'bold', titleEffect: 'shadow' } },
   { type: 'cover', name: '资讯风格 · 左对齐标题', settings: { titlePosition: 'top', titleAlign: 'left', titleWeight: 'bold', maskOpacity: 75 } },
   { type: 'cover', name: '活力渐变 · 居中标题', settings: { titleColor: '#E07832', titleWeight: 'bold', titleEffect: 'gradient', maskOpacity: 70 } }

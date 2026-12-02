@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e",
+  "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\documents\\短视频工作台\\任务\\2026-12-02T09-05-40-253Z-51ca52b5",
+  "totalSamples": 62400,
+  "actualFrames": 39,
+  "videoSeconds": 1.3,
+  "tailSeconds": 0,
+  "decodedAacSamples": 62400,
+  "actualBgmFadeSeconds": 1.3,
+  "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\independent-rendered-frame.png",
+  "covers": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\documents\\短视频工作台\\任务\\2026-12-02T09-05-40-253Z-51ca52b5\\平台素材\\小红书\\封面.jpg",
+      "bytes": 103641,
+      "sha256": "f68c28171051fb22fa7699ac760a4cc69a1b7d40ab27ae4d8b02b996650ff70b"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\documents\\短视频工作台\\任务\\2026-12-02T09-05-40-253Z-51ca52b5\\平台素材\\抖音\\封面.jpg",
+      "bytes": 126467,
+      "sha256": "b82a1ab7cf2f655c251cf5fc2c20bb2880d913e66d62b171c6c517402b79d183"
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\documents\\短视频工作台\\任务\\2026-12-02T09-05-40-253Z-51ca52b5\\平台素材\\视频号\\封面.jpg",
+      "bytes": 126467,
+      "sha256": "b82a1ab7cf2f655c251cf5fc2c20bb2880d913e66d62b171c6c517402b79d183"
+    }
+  ]
+}

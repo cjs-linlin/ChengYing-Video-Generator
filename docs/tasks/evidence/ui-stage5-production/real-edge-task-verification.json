@@ -1,0 +1,616 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197",
+  "previousRealSpeechRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-media\\ddd38155-f0b8-42e7-8d30-fbf874ab3aff",
+  "realEdge": true,
+  "checks": [
+    "schema2-three-sources-twelve-audio-files",
+    "three-platform-covers",
+    "reopen-with-repository",
+    "first-round-zero-tts",
+    "archived-pcm-equals-audition",
+    "only-b-one-successful-real-edge-call",
+    "a-c-archived-keys-and-hashes-unchanged",
+    "second-timeline-recomputed",
+    "external-source-hashes-unchanged"
+  ],
+  "rounds": [
+    {
+      "label": "original-three-real-stages",
+      "id": "2026-12-02T07-11-35-061Z-ed95aee8",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8",
+      "schemaVersion": 2,
+      "report": {
+        "source_seconds": 19.2,
+        "voice_seconds": 21.624,
+        "speed": 0.8879023307436182,
+        "width": 1080,
+        "height": 1080,
+        "subtitle_events": 12,
+        "bgm_speed": null,
+        "output_seconds": 21.633333,
+        "aspect": "1:1",
+        "streams": [
+          {
+            "type": "video",
+            "duration": "21.633333"
+          },
+          {
+            "type": "audio",
+            "duration": "21.624000"
+          }
+        ],
+        "version": 1,
+        "sample_rate": 48000,
+        "total_samples": 1037952,
+        "total_frames": 649,
+        "fps": 30,
+        "subtitle_end_sample": 1010376,
+        "video_frame_count": 649,
+        "video_end_seconds": 21.633333333333333,
+        "audio_presented_end_seconds": 21.624,
+        "audio_decoded_sample_count": 1037952,
+        "pcm_end_seconds": 21.624,
+        "tail_error_seconds": 0.009333333333334082,
+        "stages": [
+          {
+            "id": "0624b698-80a2-4092-8984-e3b5f8f3a189",
+            "key": "916d89945c10157ab6ae7e61c03df204ca217f43bc7115f542e14b6560cf9839",
+            "sample_count": 339840,
+            "start_sample": 0,
+            "end_sample": 339840,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.9039548022598869,
+            "start_frame": 0,
+            "end_frame": 212
+          },
+          {
+            "id": "7750d0d3-6c0b-4b9f-a3c3-02e753f652c3",
+            "key": "990fc44ecb3f156f4c8acd5882a5faa7bddc3dca55902d1f9f278ad2e36894a5",
+            "sample_count": 337536,
+            "start_sample": 339840,
+            "end_sample": 677376,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.9101251422070534,
+            "start_frame": 212,
+            "end_frame": 423
+          },
+          {
+            "id": "c2f1ff20-93e4-48f5-966f-33bf86122e2a",
+            "key": "a2813316eb8ef3fdfc966f7a1762458f9ed88903bd42b37cba49bc06e0d89fb3",
+            "sample_count": 360576,
+            "start_sample": 677376,
+            "end_sample": 1037952,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.8519701810436634,
+            "start_frame": 423,
+            "end_frame": 649
+          }
+        ]
+      },
+      "covers": [
+        "xiaohongshu",
+        "douyin",
+        "shipinhao"
+      ],
+      "pcm": {
+        "0624b698-80a2-4092-8984-e3b5f8f3a189": {
+          "key": "916d89945c10157ab6ae7e61c03df204ca217f43bc7115f542e14b6560cf9839",
+          "sha256": "509fa0c1163e327b33d3dd37683bdc0d3fa95ed51a5de2bb253a1587dfc7feae",
+          "samples": 339840
+        },
+        "7750d0d3-6c0b-4b9f-a3c3-02e753f652c3": {
+          "key": "990fc44ecb3f156f4c8acd5882a5faa7bddc3dca55902d1f9f278ad2e36894a5",
+          "sha256": "3a71e81edc15b12c5a1ca992e425cd18d27ba07d8ae16323eb315f7c7dc10ce8",
+          "samples": 337536
+        },
+        "c2f1ff20-93e4-48f5-966f-33bf86122e2a": {
+          "key": "a2813316eb8ef3fdfc966f7a1762458f9ed88903bd42b37cba49bc06e0d89fb3",
+          "sha256": "7ac1ba50264f00f8988ea45796d975ab769149bd78aa7c676fa21bdc6b15072b",
+          "samples": 360576
+        }
+      }
+    },
+    {
+      "label": "only-stage-b-changed",
+      "id": "2026-12-02T07-12-16-766Z-dd5f6c29",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29",
+      "schemaVersion": 2,
+      "report": {
+        "source_seconds": 19.2,
+        "voice_seconds": 23.76,
+        "speed": 0.808080808080808,
+        "width": 1080,
+        "height": 1080,
+        "subtitle_events": 12,
+        "bgm_speed": null,
+        "output_seconds": 23.766667,
+        "aspect": "1:1",
+        "streams": [
+          {
+            "type": "video",
+            "duration": "23.766667"
+          },
+          {
+            "type": "audio",
+            "duration": "23.760000"
+          }
+        ],
+        "version": 1,
+        "sample_rate": 48000,
+        "total_samples": 1140480,
+        "total_frames": 713,
+        "fps": 30,
+        "subtitle_end_sample": 1112904,
+        "video_frame_count": 713,
+        "video_end_seconds": 23.766666666666666,
+        "audio_presented_end_seconds": 23.76,
+        "audio_decoded_sample_count": 1140480,
+        "pcm_end_seconds": 23.76,
+        "tail_error_seconds": 0.006666666666664156,
+        "stages": [
+          {
+            "id": "0624b698-80a2-4092-8984-e3b5f8f3a189",
+            "key": "916d89945c10157ab6ae7e61c03df204ca217f43bc7115f542e14b6560cf9839",
+            "sample_count": 339840,
+            "start_sample": 0,
+            "end_sample": 339840,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.9039548022598869,
+            "start_frame": 0,
+            "end_frame": 212
+          },
+          {
+            "id": "7750d0d3-6c0b-4b9f-a3c3-02e753f652c3",
+            "key": "c7e2f3932dc93834e24a53f0b5925222f865dbe5157afa8041fb42fe86e2e91c",
+            "sample_count": 440064,
+            "start_sample": 339840,
+            "end_sample": 779904,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.6980802792321117,
+            "start_frame": 212,
+            "end_frame": 487
+          },
+          {
+            "id": "c2f1ff20-93e4-48f5-966f-33bf86122e2a",
+            "key": "a2813316eb8ef3fdfc966f7a1762458f9ed88903bd42b37cba49bc06e0d89fb3",
+            "sample_count": 360576,
+            "start_sample": 779904,
+            "end_sample": 1140480,
+            "source_in_seconds": 0.2,
+            "source_out_seconds": 6.6,
+            "speed": 0.8519701810436634,
+            "start_frame": 487,
+            "end_frame": 713
+          }
+        ]
+      },
+      "covers": [
+        "xiaohongshu",
+        "douyin",
+        "shipinhao"
+      ],
+      "pcm": {
+        "0624b698-80a2-4092-8984-e3b5f8f3a189": {
+          "key": "916d89945c10157ab6ae7e61c03df204ca217f43bc7115f542e14b6560cf9839",
+          "sha256": "509fa0c1163e327b33d3dd37683bdc0d3fa95ed51a5de2bb253a1587dfc7feae",
+          "samples": 339840
+        },
+        "7750d0d3-6c0b-4b9f-a3c3-02e753f652c3": {
+          "key": "c7e2f3932dc93834e24a53f0b5925222f865dbe5157afa8041fb42fe86e2e91c",
+          "sha256": "d91c2262a487f9df3c8904e4e1e63c457f6c11b5c2248d24772a07c26a118614",
+          "samples": 440064
+        },
+        "c2f1ff20-93e4-48f5-966f-33bf86122e2a": {
+          "key": "a2813316eb8ef3fdfc966f7a1762458f9ed88903bd42b37cba49bc06e0d89fb3",
+          "sha256": "7ac1ba50264f00f8988ea45796d975ab769149bd78aa7c676fa21bdc6b15072b",
+          "samples": 360576
+        }
+      }
+    }
+  ],
+  "externalSourceHashes": {
+    "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-media\\ddd38155-f0b8-42e7-8d30-fbf874ab3aff\\source-0.mp4": "d68c13ecc427c708a069c2f0d2b492e8f616cb482d87daaf074276d4c636f336",
+    "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-media\\ddd38155-f0b8-42e7-8d30-fbf874ab3aff\\source-1.mp4": "1f96531ad812ca8f7d20e4a9149516fdf6d93716ef6b7b8855838b5b66d67803",
+    "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-media\\ddd38155-f0b8-42e7-8d30-fbf874ab3aff\\source-2.mp4": "94ab1e4af09c9b426c853b1457c8d313b2da8e90165992fe6bdfcee01e0b5459"
+  },
+  "successfulTts": 1,
+  "ttsAttempts": 1,
+  "passed": true,
+  "calls": [
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:22.564Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:26.651Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:30.908Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:35.078Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:39.138Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:43.003Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:11:47.209Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:04.224Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:06.366Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:08.521Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "narration_prepare.py",
+      "at": "2026-12-02T07:12:10.805Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:12:16.775Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:12:20.633Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:12:24.456Z",
+      "action": "probe",
+      "ok": true
+    },
+    {
+      "script": "multistage_media.py",
+      "at": "2026-12-02T07:12:28.787Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:48.482Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:50.599Z",
+      "action": "run",
+      "ok": true
+    },
+    {
+      "script": "platform_assets.py",
+      "at": "2026-12-02T07:12:52.767Z",
+      "action": "run",
+      "ok": true
+    }
+  ],
+  "progress": [
+    {
+      "phase": "preparing",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "preparing",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "committing",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "rendering",
+      "taskId": "2026-12-02T07-11-35-061Z-ed95aee8"
+    },
+    {
+      "phase": "preparing",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "preparing",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "copying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "verifying",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "committing",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    },
+    {
+      "phase": "rendering",
+      "taskId": "2026-12-02T07-12-16-766Z-dd5f6c29"
+    }
+  ]
+}

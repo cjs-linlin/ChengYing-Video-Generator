@@ -1,0 +1,31 @@
+{
+  "pid": 40632,
+  "visible": true,
+  "title": "短视频工作台｜隔离验收 · 阶段1–5",
+  "url": "file:///D:/AI-Workspace/Projects/%E7%9F%AD%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7/src/app/dist/index.html",
+  "paths": {
+    "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\app-data",
+    "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\app-data\\short-video-desktop",
+    "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\session",
+    "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\temp",
+    "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\documents",
+    "home": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\home",
+    "downloads": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\downloads",
+    "music": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\music",
+    "pictures": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\pictures",
+    "videos": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\videos",
+    "desktop": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\desktop",
+    "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\crash-dumps"
+  },
+  "view": {
+    "home": true,
+    "cards": 8,
+    "totalTasks": 11,
+    "stage5Business": true
+  },
+  "tasks": 11,
+  "backendMocks": false,
+  "entry": "desktop/main.cjs",
+  "archiveRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\documents\\短视频工作台\\任务",
+  "exportDirectory": ""
+}

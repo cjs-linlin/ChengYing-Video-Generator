@@ -1,0 +1,187 @@
+'use strict';
+
+// Owns only the current renderer's authorized sources and narration requests.
+// Persisted project tokens are reauthorized when a task is reopened.
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { normalizeProject, narrationKey, canonicalNarrationRequest } = require('./core/project-model.cjs');
+const { validateArtifact } = require('./core/narration-service.cjs');
+const { hashFile } = require('./core/asset-integrity.cjs');
+const { buildTimeline } = require('./core/timeline-plan.cjs');
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const fail = (message, code = 'INVALID_STAGE_REQUEST') => Object.assign(new Error(message), { code });
+const clone = value => JSON.parse(JSON.stringify(value));
+
+function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = mediaUrl, revokeUrl, getEpoch, send }) {
+  const sources = new Map(), requests = new Map(), adopted = new Map(), audioUrls = new Map();
+  let current = null;
+  const identity = request => ({ draftEpoch: request.draftEpoch, stageId: request.stageId,
+    speechRevision: request.speechRevision, requestId: request.requestId });
+  function checkEpoch(epoch) {
+    if (!Number.isSafeInteger(epoch) || epoch !== getEpoch()) throw fail('当前稿件已切换，请重新操作。', 'STALE_DRAFT');
+  }
+  function sourceMap(owner, epoch = getEpoch()) {
+    return Object.fromEntries([...sources].filter(([, item]) => item.owner === owner && item.epoch === epoch)
+      .map(([token, item]) => [token, item]));
+  }
+  function publicSource(item) {
+    return { token: item.token, name: item.name, url: item.url, size: item.size,
+      duration: item.duration, width: item.width, height: item.height };
+  }
+  async function authorize(file, owner, epoch = getEpoch(), name) {
+    if (!path.isAbsolute(file)) throw fail('原片路径无效。');
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size === 0) throw fail('原片不是可读取的普通文件。', 'ASSET_UNAVAILABLE');
+    const info = JSON.parse(await runner(runtime.backend('stage-media', ['--probe', file]), { timeoutMs: 30000 }));
+    if (info.version !== 1 || !Number.isFinite(info.duration) || info.duration <= 0
+      || !Number.isSafeInteger(info.width) || !Number.isSafeInteger(info.height)) throw fail('无法读取原片的有效画面时长。');
+    const token = randomUUID(), url = sourceUrl(file);
+    const item = { token, file, name: name || path.basename(file), url, size: stat.size,
+      duration: info.duration, width: info.width, height: info.height, owner, epoch };
+    sources.set(token, item); return publicSource(item);
+  }
+  function publicSources(owner) {
+    return Object.fromEntries(Object.entries(sourceMap(owner)).map(([key, item]) => [key, publicSource(item)]));
+  }
+  function adopt(artifact, owner, epoch = getEpoch()) {
+    adopted.set(artifact.key, { artifact, owner, epoch });
+  }
+  function describeArtifact(artifact) {
+    if (!audioUrls.has(artifact.key)) audioUrls.set(artifact.key, mediaUrl(artifact.pcmPath));
+    return { artifactToken: randomUUID(), key: artifact.key, audioUrl: audioUrls.get(artifact.key), sampleRate: artifact.sampleRate,
+      sampleCount: artifact.sampleCount, splitPoints: artifact.splitPoints, cues: artifact.cues, cacheHit: true, status: 'ready' };
+  }
+  async function resolveArtifact(input, owner) {
+    const key = narration.keyFor(input), saved = adopted.get(key);
+    if (saved?.owner === owner && saved.epoch === getEpoch()) {
+      try { return { ...await validateArtifact(saved.artifact, canonicalNarrationRequest(input)), cacheHit: true }; }
+      catch { adopted.delete(key); }
+    }
+    return narration.resolve(key);
+  }
+  function resolveSources(project, owner) {
+    const available = sourceMap(owner);
+    normalizeProject(project, { allowIncomplete: true, sources: available });
+    const used = new Set(project.stages.flatMap(stage => stage.source ? [stage.source.token] : []));
+    return Object.fromEntries([...used].map(token => {
+      if (!available[token]) throw fail('视频引用已失效，请重新选择。', 'ASSET_UNAVAILABLE');
+      const { file, name, duration, width, height } = available[token];
+      return [token, { token, file, name, duration, width, height }];
+    }));
+  }
+  function keyForStage(stage, config) {
+    if (!stage?.text?.trim()) return null;
+    return narrationKey({ text: stage.text, voice: config.voice, rate: config.rate, tts: config.tts });
+  }
+  function stillCurrent(item) {
+    if (getEpoch() !== item.epoch || !current || current.owner !== item.owner) return false;
+    const stage = current.project.stages.find(row => row.id === item.stageId);
+    try { return keyForStage(stage, current.config) === item.key; } catch { return false; }
+  }
+  function sync(request, owner) {
+    checkEpoch(request?.draftEpoch);
+    const project = normalizeProject(request.project, { allowIncomplete: true, sources: sourceMap(owner) });
+    const config = { voice: request.voice, rate: request.rate, tts: request.tts };
+    current = { owner, epoch: getEpoch(), project: clone(project), config };
+    for (const [id, item] of requests) {
+      if (!stillCurrent(item)) { item.controller.abort(); requests.delete(id); }
+    }
+    return { ok: true };
+  }
+  async function prepare(request, owner) {
+    checkEpoch(request?.draftEpoch);
+    if (!uuid.test(request.stageId) || !uuid.test(request.requestId)
+      || !Number.isSafeInteger(request.speechRevision) || request.speechRevision < 1) throw fail('阶段配音请求无效。');
+    const key = narration.keyFor(request), stage = current?.project.stages.find(row => row.id === request.stageId);
+    if (current?.owner !== owner || !stage || keyForStage(stage, current.config) !== key) throw fail('本段稿件已改变，请重试当前内容。', 'STALE_NARRATION');
+    const previous = requests.get(request.stageId);
+    if (previous?.owner === owner && previous.revision > request.speechRevision) throw fail('配音请求已过期。', 'STALE_NARRATION');
+    previous?.controller.abort();
+    const item = { owner, epoch: getEpoch(), stageId: request.stageId, revision: request.speechRevision,
+      requestId: request.requestId, key, controller: new AbortController() };
+    requests.set(request.stageId, item);
+    const emit = status => {
+      if (requests.get(item.stageId) === item && stillCurrent(item)) send(owner, 'narration-progress', { ...identity(request), key, status });
+    };
+    emit('queued');
+    try {
+      const artifact = await resolveArtifact(request, owner)
+        || await narration.prepare(request, { signal: item.controller.signal, onProgress: value => emit(value?.status || 'preparing') });
+      if (item.controller.signal.aborted || requests.get(item.stageId) !== item || !stillCurrent(item)) throw fail('本段稿件已改变，已忽略旧配音。', 'STALE_NARRATION');
+      return { ...identity(request), ...describeArtifact(artifact), cacheHit: artifact.cacheHit };
+    } finally { if (requests.get(item.stageId) === item) requests.delete(item.stageId); }
+  }
+  function cancel(request, owner) {
+    checkEpoch(request?.draftEpoch);
+    const item = requests.get(request.stageId);
+    if (item?.owner === owner && (!request.requestId || request.requestId === item.requestId)) {
+      item.controller.abort(); requests.delete(request.stageId);
+    }
+    return { ok: true };
+  }
+  async function resolveNarrations(project, config, owner = current?.owner) {
+    const result = {};
+    for (const stage of project.stages) {
+      const key = keyForStage(stage, config);
+      if (key) result[stage.id] = await resolveArtifact({ ...config, text: stage.text }, owner);
+    }
+    return result;
+  }
+  async function restore({ entry, repository, owner, epoch, script }) {
+    const { data } = entry, warnings = [], remap = {}, restored = {}, narrationArtifacts = {};
+    let project;
+    const records = data.project ? data.sources : data.inputVideo ? [{ id: 'single-source', relative: data.source?.relative, file: data.inputVideo, name: data.source?.name }] : [];
+    for (const source of records || []) {
+      try {
+        const file = source.relative ? await repository.safeFile(entry, source.relative) : source.file;
+        if (source.sha256 && await hashFile(file) !== source.sha256) throw new Error('归档原片摘要不一致');
+        const descriptor = await authorize(file, owner, epoch, source.name);
+        remap[source.id] = descriptor.token; restored[descriptor.token] = descriptor;
+      } catch { warnings.push(`原片“${source.name || '未命名'}”不可用，请重新选择。`); }
+    }
+    if (data.project) {
+      project = normalizeProject(data.project, { allowIncomplete: true });
+      project.stages = project.stages.map(stage => ({ ...stage,
+        source: stage.source && remap[stage.source.token] ? { ...stage.source, token: remap[stage.source.token] } : null }));
+      for (const row of data.narration || []) {
+        const stage = project.stages.find(item => item.id === row.stageId);
+        if (!stage) continue;
+        try {
+          const paths = {};
+          for (const role of ['raw', 'pcm', 'events', 'manifest']) paths[role + 'Path'] = await repository.safeFile(entry, row[role + 'Relative']);
+          narrationArtifacts[stage.id] = await validateArtifact({ key: row.key, ...paths },
+            canonicalNarrationRequest({ text: stage.text, ...data.settings }));
+        } catch { warnings.push(`阶段${project.stages.indexOf(stage) + 1}归档配音不可用，可单独重新生成。`); }
+      }
+    } else {
+      const descriptor = Object.values(restored)[0];
+      project = { version: 1, showTags: false, tagPosition: 'left', stages: [{ id: randomUUID(), label: '', text: script,
+        source: descriptor ? { token: descriptor.token, inSeconds: 0, outSeconds: descriptor.duration } : null }] };
+    }
+    return { project, sources: restored, narrationArtifacts, remap, warnings };
+  }
+  async function timeline(request, owner) {
+    sync(request, owner);
+    const snapshot = current;
+    const resolved = await resolveNarrations(snapshot.project, snapshot.config, owner);
+    checkEpoch(request.draftEpoch);
+    if (snapshot.project.stages.some(row => !row.source || !resolved[row.id])) return { timeline: null };
+    return { timeline: buildTimeline({ project: snapshot.project, narrations: resolved }) };
+  }
+  function cancelAll() {
+    for (const item of requests.values()) item.controller.abort();
+    requests.clear();
+  }
+  async function retire(keepEpoch = getEpoch()) {
+    cancelAll(); current = null;
+    for (const [key, item] of adopted) if (item.epoch !== keepEpoch) adopted.delete(key);
+    for (const [token, item] of sources) if (item.epoch !== keepEpoch) { revokeUrl?.(item.url); sources.delete(token); }
+    for (const url of audioUrls.values()) revokeUrl?.(url);
+    audioUrls.clear();
+  }
+  return { authorize, adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll, timeline, resolveNarrations, restore, retire };
+}
+
+module.exports = { createStageSession };

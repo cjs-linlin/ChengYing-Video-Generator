@@ -3,6 +3,7 @@ const path = require('node:path');
 const { templateDefaults } = require('../material-library.cjs');
 const { hashFile } = require('./asset-integrity.cjs');
 const { selectionFromVoice, requireImplemented } = require('./tts-selection.cjs');
+const { DEFAULT_COVER_MASK_COLOR } = require('./cover-mask.cjs');
 
 const roles = ['logo', 'mask', 'font', 'music', 'subtitleMask'];
 const emptyAssets = () => Object.fromEntries(roles.map(role => [role, null]));
@@ -12,7 +13,8 @@ function templateError(code, message) { return Object.assign(new Error(message),
 // Resolve a complete snapshot before the Electron adapter changes any selections.
 function createTemplateResolver({ library, userDataDir, getVoices = () => ({ live: false, voices: [] }) }) {
   function voiceWarning(settings) {
-    requireImplemented(selectionFromVoice(settings));
+    const selection = requireImplemented(selectionFromVoice(settings));
+    if (selection.provider === 'connection') return '';
     const catalogue = getVoices();
     if (catalogue.live && !catalogue.voices.some(item => item.id === settings.voice)) throw templateError('INVALID_TEMPLATE', '模板音色已不可用，请编辑配音后重试。');
     return catalogue.live ? '' : '音色目录尚未在线确认，已保留模板音色；可稍后刷新或试听。';
@@ -22,7 +24,10 @@ function createTemplateResolver({ library, userDataDir, getVoices = () => ({ liv
     const { item, assets } = await library.resolveTemplate(id);
     if (item.revision !== expectedRevision) throw templateError('REVISION_CONFLICT', '模板已更新，请刷新后重新套用。');
     const warning = voiceWarning(item.settings.voice);
-    return { settings: clone(item.settings), templateRef: { id: item.id, revision: item.revision, name: item.name },
+    const settings = clone(item.settings);
+    // Defaults belong to this detached editor draft, never to the saved snapshot.
+    settings.cover.maskColor ??= DEFAULT_COVER_MASK_COLOR;
+    return { settings, templateRef: { id: item.id, revision: item.revision, name: item.name },
       assets, assetHashes: Object.fromEntries(roles.map(role => [role, assets[role]?.hash || null])), warning };
   }
   async function legacyDefaults() {

@@ -1,0 +1,52 @@
+{
+  "complete": true,
+  "branch": "feat/ui-stage5-production",
+  "committed": false,
+  "merged": false,
+  "pushed": false,
+  "stage6Started": false,
+  "node": {
+    "full": 153,
+    "pass": 153,
+    "skip": 0,
+    "subsequentRegression": 2,
+    "finalAppSuite": 15
+  },
+  "subtitle": {
+    "python": 16,
+    "jsHelper": 2,
+    "geometryCases": 8,
+    "samples": 59376,
+    "frames": 38,
+    "tailSeconds": 0.0296666667
+  },
+  "cover": {
+    "node": 58,
+    "python": 23,
+    "modes": [
+      "none",
+      "bottom-gradient",
+      "vignette",
+      "color",
+      "image"
+    ]
+  },
+  "independentReview": {
+    "nodeUnique": 27,
+    "pythonMedia": 7,
+    "noUnresolvedBlockers": true
+  },
+  "desktop": {
+    "rootUiGroups": 5,
+    "independentFinalGroups": 7,
+    "normalExit": true,
+    "visiblePid": 11532
+  },
+  "preservation": {
+    "unchanged": true,
+    "taskRecords": 9,
+    "libraryRecords": 1,
+    "settingsUnchanged": true,
+    "deletedSamplesRemainAbsent": true
+  }
+}

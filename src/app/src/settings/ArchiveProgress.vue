@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from 'vue';
-import { Close } from '@element-plus/icons-vue';
 import StudioIcon from '../StudioIcon.vue';
 
 const props = defineProps({ progress: Object, busy: Boolean, cancelling: Boolean, error: String, cleanupPending: Boolean });
@@ -8,6 +7,7 @@ defineEmits(['cancel', 'retry-cleanup', 'dismiss']);
 
 const labels = {
   preparing: '正在准备归档',
+  narration: '正在准备阶段配音',
   copying: '正在复制原片与任务素材',
   verifying: '正在校验归档文件',
   committing: '正在提交归档',
@@ -15,13 +15,9 @@ const labels = {
   cancelling: '正在取消任务',
   cleaning: '正在清理未完成的归档',
 };
-const cancellable = ['preparing', 'copying', 'verifying', 'rendering'];
+const cancellable = ['preparing', 'narration', 'copying', 'verifying', 'rendering'];
 const phase = computed(() => props.progress?.phase || 'preparing');
 const settled = computed(() => ['completed', 'cancelled'].includes(phase.value));
-const settledMessage = computed(() => {
-  if (!settled.value) return '';
-  return props.progress?.message || (phase.value === 'completed' ? '视频已生成。' : '任务已取消。');
-});
 const status = computed(() => {
   if (settled.value) return '正在结算任务';
   if (props.cancelling && cancellable.includes(phase.value)) return labels.cancelling;
@@ -32,10 +28,10 @@ const canCancel = computed(() => showCancel.value && !props.cancelling && !!prop
 const total = computed(() => Math.max(0, props.progress?.totalBytes || 0));
 const copied = computed(() => Math.min(total.value, Math.max(0, props.progress?.copiedBytes || 0)));
 const percent = computed(() => total.value ? Math.floor(copied.value / total.value * 100) : 0);
-const showProgress = computed(() => total.value > 0 && phase.value !== 'rendering' && !settled.value);
+const showProgress = computed(() => total.value > 0 && !['rendering', 'narration'].includes(phase.value) && !settled.value);
 const detail = computed(() => {
   if (phase.value === 'copying' || phase.value === 'verifying') return props.progress?.currentFile || '';
-  return phase.value === 'rendering' ? props.progress?.message || '' : '';
+  return ['rendering', 'narration'].includes(phase.value) ? props.progress?.message || '' : '';
 });
 
 const byteFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
@@ -51,7 +47,7 @@ function formatBytes(bytes) {
 </script>
 
 <template>
-  <section v-if="busy || error || cleanupPending || settledMessage" class="archive-feedback" :class="{ 'archive-feedback-error': !busy && (error || cleanupPending) }" aria-label="任务归档反馈">
+  <section v-if="busy || cleanupPending" class="archive-feedback" :class="{ 'archive-feedback-error': !busy && cleanupPending }" aria-label="任务归档反馈">
     <template v-if="busy">
       <div class="archive-feedback-row">
         <StudioIcon name="folder" :size="18"/>
@@ -65,9 +61,8 @@ function formatBytes(bytes) {
     </template>
     <div v-else class="archive-feedback-row">
       <StudioIcon name="info" :size="18"/>
-      <p :role="error || cleanupPending ? 'alert' : 'status'">{{ error || (cleanupPending ? '有未完成的归档需要清理。' : settledMessage) }}</p>
-      <button v-if="cleanupPending" type="button" class="stage3-button archive-action" @click="$emit('retry-cleanup')">重试清理</button>
-      <button v-else type="button" class="stage3-button icon archive-dismiss" aria-label="关闭归档反馈" title="关闭归档反馈" @click="$emit('dismiss')"><Close aria-hidden="true"/></button>
+      <p role="alert">{{ error || '有未完成的归档需要清理。' }}</p>
+      <button type="button" class="stage3-button archive-action" @click="$emit('retry-cleanup')">重试清理</button>
     </div>
   </section>
 </template>

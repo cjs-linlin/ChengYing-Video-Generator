@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "failures": [],
+  "preservedMetaRecords": 8,
+  "removedSampleIds": [
+    "2026-12-02T07-11-35-061Z-ed95aee8",
+    "2026-12-02T07-12-16-766Z-dd5f6c29"
+  ],
+  "userConfirmedDeletion": true,
+  "restoredDeletedSamples": false,
+  "preservedLibraryRecords": 20,
+  "newBuiltinConfigs": 9,
+  "visibleTasks": 9,
+  "pid": 12344,
+  "parentSession": 31912,
+  "settingsUnchanged": true
+}

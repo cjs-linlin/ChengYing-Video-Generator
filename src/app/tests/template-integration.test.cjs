@@ -15,8 +15,8 @@ test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭
   const handlers = new Map(), selections = []; let delayedDialog;
   const dirs = { appData: path.join(root, 'app-data'), documents: path.join(root, 'docs'), temp: path.join(root, 'temp') };
   await fs.mkdir(dirs.temp, { recursive: true });
-  const app = { isPackaged:false, getPath:key=>dirs[key], setPath:(key,value)=>{dirs[key]=value}, whenReady:()=>Promise.resolve(), on(){}, quit(){} };
-  const mock = { app, BrowserWindow:class { loadFile(){} }, ipcMain:{handle:(name,fn)=>handlers.set(name,fn)}, protocol:{registerSchemesAsPrivileged(){},handle(){}}, net:{}, shell:{openPath:async()=>''}, nativeImage:{}, dialog:{showOpenDialog:async()=>delayedDialog ? delayedDialog() : ({canceled:false,filePaths:[selections.shift()]}),showSaveDialog:async()=>({canceled:true})} };
+  const app = { isPackaged:false, getPath:key=>dirs[key], setPath:(key,value)=>{dirs[key]=value}, setAppUserModelId() {}, whenReady:()=>Promise.resolve(), on(){}, quit(){} };
+  const mock = { app, Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain:{handle:(name,fn)=>handlers.set(name,fn)}, protocol:{registerSchemesAsPrivileged(){},handle(){}}, net:{}, shell:{openPath:async()=>''}, nativeImage:{}, dialog:{showOpenDialog:async()=>delayedDialog ? delayedDialog() : ({canceled:false,filePaths:[selections.shift()]}),showSaveDialog:async()=>({canceled:true})} };
   const original=Module._load;
   Module._load=function(request,...args){ if(request==='electron') return mock; if(request==='./core/runtime-locator.cjs') return {createRuntimeLocator:options=>offlineRuntime(options,fixture.voice)}; return original.call(this,request,...args); };
   try { require('../desktop/main.cjs'); } finally { Module._load=original; }

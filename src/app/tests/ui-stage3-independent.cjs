@@ -91,7 +91,7 @@ async function main() {
     await shot('independent-partial-cover.png');
     const exportRoot = path.join(ui.root, 'independent-export'); await fs.mkdir(exportRoot);
     await ui.queueOpenDialog(exportRoot); await click('导出视频与已生成封面');
-    await ui.waitFor(() => document.querySelector('.stage3-feedback')?.textContent.includes('已导出：'));
+    await ui.waitFor(() => document.querySelector('.studio-toast')?.textContent.includes('已导出：'));
     const exportedFolders = await fs.readdir(exportRoot); assert.equal(exportedFolders.length, 1);
     const partialExport = path.join(exportRoot, exportedFolders[0]);
     assert.deepEqual((await fs.readdir(partialExport)).sort(), ['成片.mp4', '抖音-封面.jpg', '视频号-封面.jpg'].sort());
@@ -109,16 +109,16 @@ async function main() {
 
     const defaultDir = path.join(ui.root, 'independent-default'); const alternate = path.join(ui.root, 'independent-alternate');
     await fs.mkdir(defaultDir); await fs.mkdir(alternate);
-    await settings(); await ui.queueOpenDialog(defaultDir); await ui.click('[aria-label="选择默认导出目录"]'); await click('保存设置', '.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.storage-settings .storage-message[role=status]')?.textContent.includes('设置已保存。')); await leaveSettings();
+    await settings(); await ui.queueOpenDialog(defaultDir); await ui.click('[aria-label="选择默认导出目录"]'); await click('保存设置', '.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.studio-toast')?.textContent.includes('设置已保存。')); await leaveSettings();
     const configFile = path.join(audit.paths.userData, 'studio-settings.json'); const configHash = await sha256(configFile);
     await fs.rmdir(defaultDir);
     assert.equal((await ui.evaluate(() => window.studio.getExportDirectory())).invalid, true);
     const shellCount = (await ui.audit()).shell.length;
     await ui.queueOpenDialog(); await click('导出视频与全部封面'); await ready();
     assert.equal((await ui.audit()).shell.length, shellCount); assert.equal(await sha256(configFile), configHash);
-    assert.equal(await ui.evaluate(() => document.querySelector('.stage3-feedback')?.textContent.includes('已导出：') || false), false);
+    assert.equal(await ui.evaluate(() => document.querySelector('.studio-toast')?.textContent.includes('已导出：') || false), false);
     await ui.queueOpenDialog(alternate); await click('导出视频与全部封面');
-    await ui.waitFor(() => document.querySelector('.stage3-feedback')?.textContent.includes('已导出：'));
+    await ui.waitFor(() => document.querySelector('.studio-toast')?.textContent.includes('已导出：'));
     assert.equal(await sha256(configFile), configHash); assert.equal((await ui.evaluate(() => window.studio.getExportDirectory())).directory, defaultDir);
     const alternateFolders = await fs.readdir(alternate); assert.equal(alternateFolders.length, 1);
     const alternateFiles = (await fs.readdir(path.join(alternate, alternateFolders[0]))).sort();
@@ -134,7 +134,7 @@ async function main() {
       await ui.zoom(zoom); await ui.resize(width,height); await layout(label); await shot('independent-' + label + '.png');
     }
     await ui.zoom(1); await ui.resize(1536,900);
-    report.contrast = await ui.evaluate(() => [...document.querySelectorAll('.stage3-button.primary,.stage3-cover-meta,.stage3-feedback,.stage3-pill')].filter(n => n.getClientRects().length).map(n => ({ text:n.innerText, color:getComputedStyle(n).color, background:getComputedStyle(n).backgroundColor })));
+    report.contrast = await ui.evaluate(() => [...document.querySelectorAll('.stage3-button.primary,.stage3-cover-meta,.studio-toast,.stage3-pill')].filter(n => n.getClientRects().length).map(n => ({ text:n.innerText, color:getComputedStyle(n).color, background:getComputedStyle(n).backgroundColor })));
     for (const file of [recordFile, finalFile, ownedImage, ...['小红书','抖音','视频号'].flatMap(p => [jpg(p),meta(p)])]) report.artifacts.push({file,bytes:(await fs.stat(file)).size,sha256:await sha256(file)});
     report.audit = await ui.assertIsolation(); assert.deepEqual(report.audit.errors, []); assert.equal(report.audit.blockedNetwork.length, 0);
     pass('标准/最小/125%/150%成品与编辑页分栏等高、动作可达、无横溢', { layouts:report.layouts.length, screenshots:report.screenshots.length });
@@ -179,14 +179,14 @@ async function inspectExisting(root) {
     await ui.resize(1536,900);await ui.waitFor(()=>!!document.querySelector('.home-task-card button:not(:disabled)'));await ui.click('.home-task-card button');await ready();await stableFrame();
     const prior=JSON.parse(await fs.readFile(path.join(root,'stage3-independent-report.json'),'utf8'));report.taskFolder=prior.taskFolder;
     const before=await Promise.all(prior.artifacts.map(async a=>({file:a.file,sha256:await sha256(a.file)})));
-    const failExport=async()=>{await ui.queueOpenDialog(prior.taskFolder);await click('导出视频与全部封面');await ui.waitFor(()=>document.querySelector('.stage3-feedback.error')?.innerText.includes('任务文件夹'));};
+    const failExport=async()=>{await ui.queueOpenDialog(prior.taskFolder);await click('导出视频与全部封面');await ui.waitFor(()=>document.querySelector('.studio-toast.el-message--error')?.innerText.includes('任务文件夹'));};
     await failExport();await shot('final-export-error.png');await click('编辑封面');await ui.waitFor(()=>!!document.querySelector('.stage3-cover-edit'));
-    assert.equal(await ui.evaluate(()=>!!document.querySelector('.stage3-feedback.error')),false);
+    assert.equal(await ui.evaluate(()=>!!document.querySelector('.studio-toast.el-message--error')),false);
     await click('取消','.stage3-toolbar button');await ready();
     await failExport();await click('抖音','.stage3-tabs button');await ui.waitFor(()=>document.querySelector('.stage3-tabs button.selected')?.innerText.includes('抖音'));
-    assert.equal(await ui.evaluate(()=>!!document.querySelector('.stage3-feedback.error')),false);await click('小红书','.stage3-tabs button');
+    assert.equal(await ui.evaluate(()=>!!document.querySelector('.studio-toast.el-message--error')),false);await click('小红书','.stage3-tabs button');
     await failExport();await click('返回任务');await ui.waitFor(()=>!!document.querySelector('.home-task-card button:not(:disabled)'));await ui.click('.home-task-card button');await ready();
-    assert.equal(await ui.evaluate(()=>!!document.querySelector('.stage3-feedback.error')),false);
+    assert.equal(await ui.evaluate(()=>!!document.querySelector('.studio-toast.el-message--error')),false);
     pass('最终版本真实导出失败后，进入编辑/切平台/重开任务均清除旧目录错误');
     await stableFrame();
     for(const [label,width,height,zoom] of [['result-standard',1536,900,1],['result-minimum',818,594,1],['result-125',1536,900,1.25],['result-150',1536,900,1.5]]){await viewport(width,height,zoom);await layout(label);}

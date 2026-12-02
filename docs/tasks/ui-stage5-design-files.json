@@ -1,0 +1,293 @@
+{
+  "version": "stage5-draft2",
+  "date": "2026-12-02",
+  "status": "待用户复核；仅设计预览，未实施业务、未提交合并",
+  "base": "63144246e7a60b8abddc8d63260bb5fc0b14cffb",
+  "branch": "feat/ui-stage5-multistage",
+  "sources": [
+    {
+      "file": "design/ui-stage5-preview.html",
+      "sha256": "cada3f1bdd947ac0f802b47c56b831cc50794b223fa76a7bb44b6b7c7dd27ed2"
+    },
+    {
+      "file": "design/ui-stage5-preview.css",
+      "sha256": "2ecf61891be5d6bc4a9aecfd11b60bea104ee2608327a53881c980d9f146a0d0"
+    },
+    {
+      "file": "design/ui-stage5-preview.js",
+      "sha256": "391ba51f06def3470253170b7a5a3b661201f73561a0285dd1dda24f070d41f7"
+    },
+    {
+      "file": "design/ui-stage5-icons.js",
+      "sha256": "b5fdb483cda53b0d2ec3ccb28baa8ceea8b18157f13ed5d46751187a59bdab99"
+    },
+    {
+      "file": "design/check-ui-stage5-preview.cjs",
+      "sha256": "25f18e7863acee427c9cd9f8ffebeb1059da56383f3967b41ac7277d69d08ee2"
+    },
+    {
+      "file": "design/stage5-design-draft2.md",
+      "sha256": "d98d2c1ec5d17bc3c507a64c667e1dfc861b6dcd0605ad7c3c7d5b03bf58f4c9"
+    },
+    {
+      "file": "design/assets/stage5-demo-a.mp4",
+      "sha256": "221de93259d6ea31b928c9a70b05d3e155cb3d1a520fe13e38cf6f834c73bdc2"
+    },
+    {
+      "file": "design/assets/stage5-demo-b.mp4",
+      "sha256": "78a053cc87ffd40db71abf7327b90cf1fc3e36859fc66896bc7b55741a3e4cdc"
+    },
+    {
+      "file": "docs/tasks/ui-stage5-brief.md",
+      "sha256": "1c769868fe1d8c9a23ce54ac6ebb1feee0beaa44203b85975ea843d2244165fe"
+    },
+    {
+      "file": "design/ui-baseline.md",
+      "sha256": "923aebb5e1b9f59e61392b56a643c4afc14ea63524725c1f52983d028c557ebc"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/preview-report.json",
+      "sha256": "3c9a6b69bfc026d68affb96f2bb2360d95d77a53fc997eed7dedf7c39ecb3a57"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-dropdown.png",
+      "sha256": "532061cb3f4a59d3ed792211f53d6b45f66db98886f4eb55dd933064d005788a"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-empty.png",
+      "sha256": "e3ce388cbf988775c660f851657bff9c3bcd845a6cf5761eae7e620be7d4bf89"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-failure.png",
+      "sha256": "bb327ef8b0b884b79d51ed74802c9c33dfaa10cbe25d47759beddebc57d1b58f"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-inline.png",
+      "sha256": "da0baba05de06d920f99351769fe01f0fff1cc2d0f9625c10120e4d4a66859a8"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-loading.png",
+      "sha256": "2b296cfd50b37e26f63a313ee864dbf99525e661148676b5f8afa4bd3e91f19b"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-many.png",
+      "sha256": "752567e06514970153066190bb9ccc1315c2f8c197f914d8ff18543cc02cba8e"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-overview-125.png",
+      "sha256": "4bfd9e1131f93c2c42c8c30e8cbf9dcce96f72a960863350331155ecd3b46e5a"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-overview-150.png",
+      "sha256": "5f28cf1806942d0df41b82e9b0cc0b869361d065642b7f6fa969779f21b4181b"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-overview-minimum.png",
+      "sha256": "a73ec7420f39a25256f1266665e39e0aece04a3a960af64747c3f453128b1e55"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-overview-standard.png",
+      "sha256": "0457bc002c73adff801b4d693b353e6f48edface14a24507966583abbf8fb21e"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-overview.png",
+      "sha256": "0457bc002c73adff801b4d693b353e6f48edface14a24507966583abbf8fb21e"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-six-125.png",
+      "sha256": "e3461af8f6ca7bf4f9a92eb361c31594faf6710971a0ad6a62e64373dcbf8c00"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-six-150.png",
+      "sha256": "4c60019506e3ec204c810f9f65f5d88afeee76651e59dd85c0dd36aec98c50c9"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-six-minimum.png",
+      "sha256": "9020ffc4c1357bf5e93b8b163ea8b1988e0e8375cc8f86668b96f37e046dc7d3"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-six-standard.png",
+      "sha256": "c1442de066b167b75417a9b05c8034c072fb484e81b1728fb2570a875a1e89c0"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-speed.png",
+      "sha256": "e6e5e343da1af96188b4305bbf440791dc79a5ef5964a408100693dc57526649"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/stage5-draft2-video-menu.png",
+      "sha256": "2f3e8e30a61ae72ac3e6fe860338187f88bc2f6bdfc55c91be5a6d96047cde07"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/visible-preview.json",
+      "sha256": "cfdeef81601930ff582d6327e705b78c80dcadb7e7787392934ccda55200152d"
+    },
+    {
+      "file": "docs/tasks/evidence/ui-stage5-design2/visible-process-check.json",
+      "sha256": "34e57624de59545ef0d27f605e01c69f2196c5e4c81cea3eb061f9fd6d5002a3"
+    }
+  ],
+  "checks": 7,
+  "layouts": 10,
+  "screenshots": 17,
+  "exit": {
+    "pid": 14816,
+    "code": 0,
+    "signal": null
+  },
+  "production": [
+    {
+      "file": "src/app/desktop/main.cjs",
+      "worktreeSha256": "b2f75f36d03ff0a145df13cf9894f588ad0a7ec03e3404e0ffa68e5205aaa3fa",
+      "headSha256": "639143570aa2f666b43a966ed92bfdf4e76cca1e66790242f84bb9a01ccdeb26",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/desktop/preload.cjs",
+      "worktreeSha256": "b3b2bcd9fbb58c10fed58a687246eab71264a0a0dbc8ad8256277c59c79caa75",
+      "headSha256": "7b1ce091a477bc8777ddce6af1bebae11124d0a6fef7ae8ab88dfc5e943e1afd",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/desktop/task-safety.cjs",
+      "worktreeSha256": "69e95205918b2ba528b5fbf151bc5869a52e48d9835cd79c54bc44d87e9e42c5",
+      "headSha256": "3a6b031f8f6a0fbaaa6d1eb05be93dadc14dc91e26258a18bfc1e4514c30fba2",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/desktop/core/archive-service.cjs",
+      "worktreeSha256": "e5d34f4d8ded6784c587ec99450a100bd5ba779aeba5da66c31926174c8d39cb",
+      "headSha256": "9ac82a33a5621b1b0fa7ff891b767aaf55be49fb094e6a6691468e01c49d9211",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/desktop/core/task-repository.cjs",
+      "worktreeSha256": "8abf059287d8b0dbc7eff622c0cc3a48621bfd6bb350555f062a0df2fe518b97",
+      "headSha256": "6d1c6b97b4a343a85da13deb3c6c3d5d0128dc7df6fb4a29927bd87591458165",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/desktop/core/workspace-settings.cjs",
+      "worktreeSha256": "fa9953aefdf47d5bbbaf41cadfa91d0191665481df66113b6854202aa86d85e5",
+      "headSha256": "ef480cab5c4b7db1634499bdad2f661d1214430f9f076ae42543b921c46ba915",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/desktop/core/task-service.cjs",
+      "worktreeSha256": "6a7a12495235c91c3346f111e833f2a4c2ff99e2e8a9237f4b45d4be3697274d",
+      "headSha256": "d1b2cb7d07276dbcd4a4ecba9485f042bfdcfe2c27287261e1b8f28df8dd8cfa",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/desktop/core/export-service.cjs",
+      "worktreeSha256": "f7eb1c15be6b41bd3fe99742f4f7e70a4443db56ebb1884e92be47e12764cf26",
+      "headSha256": "67d450ed5c6ef3a88dab7636bd0e288fa13538ca0b0182f5604575886387de20",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/desktop/core/cover-source.cjs",
+      "worktreeSha256": "4b1af6d7cacf4181178611fd63af7b3777ee9869b83200254b27c644839a7d4e",
+      "headSha256": "314b3857cdcdfd5bb1fc5da6fadcc3ba88007cc2f8029dc0a7c736344a63dce8",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/desktop/core/asset-integrity.cjs",
+      "worktreeSha256": "1db02d416be462246fd6a552c0fa861859e262bb8fdc258dff7c6b865ce3c06d",
+      "headSha256": "89094bf75f88e98e95979518fa0cfba2180a7bdb5ddecb977e2670d757b6af73",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/src/App.vue",
+      "worktreeSha256": "2a85065d9d33b415eb8dddc41794dc53020ea352be2bd0f6b1dc154465223277",
+      "headSha256": "a681aa91312942c5f41150a13c2d36b9d389ee40ccdf4853b8e440c4db489d56",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/src/settings/StorageSettings.vue",
+      "worktreeSha256": "1d3739cb276f9bf74238c08329e87d443b98d2d5f6f20d1298400c7b78c4667b",
+      "headSha256": "6f978da42b9335f0ba50cad3379a448d7dfb349d98426f9cb92c280bdf08d46f",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/src/settings/ArchiveProgress.vue",
+      "worktreeSha256": "9442ff43f1d0fe1a043ded050c7039201e8648c16e30bc87b63cfd88728e1a17",
+      "headSha256": "f3eb65da55768b0b16f6dd631e9a1cebe0cabe2639f5ad6f950531bcff46b2b1",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/src/settings/TaskReadOnlyView.vue",
+      "worktreeSha256": "bc9433c5796cd7acb677878fc6c079941fcc8cfd9affc4b5dd5af1dc48e4ccb7",
+      "headSha256": "981f55f5413952c78daf6bac71f4a4e25ad75d4034dd96c67fc62824748e8cd5",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": true
+    },
+    {
+      "file": "src/app/src/home/StudioSidebar.vue",
+      "worktreeSha256": "79c2746633880822fd72db71ce8e6a470d7e8c055690c94597d0e598c3a8bb5d",
+      "headSha256": "b6a2fa5938895c5843dc352daec5202c9ecd044dac52734030fa419f06e73ff9",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/src/home/TaskHome.vue",
+      "worktreeSha256": "d149ae77d75ed8b851761cbaefc48b65471604dcd09d9d1fd3eefb44b43fa35a",
+      "headSha256": "b792eba2761c99eb1d0c054df9822456dd8ad21471b48c4298fe3b598595b2f6",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/src/home/task-presentation.mjs",
+      "worktreeSha256": "31a9ef65e4a4bae72851b4faf5ffbe66e5aa8b1e1acd97418406480d763feecf",
+      "headSha256": "b6095c5bb2fbe2346da1b447dc8544f3b2668510d6ae74c140b97175a9bfaf26",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    },
+    {
+      "file": "src/app/src/home/useTaskList.mjs",
+      "worktreeSha256": "84da6ef675a401b31cdace66b21892cc7b419eff2cf9155c888147c82f6dd503",
+      "headSha256": "ea8db545a8cd939494ae61c3b51abd3bc1b64d0cdbec1b2fd0b00d40fac4f917",
+      "normalizedHeadMatch": true,
+      "stage4ManifestMatch": true,
+      "lineEndingsOnly": false
+    }
+  ],
+  "productionGitDiff": "",
+  "previousDraftEvidence": "docs/tasks/evidence/ui-stage5-design/",
+  "clipboardScope": "内存DataTransfer事件；不访问系统剪贴板",
+  "visibleSession": {
+    "pid": 23832,
+    "terminalSession": 98983,
+    "status": "启动后独立进程复查仍运行"
+  }
+}

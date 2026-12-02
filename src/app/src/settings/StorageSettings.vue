@@ -26,14 +26,13 @@ const history = computed(() => {
   return prior.map(root => ({ root, error: errors.get(root) }));
 });
 const fieldDisabled = computed(() => props.busy || props.readOnly);
-const reportedError = computed(() => fields.some(field => props.fieldErrors[field.key] === props.error) ? '' : props.error);
 </script>
 
 <template>
   <section class="stage3-page storage-settings" aria-labelledby="storage-settings-title" :aria-busy="busy">
     <header class="stage3-toolbar storage-toolbar">
       <div class="stage3-toolbar-title">
-        <button type="button" class="stage3-button back" :disabled="busy" @click="$emit('back')"><StudioIcon name="arrowleft" :size="16"/>返回</button>
+        <button type="button" class="stage3-button back" aria-label="返回上一页" :disabled="busy" @click="$emit('back')"><StudioIcon name="arrowleft" :size="16"/></button>
         <h1 id="storage-settings-title">设置</h1>
       </div>
       <div class="stage3-actions">
@@ -64,8 +63,6 @@ const reportedError = computed(() => fields.some(field => props.fieldErrors[fiel
             <p v-if="fieldErrors[field.key]" :id="`storage-error-${field.key}`" class="storage-field-error" role="alert">{{ fieldErrors[field.key] }}</p>
           </div>
         </div>
-        <p v-if="reportedError" class="stage3-feedback error storage-message" role="alert">{{ reportedError }}</p>
-        <p v-if="notice" class="stage3-feedback storage-message" role="status">{{ notice }}</p>
 
         <div class="storage-rules">
           <span><CopyDocument aria-hidden="true"/>原片仅复制</span>

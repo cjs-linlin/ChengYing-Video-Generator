@@ -1,0 +1,84 @@
+{
+  "version": 2,
+  "license": "CC0-1.0",
+  "tracks": [
+    {
+      "name": "科技感 · 星轨脉冲",
+      "file": "tech-orbit.wav",
+      "category": "科技感",
+      "license": "CC0-1.0",
+      "bpm": 112,
+      "duration": 17.142857142857142,
+      "integratedLUFS": -20.0,
+      "truePeakDBTP": -7.9,
+      "sha256": "8d7a0a51def8016f4648f2a73414e606f30d4e908c6ce35eed281d09de11fe3e",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    },
+    {
+      "name": "科技感 · 清晨信号",
+      "file": "tech-signal.wav",
+      "category": "科技感",
+      "license": "CC0-1.0",
+      "bpm": 104,
+      "duration": 18.46153846153846,
+      "integratedLUFS": -20.02,
+      "truePeakDBTP": -9.41,
+      "sha256": "909806f1663826f2ac107691c42f12859ba035c1e5f20f5061f2ab8fad19412e",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    },
+    {
+      "name": "口播讲解 · 温柔留白",
+      "file": "talk-space.wav",
+      "category": "口播讲解",
+      "license": "CC0-1.0",
+      "bpm": 84,
+      "duration": 22.857142857142858,
+      "integratedLUFS": -20.02,
+      "truePeakDBTP": -9.41,
+      "sha256": "86ccf8b6bf65b65fcc72eb1e0d258ce47cae5670b3c1a4947be84733ea571145",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    },
+    {
+      "name": "口播讲解 · 午后微光",
+      "file": "talk-glow.wav",
+      "category": "口播讲解",
+      "license": "CC0-1.0",
+      "bpm": 88,
+      "duration": 21.818181818181817,
+      "integratedLUFS": -20.06,
+      "truePeakDBTP": -10.46,
+      "sha256": "082d570ab7ada9289137e36cff5913d04bea52a7a3cba8ecde5ca5fce95d6e9e",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    },
+    {
+      "name": "动感节奏 · 轻快出发",
+      "file": "beat-go.wav",
+      "category": "动感节奏",
+      "license": "CC0-1.0",
+      "bpm": 120,
+      "duration": 16.0,
+      "integratedLUFS": -20.04,
+      "truePeakDBTP": -8.02,
+      "sha256": "04abaa04bd0c4458d59d821248b4c668bc8a556813c13e2a0fb387ba2aefba06",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    },
+    {
+      "name": "动感节奏 · 跃动街角",
+      "file": "beat-bounce.wav",
+      "category": "动感节奏",
+      "license": "CC0-1.0",
+      "bpm": 124,
+      "duration": 15.483870967741936,
+      "integratedLUFS": -20.04,
+      "truePeakDBTP": -8.52,
+      "sha256": "8c1785e9cf8a3d3e29ce8eb180f5184ca5b71b677ac65a4ab21df12965d3392a",
+      "volume": 0.15,
+      "fadeOut": 1.5
+    }
+  ]
+}

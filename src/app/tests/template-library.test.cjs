@@ -164,14 +164,17 @@ test('目标复制和 JSON 保存失败只清理新受管文件，旧模板保�
 });
 
 test('复制完成后的音乐被改写仍按最初冻结hash失败，不重新登记新字节', async t => {
-  const f = await fixture(t), a = await assets(f), originalRead = fs.readFile, originalCopy = fs.copyFile;
-  let musicTarget;
+  const f = await fixture(t), a = await assets(f), originalOpen = fs.open, originalCopy = fs.copyFile;
+  let musicTarget, tampered = false;
   t.mock.method(fs, 'copyFile', async (from, to, flags) => { await originalCopy(from, to, flags); if (String(to).endsWith('.wav')) musicTarget = to; });
-  t.mock.method(fs, 'readFile', async (file, ...args) => {
-    if (musicTarget && String(file).endsWith(a.logo.file)) { const target = musicTarget; musicTarget = null; await fs.writeFile(target, 'late-tamper'); }
-    return originalRead(file, ...args);
+  // Hashing is streamed through FileHandle; inject the race when the next
+  // asset is opened, after the music's initial verified copy has completed.
+  t.mock.method(fs, 'open', async (file, ...args) => {
+    if (musicTarget && String(file).endsWith(a.logo.file)) { const target = musicTarget; musicTarget = null; tampered = true; await fs.writeFile(target, 'late-tamper'); }
+    return originalOpen(file, ...args);
   });
   await assert.rejects(f.lib.saveTemplate({ name: '竞态保护', settings: a.settings }), { code: 'ASSET_UNAVAILABLE' });
+  assert.equal(tampered, true);
   assert.equal((await f.lib.list()).templates.length, 0); assert.deepEqual(await fs.readdir(path.join(f.dir, 'music')), []);
 });
 

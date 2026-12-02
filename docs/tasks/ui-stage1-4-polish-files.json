@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-02",
+  "base": "63144246e7a60b8abddc8d63260bb5fc0b14cffb",
+  "branch": "fix/ui-stage1-4-feedback",
+  "status": "三项UI修复已实现与验证；待用户确认，不提交合并，不启动阶段5",
+  "files": [
+    {
+      "file": "src/app/src/App.vue",
+      "sha256": "4a72ee20deca2863d87c04ab057fb0958a4179e22e7dd3154d91377bd4f5b056"
+    },
+    {
+      "file": "src/app/src/MaterialLibrary.vue",
+      "sha256": "230362c4cc0dad378a06a17e69faa2aa015d1c21904244d4602fe5eefb91321b"
+    },
+    {
+      "file": "src/app/src/TtsConnectionsDialog.vue",
+      "sha256": "7d840a4d5c05ff5f29795c7fc50091fcbc39a9b65568aa45fde58e68f9b8a3fd"
+    },
+    {
+      "file": "src/app/src/home/TaskHome.vue",
+      "sha256": "5c9f15b05042d0b373d856ec8db65fc32ac9e71a7cc47c1948a6e2972ed6696a"
+    },
+    {
+      "file": "src/app/src/settings/ArchiveProgress.vue",
+      "sha256": "611e78634425e732476b4ed3b017aee9c082c343e4bc6614261048b85161bbd9"
+    },
+    {
+      "file": "src/app/src/settings/StorageSettings.vue",
+      "sha256": "5ec2c352fbd054c39841115689e2ff556e9e570f3f13d99f5e15f11065417985"
+    },
+    {
+      "file": "src/app/src/settings/TaskReadOnlyView.vue",
+      "sha256": "c724b9d01e0fab3fcec550e025ad227954d47e9df3ea1bb544a46c59913ff467"
+    },
+    {
+      "file": "src/app/src/feedback/useToastFeedback.mjs",
+      "sha256": "86cf430331594277649169e6fba43767e5efee2575f2cb5c41608865d3e9ae74"
+    },
+    {
+      "file": "src/app/src/feedback/toast.css",
+      "sha256": "8d3ce53c2543c89e2c5f25515483f7ef59a3970bbaac4613f29d8569e5314b63"
+    },
+    {
+      "file": "src/app/tests/ui-feedback-polish.cjs",
+      "sha256": "8e264ff7cc1a950a80c34093669d300af573cfe76406fd0ae70fd021109c170c"
+    },
+    {
+      "file": "src/app/tests/ui-library.cjs",
+      "sha256": "83c0b1aa7d065f8d05add26da76c074c807a9be85118ac566973c83623dd7763"
+    },
+    {
+      "file": "src/app/tests/ui-tts.cjs",
+      "sha256": "11308bfb07f00ab456a33ddef60e34fdb9e03187caaef4ae9793c6e1feb27f09"
+    },
+    {
+      "file": "src/app/tests/ui-templates.cjs",
+      "sha256": "31dbc08e4bf3e5d255f1b1160857bfc1f729aa6376a58477920110bcac0131e9"
+    },
+    {
+      "file": "src/app/tests/ui-cover-export.cjs",
+      "sha256": "487ecc7eae55393165cc88b7ead019e50bc8c3a23a5592892126567a83d4a80f"
+    },
+    {
+      "file": "src/app/tests/ui-stage3-independent.cjs",
+      "sha256": "5db4cabe67d81dfc5e3e762e8fa20d42f76a78842423298308186b6223757148"
+    },
+    {
+      "file": "src/app/tests/ui-stage4-archive.cjs",
+      "sha256": "acee76e835ca19ae89f0f560fcddbfdfc1e981a69172dc4a2ed8d7688a3284da"
+    },
+    {
+      "file": "src/app/tests/ui-stage4-independent.cjs",
+      "sha256": "f1e142ad90bd744e299fa0d5b737f4b3f23777cb2450e9d987135f07b42a6be1"
+    },
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "1331e9faec56bdd1a541889625c44d2d42f3d24a8fcb105de162cb4cb77d8f83"
+    },
+    {
+      "file": "src/app/dist/assets/index-BkJD9wd3.css",
+      "sha256": "b38e3b9421cb912635cf51bf72f4a925e9fb48eb99dff0b6dd43810a5c41670b"
+    },
+    {
+      "file": "src/app/dist/assets/index-f32Ox90q.js",
+      "sha256": "98ee782619e47669e69272e92622f57e65171d2be7ba515fc210582b4ca55431"
+    }
+  ],
+  "backendDiff": "",
+  "tests": [
+    {
+      "root": "e8f25b88-350c-46ba-ba6c-badd1bb9dcb6",
+      "report": "ui-feedback-polish-report.json"
+    },
+    {
+      "root": "57efb10f-6317-4708-a6d5-4d77990f8fee",
+      "report": "library/library-report.json"
+    },
+    {
+      "root": "5a94908a-69e5-4460-ac60-47d5b7a1acc2",
+      "report": "tts/tts-ui-report.json"
+    }
+  ],
+  "visiblePid": 1100,
+  "terminalSession": 38330,
+  "independentReview": "/root/ui_feedback_review",
+  "stage5Business": false
+}

@@ -3,39 +3,173 @@ import argparse
 import asyncio
 import json
 import math
+import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
+from functools import lru_cache
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 from runtime_tools import tool_path
 from subtitle_timing import build_cues, to_srt
 from tts_provider import get_provider
 
 VIDEO_RESOLUTIONS = {'9:16': (1080, 1920), '16:9': (1920, 1080), '4:3': (1440, 1080), '1:1': (1080, 1080), '3:4': (1080, 1440)}
 SUBTITLE_MARGINS = {'low': 12, 'bottom': 25, 'raised': 45, 'higher': 65}
+# Same 384-high design coordinates as src/subtitle-mask.mjs. These are fixed
+# padding/radius, not em values: changing the font does not inflate the frame.
+SUBTITLE_BOX_PADDING_X, SUBTITLE_BOX_PADDING_Y, SUBTITLE_BOX_RADIUS = 12, 6, 6
+SUBTITLE_LINE_HEIGHT = 1.45
+SUBTITLE_FONTS = {'Microsoft YaHei': 'msyh.ttc', 'SimHei': 'simhei.ttf', 'SimSun': 'simsun.ttc'}
+SUBTITLE_FONT_MEASURE_SCALE = 64
 
 
-def render_subtitle_mask(width, height, size, position, mode, color, opacity, image_path=None):
-    """Full-width strip behind subtitles. Image alpha is multiplied by opacity."""
-    if mode not in ('color', 'image') or not re.fullmatch(r'#[0-9a-fA-F]{6}', color) or not math.isfinite(opacity) or not 0 <= opacity <= 100:
+@lru_cache(maxsize=3)
+def subtitle_ass_font_scale(font_path):
+    """ASS uses ascender+descender; CSS uses em, excluding the face's linegap.
+
+    Read the existing OpenType tables with the stdlib. Pillow's rounded pixel
+    metrics (and its height, which includes linegap) cannot express this ratio.
+    """
+    data = Path(font_path).read_bytes()
+    base = struct.unpack_from('>I', data, 12)[0] if data[:4] == b'ttcf' else 0
+    count = struct.unpack_from('>H', data, base + 4)[0]
+    tables = {}
+    for index in range(count):
+        tag, _checksum, offset, _length = struct.unpack_from('>4sIII', data, base + 12 + index * 16)
+        tables[tag] = offset
+    em = struct.unpack_from('>H', data, tables[b'head'] + 18)[0]
+    ascent, descent = struct.unpack_from('>hh', data, tables[b'hhea'] + 4)
+    return (ascent - descent) / em
+
+
+def subtitle_text_width(font, text):
+    return font.getlength(text) / SUBTITLE_FONT_MEASURE_SCALE
+
+
+def subtitle_box_layout(width, height, size, position, text, font_name='Microsoft YaHei'):
+    if type(width) is not int or width < 1 or type(height) is not int or height < 1 or not isinstance(size, (int, float)) or isinstance(size, bool) or not math.isfinite(size) or size <= 0 or position not in SUBTITLE_MARGINS or font_name not in SUBTITLE_FONTS or not isinstance(text, str):
+        raise ValueError('字幕底框尺寸、文字或位置无效')
+    scale = height / 384
+    # Pillow releases differ in fractional pixel support. Measure at 64x so a
+    # 14px design font is also accurate at heights such as 640 and 1080.
+    font = ImageFont.truetype(str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / SUBTITLE_FONTS[font_name]), round(size * scale * SUBTITLE_FONT_MEASURE_SCALE))
+    px, py = SUBTITLE_BOX_PADDING_X * scale, SUBTITLE_BOX_PADDING_Y * scale
+    max_text_width = max(1, width * .92 - px * 2)
+    paragraphs = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    lines = []
+    for paragraph in paragraphs:
+        line = ''
+        for char in paragraph:
+            if line and subtitle_text_width(font, line + char) > max_text_width:
+                lines.append(line)
+                line = ''
+            line += char
+        lines.append(line)
+    line_height = size * scale * SUBTITLE_LINE_HEIGHT
+    # CSS max-content clamps the entire box to max-width when wrapping starts;
+    # it does not shrink it again to the widest line after that wrap.
+    box_width = width * .92 if any(subtitle_text_width(font, line) > max_text_width for line in paragraphs) else max(subtitle_text_width(font, line) for line in lines) + px * 2
+    box_height = len(lines) * line_height + py * 2
+    left, top = (width - box_width) / 2, height - SUBTITLE_MARGINS[position] * scale - box_height
+    return {'left': left, 'top': top, 'width': box_width, 'height': box_height, 'paddingX': px, 'paddingY': py,
+            'radius': SUBTITLE_BOX_RADIUS * scale, 'lineHeight': line_height, 'lines': lines, 'font': font}
+
+
+def render_subtitle_mask(width, height, size, position, mode, color, opacity, image_path=None, text='', font_name='Microsoft YaHei'):
+    """A content-sized rounded frame; transparent everywhere outside this cue."""
+    if mode not in ('color', 'gradient', 'image') or not isinstance(color, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', color) or not isinstance(opacity, (int, float)) or isinstance(opacity, bool) or not math.isfinite(opacity) or not 0 <= opacity <= 100 or type(width) is not int or width < 1:
         raise ValueError('字幕蒙版设置无效')
-    band_height = max(1, round((size * 2.2 + 8) * height / 384))
-    margin = round(SUBTITLE_MARGINS[position] * height / 384)
-    y = max(0, height - margin - band_height)
+    layout = subtitle_box_layout(width, height, size, position, text, font_name)
+    canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    if not text or opacity == 0:
+        return canvas
+    x, y = round(layout['left']), round(layout['top'])
+    box_size = (max(1, round(layout['width'])), max(1, round(layout['height'])))
+    # Supersample only the small box, retaining smooth corners at preview sizes.
+    clip = Image.new('L', (box_size[0] * 4, box_size[1] * 4))
+    ImageDraw.Draw(clip).rounded_rectangle((0, 0, clip.width - 1, clip.height - 1), radius=layout['radius'] * 4, fill=round(255 * opacity / 100))
+    clip = clip.resize(box_size, Image.Resampling.LANCZOS)
     if mode == 'image':
         if not image_path:
             raise ValueError('请先选择字幕蒙版图片')
         with Image.open(image_path) as source:
-            band = ImageOps.fit(ImageOps.exif_transpose(source).convert('RGBA'), (width, band_height), method=Image.Resampling.LANCZOS)
-        band.putalpha(band.getchannel('A').point(lambda a: round(a * opacity / 100)))
+            band = ImageOps.fit(ImageOps.exif_transpose(source).convert('RGBA'), box_size, method=Image.Resampling.LANCZOS)
+        band.putalpha(ImageChops.multiply(band.getchannel('A'), clip))
     else:
         rgb = tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
-        band = Image.new('RGBA', (width, band_height), (*rgb, round(255 * opacity / 100)))
-    canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-    canvas.paste(band, (0, y))
+        band = Image.new('RGBA', box_size, (*rgb, 0))
+        band.putalpha(clip)
+    canvas.paste(band, (x, y))
     return canvas
+
+
+def write_subtitle_assets(cues, output, width, height, size, position, font_name, color, mask_style=None, image_path=None):
+    """Share cue layout between local masks and explicit ASS text positioning.
+
+    SRT remains available for export. No voice samples, cue boundaries, source
+    durations or frame counts are changed by this visual-only rendering path.
+    """
+    output = Path(output)
+    header = f'''[Script Info]
+ScriptType: v4.00+
+PlayResX: {width}
+PlayResY: {height}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,{font_name},14,{'&H00FFFFFF' if color == 'white' else '&H0000FFFF'},&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,{height / 384 * .25:.6f},0,7,0,0,0,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+    def time(ms):
+        cs = math.floor(ms / 10 + .5)
+        return f'{cs // 360000}:{cs // 6000 % 60:02}:{cs // 100 % 60:02}.{cs % 100:02}'
+
+    events, frames, cursor = [], [], 0
+    if mask_style:
+        Image.new('RGBA', (width, height)).save(output / 'subtitle-mask-empty.png')
+    for index, cue in enumerate(cues):
+        layout = subtitle_box_layout(width, height, size, position, cue['text'], font_name)
+        font = layout['font']
+        # libass measures FontSize using the face's height; CSS/Pillow use em.
+        # Converting here avoids the old 25% width/height mismatch in previews.
+        ass_size = font.size / SUBTITLE_FONT_MEASURE_SCALE * subtitle_ass_font_scale(font.path)
+        leading = (layout['lineHeight'] - ass_size) / 2
+        start, end = time(cue['start']), time(cue['end'])
+        for line_index, line in enumerate(layout['lines']):
+            x = (width - subtitle_text_width(font, line)) / 2
+            y = layout['top'] + layout['paddingY'] + leading + line_index * layout['lineHeight']
+            # A lone literal slash/brace in its own event cannot become an ASS
+            # escape or override block. Keep source text intact (including \N
+            # paths) instead of substituting lookalike Unicode characters.
+            prefix = ''
+            for fragment in re.split(r'([\\{}])', line):
+                if fragment:
+                    fragment_x = x + subtitle_text_width(font, prefix)
+                    events.append(f'Dialogue: 0,{start},{end},Default,,0,0,0,,{{\\an7\\q2\\fs{ass_size:.6f}\\pos({fragment_x:.4f},{y:.4f})}}{fragment}\n')
+                prefix += fragment
+        if mask_style:
+            begin, finish = math.floor(cue['start'] / 10 + .5) * 10, math.floor(cue['end'] / 10 + .5) * 10
+            if begin > cursor:
+                frames.append(('subtitle-mask-empty.png', begin - cursor))
+            filename = f'subtitle-mask-{index:05d}.png'
+            render_subtitle_mask(width, height, size, position, mask_style.get('mode', 'color'), mask_style.get('color', '#000000'),
+                mask_style.get('opacity', 50), image_path, cue['text'], font_name).save(output / filename)
+            if finish > begin:
+                frames.append((filename, finish - begin))
+            cursor = finish
+    (output / 'subtitle.ass').write_text(header + ''.join(events), encoding='utf-8')
+    if mask_style:
+        # A transparent final image prevents the previous cue persisting in a
+        # pause or after speech. VFR concat only reads one PNG per cue boundary.
+        frames.append(('subtitle-mask-empty.png', 1000))
+        listing = 'ffconcat version 1.0\n' + ''.join(f"file '{name}'\noption framerate 1000\nduration {duration / 1000:.3f}\n" for name, duration in frames)
+        listing += "file 'subtitle-mask-empty.png'\noption framerate 1000\n"
+        (output / 'subtitle-mask.ffconcat').write_text(listing, encoding='utf-8')
 
 
 def run(cmd, **kwargs):
@@ -75,13 +209,14 @@ def main():
     p.add_argument('--subtitle-color', choices=['white', 'yellow'], default='white')
     p.add_argument('--subtitle-position', choices=['low', 'bottom', 'raised', 'higher'], default='bottom')
     p.add_argument('--no-subtitle-mask', action='store_true')
-    p.add_argument('--subtitle-mask-mode', choices=['color', 'image'])
+    p.add_argument('--subtitle-mask-mode', choices=['color', 'gradient', 'image'])
     p.add_argument('--subtitle-mask-color', default='#000000')
     p.add_argument('--subtitle-mask-opacity', type=float, default=50)
     p.add_argument('--subtitle-mask-image', type=Path)
     p.add_argument('--bgm', type=Path, help='可选背景音乐；不足时循环')
     p.add_argument('--bgm-volume', type=float, default=0.1)
     p.add_argument('--bgm-speed', type=float, default=1.0)
+    p.add_argument('--music-fade-out', type=float, default=1.5, help='背景音乐末尾淡出秒数；0关闭，最多5秒')
     a = p.parse_args()
     provider = get_provider(a.provider)
     video, source, out = a.video.resolve(strict=True), a.text.resolve(strict=True), a.output.resolve()
@@ -91,6 +226,8 @@ def main():
         raise ValueError('背景音乐音量必须在 0–1 之间')
     if not math.isfinite(a.bgm_speed) or not 0.5 <= a.bgm_speed <= 4:
         raise ValueError('背景音乐速度必须在 0.5–4 倍之间')
+    if not math.isfinite(a.music_fade_out) or not 0 <= a.music_fade_out <= 5:
+        raise ValueError('背景音乐淡出必须在0–5秒之间')
     if not text:
         raise ValueError('口播稿为空')
     if not math.isfinite(a.rate) or not 0.75 <= a.rate <= 1.5:
@@ -118,16 +255,12 @@ def main():
                     f"scale=w='if(gt(dar,{width}/{height}),{width},max(2,trunc({height}*dar/2)*2))':"
                     f"h='if(gt(dar,{width}/{height}),max(2,trunc({width}/dar/2)*2),{height})',"
                     f'setsar=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black')
-    custom_mask = not a.no_subtitle and not a.no_subtitle_mask and a.subtitle_mask_mode is not None
+    custom_mask = not a.no_subtitle and not a.no_subtitle_mask
     subtitle_filter = ''
     if not a.no_subtitle:
-        color = '&H00FFFFFF' if a.subtitle_color == 'white' else '&H0000FFFF'
-        margin = SUBTITLE_MARGINS[a.subtitle_position]
-        legacy_box = not a.no_subtitle_mask and not a.subtitle_mask_mode
-        box_style = 'BorderStyle=3,OutlineColour=&H80000000,BackColour=&H80000000,Outline=3,Shadow=0' if legacy_box else 'BorderStyle=1,OutlineColour=&H00000000,Outline=1,Shadow=0'
-        subtitle_filter = ("subtitles=subtitle.srt:force_style='"
-                    f"FontName={a.subtitle_font},FontSize={a.subtitle_size},PrimaryColour={color},"
-                    f"Alignment=2,MarginV={margin},{box_style}'")
+        mask_style = {'mode': a.subtitle_mask_mode or 'color', 'color': a.subtitle_mask_color, 'opacity': a.subtitle_mask_opacity} if custom_mask else None
+        write_subtitle_assets(cues, out, width, height, a.subtitle_size, a.subtitle_position, a.subtitle_font, a.subtitle_color, mask_style, a.subtitle_mask_image)
+        subtitle_filter = 'ass=subtitle.ass'
     print(f'正在合成视频，画面速度 {speed:.3f} 倍…', file=sys.stderr, flush=True)
     command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(video), '-i', str(synthesis.audio_path)]
     if bgm:
@@ -135,23 +268,26 @@ def main():
         tempo = f'atempo={min(a.bgm_speed, 2.0)},atempo={max(a.bgm_speed / 2.0, 1.0)}'
         command += ['-stream_loop', '-1', '-i', str(bgm)]
     if custom_mask:
-        mask_file = out / 'subtitle-mask.png'
-        render_subtitle_mask(width, height, a.subtitle_size, a.subtitle_position, a.subtitle_mask_mode, a.subtitle_mask_color, a.subtitle_mask_opacity, a.subtitle_mask_image).save(mask_file)
-        command += ['-loop', '1', '-i', str(mask_file)]
+        # This generated list only contains constant local PNG names. safe=0
+        # permits its per-image millisecond timebase option, never user paths.
+        command += ['-f', 'concat', '-safe', '0', '-i', str(out / 'subtitle-mask.ffconcat')]
     video_chain = f'[0:v]{base_filters}'
     if custom_mask:
         mask_index = 3 if bgm else 2
-        video_chain += f'[base];[base][{mask_index}:v]overlay=0:0:shortest=1'
+        video_chain += f'[base];[base][{mask_index}:v]overlay=0:0:eof_action=pass'
     if subtitle_filter: video_chain += ',' + subtitle_filter
     video_chain += ',format=yuv420p[v]'
     chains = [video_chain]
-    if bgm: chains.append(f'[2:a]{tempo},volume={a.bgm_volume}[music];[1:a][music]amix=inputs=2:duration=first:normalize=0[a]')
+    music_fade = min(a.music_fade_out, audio_duration) if bgm else None
+    if bgm:
+        fade_filter = f',afade=t=out:st={max(0, audio_duration - music_fade):.12f}:d={music_fade:.12f}' if music_fade else ''
+        chains.append(f'[2:a]{tempo},volume={a.bgm_volume}{fade_filter}[music];[1:a][music]amix=inputs=2:duration=first:normalize=0[a]')
     command += ['-filter_complex', ';'.join(chains), '-map', '[v]', '-map', '[a]' if bgm else '1:a:0']
     run(command + ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-c:a', 'aac',
                    '-movflags', '+faststart', str(out / 'final.mp4')], cwd=out)
     info = probe(out / 'final.mp4')
     report = {'source_seconds': video_duration, 'voice_seconds': audio_duration, 'speed': speed, 'aspect': a.aspect, 'width': width, 'height': height,
-              'subtitle_events': events, 'bgm_speed': a.bgm_speed if bgm else None, 'output_seconds': float(info['format']['duration']),
+              'subtitle_events': events, 'bgm_speed': a.bgm_speed if bgm else None, 'bgm_fade_out_seconds': music_fade, 'output_seconds': float(info['format']['duration']),
               'streams': [{'type': s['codec_type'], 'duration': s.get('duration')} for s in info['streams']]}
     (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))

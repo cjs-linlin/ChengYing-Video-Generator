@@ -1,0 +1,62 @@
+[
+  {
+    "text": "短句",
+    "size": 14,
+    "font": "Microsoft YaHei",
+    "glyphBounds": [
+      158,
+      562,
+      201,
+      583
+    ],
+    "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\ass-0\\frame.png"
+  },
+  {
+    "text": "第一行\n第二行",
+    "size": 14,
+    "font": "Microsoft YaHei",
+    "glyphBounds": [
+      146,
+      528,
+      214,
+      583
+    ],
+    "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\ass-1\\frame.png"
+  },
+  {
+    "text": "这是一条很长的字幕需要自动换行显示",
+    "size": 20,
+    "font": "SimHei",
+    "glyphBounds": [
+      49,
+      453,
+      311,
+      579
+    ],
+    "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\ass-2\\frame.png"
+  },
+  {
+    "text": "宋体底框",
+    "size": 32,
+    "font": "SimSun",
+    "glyphBounds": [
+      76,
+      526,
+      283,
+      574
+    ],
+    "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\ass-3\\frame.png"
+  },
+  {
+    "text": "C:\\temp\\N {文字}",
+    "size": 14,
+    "font": "Microsoft YaHei",
+    "glyphBounds": [
+      88,
+      562,
+      272,
+      586
+    ],
+    "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\ass-4\\frame.png"
+  }
+]

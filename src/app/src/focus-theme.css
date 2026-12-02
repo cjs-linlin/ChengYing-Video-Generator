@@ -1,0 +1,7 @@
+/* Keep keyboard focus visible throughout the desktop, using the V12 palette. */
+:root{--el-color-primary:var(--v12-primary,#ffe58a);--el-input-focus-border-color:var(--v12-primary-hover,#ffdc70);--el-select-input-focus-border-color:var(--v12-primary-hover,#ffdc70);--el-focus-border-color:var(--v12-primary-hover,#ffdc70)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--v12-primary-hover,#ffdc70)!important;outline-offset:2px}
+input:focus,textarea:focus,select:focus{border-color:var(--v12-primary-hover,#ffdc70)!important;outline-color:var(--v12-primary-hover,#ffdc70)!important}
+.el-input__wrapper:focus-within,.el-select__wrapper:focus-within,.el-input__wrapper.is-focus,.el-select__wrapper.is-focused,.el-textarea__inner:focus{box-shadow:0 0 0 2px var(--v12-primary-hover,#ffdc70) inset!important;border-color:var(--v12-primary-hover,#ffdc70)!important;outline:0!important}
+.el-input__wrapper input:focus,.el-select__wrapper input:focus,.el-input__wrapper input:focus-visible,.el-select__wrapper input:focus-visible{outline:0!important;box-shadow:none!important}
+.el-popper{z-index:5000!important}.el-overlay{z-index:4000}.el-popper .el-select-dropdown__item.is-selected{color:var(--v12-text-primary,#202124);background:var(--v12-primary-light,#fff2c2)}

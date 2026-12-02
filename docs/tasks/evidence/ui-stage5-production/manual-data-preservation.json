@@ -1,0 +1,25 @@
+{
+  "manualRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96",
+  "archiveRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\documents\\短视频工作台\\任务",
+  "preservedExistingRecords": 9,
+  "additions": [
+    {
+      "id": "2026-12-02T07-11-35-061Z-ed95aee8",
+      "name": "阶段5｜三段真实配音",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\documents\\短视频工作台\\任务\\2026-12-02T07-11-35-061Z-ed95aee8",
+      "realEdge": true,
+      "stages": 3,
+      "covers": 3,
+      "tailSeconds": 0.009333333333334082
+    },
+    {
+      "id": "2026-12-02T07-12-16-766Z-dd5f6c29",
+      "name": "阶段5｜只改中间口播",
+      "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\a70c744f-d096-43bc-98dc-1ba93c26ba96\\documents\\短视频工作台\\任务\\2026-12-02T07-12-16-766Z-dd5f6c29",
+      "realEdge": true,
+      "stages": 3,
+      "covers": 3,
+      "tailSeconds": 0.006666666666664156
+    }
+  ]
+}

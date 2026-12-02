@@ -1,0 +1,220 @@
+{
+  "passed": true,
+  "hidden": true,
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\subtitle-tight-ui\\4987179c-f1c6-4ae4-9a68-c56c5d0fec5d",
+  "actual": [
+    {
+      "left": 82,
+      "top": 326.7083435058594,
+      "width": 52,
+      "height": 32.29166793823242,
+      "maskWidth": 52,
+      "maskHeight": 32.29166793823242,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    },
+    {
+      "left": 8.640625,
+      "top": 306.41668701171875,
+      "width": 198.71875,
+      "height": 52.583335876464844,
+      "maskWidth": 198.71875,
+      "maskHeight": 52.583335876464844,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    },
+    {
+      "left": 75,
+      "top": 306.41668701171875,
+      "width": 66,
+      "height": 52.583335876464844,
+      "maskWidth": 66,
+      "maskHeight": 52.583335876464844,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "1",
+      "textOpacity": "1"
+    },
+    {
+      "left": 68,
+      "top": 326.7083435058594,
+      "width": 80,
+      "height": 32.29166793823242,
+      "maskWidth": 80,
+      "maskHeight": 32.29166793823242,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "0",
+      "textOpacity": "1"
+    },
+    {
+      "left": 124,
+      "top": 326.7083435058594,
+      "width": 136,
+      "height": 32.29166793823242,
+      "maskWidth": 136,
+      "maskHeight": 32.29166793823242,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    },
+    {
+      "left": 20,
+      "top": 300.60418701171875,
+      "width": 344,
+      "height": 58.395835876464844,
+      "maskWidth": 344,
+      "maskHeight": 58.395835876464844,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    },
+    {
+      "left": 43.333343505859375,
+      "top": 481.66668701171875,
+      "width": 273.3333435058594,
+      "height": 116.66667175292969,
+      "maskWidth": 273.3333435058594,
+      "maskHeight": 116.66667175292969,
+      "paddingX": 20,
+      "paddingY": 10,
+      "radius": 10,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    },
+    {
+      "left": 113.3333740234375,
+      "top": 544.5,
+      "width": 133.33334350585938,
+      "height": 53.833335876464844,
+      "maskWidth": 133.33334350585938,
+      "maskHeight": 53.833335876464844,
+      "paddingX": 20,
+      "paddingY": 10,
+      "radius": 10,
+      "maskOpacity": "0.5",
+      "textOpacity": "1"
+    }
+  ],
+  "expected": [
+    {
+      "left": 82,
+      "top": 326.7,
+      "width": 52,
+      "height": 32.3,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 20.3,
+      "lines": [
+        "短句"
+      ]
+    },
+    {
+      "left": 8.64,
+      "top": 306.4,
+      "width": 198.72,
+      "height": 52.6,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 20.3,
+      "lines": [
+        "这是一条长字幕需要自动换",
+        "行完整显示"
+      ]
+    },
+    {
+      "left": 75,
+      "top": 306.4,
+      "width": 66,
+      "height": 52.6,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 20.3,
+      "lines": [
+        "第一行",
+        "第二行"
+      ]
+    },
+    {
+      "left": 68,
+      "top": 326.7,
+      "width": 80,
+      "height": 32.3,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 20.3,
+      "lines": [
+        "透明底框"
+      ]
+    },
+    {
+      "left": 124,
+      "top": 326.7,
+      "width": 136,
+      "height": 32.3,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 20.3,
+      "lines": [
+        "正方形中同样贴字"
+      ]
+    },
+    {
+      "left": 20,
+      "top": 300.6,
+      "width": 344,
+      "height": 58.4,
+      "paddingX": 12,
+      "paddingY": 6,
+      "radius": 6,
+      "lineHeight": 46.4,
+      "lines": [
+        "大号字幕自动换行测试"
+      ]
+    },
+    {
+      "left": 43.3515625,
+      "top": 481.6666666666667,
+      "width": 273.296875,
+      "height": 116.66666666666667,
+      "paddingX": 20,
+      "paddingY": 10,
+      "radius": 10,
+      "lineHeight": 48.333333333333336,
+      "lines": [
+        "黑体非整数字号",
+        "底框仍然一致"
+      ]
+    },
+    {
+      "left": 113.34375,
+      "top": 544.5,
+      "width": 133.3125,
+      "height": 53.833333333333336,
+      "paddingX": 20,
+      "paddingY": 10,
+      "radius": 10,
+      "lineHeight": 33.833333333333336,
+      "lines": [
+        "宋体测试"
+      ]
+    }
+  ]
+}

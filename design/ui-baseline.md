@@ -72,3 +72,9 @@
 2026-12-02最新确认：用户已确认stage4-draft1三处预览并正式授权实施；补充规则和开发接续见[实施记录](../docs/tasks/ui-stage4-execution.md)。原片复制失败/取消不留坏任务是最新优先约定，未要求重做视觉方向。
 
 阶段4真实设置、复制反馈与删除确认现已落地；实际 Electron 截图、归档目录和独立验证见[阶段4交付](../docs/tasks/ui-stage4-delivery.md)。待用户验收，未改冻结V12、未启动阶段5；以上“待确认/业务保持阶段3”段落仅记录此前补图时点。
+
+## 阶段5关键编辑态补齐
+
+阶段4已验收，以6314424合并main并确认干净。阶段5在feat/ui-stage5-multistage从该检查点开始。冻结V12的三轨总览不包含已确认的逐段编辑/语音失败/倍率异常操作，本轮按用户要求补 [stage5-draft1](stage5-design-draft1.md) 与 [轻量预览](ui-stage5-preview.html)，待确认后才改业务，不进入阶段6。未覆盖原Pen/冻结V12，也未改全局主题。
+
+当前修订为 [stage5-draft2](stage5-design-draft2.md)，仍待用户复核：标签与口播直接格内编辑、视频点选预览及复制粘贴、六段以内适配并去除原生灰条、统一V12自定义下拉。旧模态编辑方案不再适用。新版运行证据位于 docs/tasks/evidence/ui-stage5-design2/；正式src/app业务尚无阶段5改动。

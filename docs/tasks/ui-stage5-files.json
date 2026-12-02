@@ -1,0 +1,352 @@
+{
+  "date": "2026-12-02",
+  "branch": "feat/ui-stage5-production",
+  "main": "63144246e7a60b8abddc8d63260bb5fc0b14cffb",
+  "base": "63144246e7a60b8abddc8d63260bb5fc0b14cffb",
+  "comparison": "accepted pre-stage5 snapshot; other tracked files use actual Git differences to avoid CRLF-only false positives",
+  "files": [
+    {
+      "file": "src/app/backend_entry.py",
+      "sha256": "6b52e5c3228cef63d46ea0a147dd2b80f36743541bb5bfe5240dd086f2af7daf",
+      "beforeSha256": "597e15b9f3f6457b32cd3b317b45f478e7e6a846813de53d0d1baa8ef681d68c",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/cover-source.cjs",
+      "sha256": "932a1c87c33feebca9efb72ab85dc8a2e773f347c9e9815847cc78b1cf19d281",
+      "beforeSha256": "4b1af6d7cacf4181178611fd63af7b3777ee9869b83200254b27c644839a7d4e",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/narration-service.cjs",
+      "sha256": "059a7cf9b7c947664aae3c0e9fe85b5ee985b6116dbd980b979fd67507609ffd",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/project-model.cjs",
+      "sha256": "938852b21e8fb0ddc24b8e43b8052c10a5155d7ba5e179fada67b0634a89f3fb",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/runtime-locator.cjs",
+      "sha256": "17939037346a4d2be78a171b823341dd16ede3a05f618ebf4a9db90a22e2b04b",
+      "beforeSha256": "8ec3f3849cd6d45859fadc852567882d06cae1845cd32e0dc7e19d645df7c25f",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/task-repository.cjs",
+      "sha256": "d92332f8135dcc796522d40b93d71309ae3ab77fb352b01fdca342256374f2b9",
+      "beforeSha256": "8abf059287d8b0dbc7eff622c0cc3a48621bfd6bb350555f062a0df2fe518b97",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/task-service.cjs",
+      "sha256": "5660dd2cba080cc5ed5693ccf4d752fcc805a61af6bdd3b9536a9c65869a072d",
+      "beforeSha256": "6a7a12495235c91c3346f111e833f2a4c2ff99e2e8a9237f4b45d4be3697274d",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/core/timeline-plan.cjs",
+      "sha256": "79f8cb1258d7cad39059e087b47260a59340cf55abecc4d9208e0e7fc6027508",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/main.cjs",
+      "sha256": "29f89a655e59e9a62da2e7e02e08e323942bdac53b40f6acaec139812da47ebf",
+      "beforeSha256": "b2f75f36d03ff0a145df13cf9894f588ad0a7ec03e3404e0ffa68e5205aaa3fa",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/preload.cjs",
+      "sha256": "e2c78b13b8175ccad29ceedaccc1ef9e3cfaedfcfd8be35fa27e6efeda4ba266",
+      "beforeSha256": "b3b2bcd9fbb58c10fed58a687246eab71264a0a0dbc8ad8256277c59c79caa75",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/desktop/stage-session.cjs",
+      "sha256": "d6149cc1996d8e431e55fb8db9c61167698a9d10454149d06bd93cbcbce0c9c0",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/multistage_media.py",
+      "sha256": "d9f3dbbcb47a6c7c8c907dace8651c1c0640abc48c527b348d793dceae146e8c",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/narration_prepare.py",
+      "sha256": "2813256a74e78fd3464851a9634239f6ad716ea7b731040b40911888d455ea0c",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/platform_assets.py",
+      "sha256": "ee94de7676e30ec40cedd6c32e16801ab36913f963dcc7e1f1f7e403df905949",
+      "beforeSha256": "7fef16c9c33417043c9ac5f15fc379f6975962e1bcb3ec3d1cfafbb9a1f8f071",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/App.vue",
+      "sha256": "74841f4749f343f5388b204c424eeacb4c313e38daf03727ce00e2b1bb486db2",
+      "beforeSha256": "4a72ee20deca2863d87c04ab057fb0958a4179e22e7dd3154d91377bd4f5b056",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/MaterialLibrary.vue",
+      "sha256": "1f2bdad12cddef7e09593b9cf46e94f8b23682c5e79eb7b01e50c49a52c418bf",
+      "beforeSha256": "230362c4cc0dad378a06a17e69faa2aa015d1c21904244d4602fe5eefb91321b",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/settings/ArchiveProgress.vue",
+      "sha256": "a25940eabf44fa452617b3e79fac9cfb7ba5358d591b4d79af499c9000e0b455",
+      "beforeSha256": "611e78634425e732476b4ed3b017aee9c082c343e4bc6614261048b85161bbd9",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/StageEditor.vue",
+      "sha256": "e77aa9e82945dcc532628c7767627aa29f8ea138eb999a4378d59d0f00eaf2b4",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/StageInlineEdit.vue",
+      "sha256": "7653362d7e818215fa9e0cc166c366e3b64a10cfaaf3e7fd28038203a58e3e73",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/stage-editor.css",
+      "sha256": "f0fd54ecc55d8df9d7d2d39e740a59f17d0bbaef49665ec48917c0ff9a5afadb",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/stage-model.mjs",
+      "sha256": "4be5ae62db6fd6285bdebb5de6f49b07c0879b7357030473328b58844aad6d85",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/src/stages/useStageDraft.mjs",
+      "sha256": "0ef239c4cedf8ba7eb8298af594dc1da88074ebc9dd956b7ac3fccac443f7b29",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/subtitle_timing.py",
+      "sha256": "ffdf60b4fc531865c111837993c6100f0b3b0b94c2b3dec35c98dbff226c79d4",
+      "beforeSha256": "a5b164022cce2f2c0b86dea601cfc4a2814ab683b6dd1004e96c94a830219391",
+      "baseline": "accepted-snapshot",
+      "kind": "production"
+    },
+    {
+      "file": "src/app/tests/app-draft.test.cjs",
+      "sha256": "7ef2c33d2b250a95dc3e99130ffd2d72fee7ae383caedd0fcaade71fdbec9fa1",
+      "beforeSha256": "fd64fea4a6fc05b01ab263ea43198f5050a789257cdbb66d13a380614469d742",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/fixtures/stage_narration_backend.py",
+      "sha256": "1ca4eb6e16aee44cc7b411ca9269010f400834431eee212cad8acd20e62ce4b0",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/fixtures/tts-reference-worker.cjs",
+      "sha256": "c1edf385b6059ce930d56295d87a14b6baa6b5cb5cc78fd5d25981d7d78fd31a",
+      "beforeSha256": "49f5072b07d1cf1f71acb5bb94437b240931918b0579293de5020e66d50dacd8",
+      "baseline": "tracked-HEAD-fallback",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/helpers/electron-ui-harness.cjs",
+      "sha256": "782fa08c7f264518752374f2cbf7af0d926bc5eeb057676184c03e70547f7c25",
+      "beforeSha256": "4ecee85cd05285e0847a68284c58b709a4870cb795e8c90c2c5d8ed40a70a8db",
+      "baseline": "tracked-HEAD-fallback",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/ipc-stage3.test.cjs",
+      "sha256": "27b32fc0447b67903e9124cb2e46c96d065c4b882f9bd9d33a083f3dda2eba32",
+      "beforeSha256": "d5ca86dc72c40559bdd84b65d66c75d9709a7b251e7589992f962316713a4b61",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/job-integration.test.cjs",
+      "sha256": "748f740a2f3382d1567c3f018f118a8f7e3115ddf3ab11156d5da260e5ac64d1",
+      "beforeSha256": "491aa37d5bef7125074650e05e87d7bc818d563eaf15b1295b8c0a91c7fb41b3",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/music-reselection.test.cjs",
+      "sha256": "76ca61730c292621d30308c4d302f08bd9999f568ec655c10dbe71910261c265",
+      "beforeSha256": "12f5e0dc5429233beb4e46b1f084ced30287f35acee39c32568afb419844184a",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/quit-stage4.test.cjs",
+      "sha256": "27c14638b22cee371266c28998ade164c38eadf7ae2de58560e04c04d20827b1",
+      "beforeSha256": "e4b3cef067991b93139a94c53a818acb0eadfeb26e33b43f699b09e7a53b24f2",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-model.test.cjs",
+      "sha256": "36c59d929537e17d54d492ff4550bd099317123b2e4b8d7395a0d82711e41b46",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-narration.test.cjs",
+      "sha256": "8cc32d8a93933eeb06b0ebb3f48d4581f9068eef4f7b3aca364ee38bb8e07fe4",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-real-media.cjs",
+      "sha256": "1a7a964b44595b657070c95929692f14711cb33f9fcb36b1b761a3ae057be7c3",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-real-task.cjs",
+      "sha256": "2d8e8000afae84838e0c4f8c9acf10a3140668ae659bfcd1b70fa7748ec3508d",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-runtime.test.cjs",
+      "sha256": "df8c5e7bc1276e7e7b4a2567718fa53ae58381b44aad1b62e19f03ae9aaa2368",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-task.test.cjs",
+      "sha256": "c1ad6782f2c0529ea518d0122f01644dc7340e09bdfe0251a0ac6075244fc46a",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/stage5-ui-model.test.cjs",
+      "sha256": "452c6a1c672cb5bc2949842bd7c3c9f4bdc058e778ab542e94fa2230e6f085c1",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/template-integration.test.cjs",
+      "sha256": "5edc75fcedeb738879a6b5a183d74a5c0fe86e31662383208c0e788d89e1f630",
+      "beforeSha256": "e1b953f8de64b0bba249d26c1b67df6d5e65886f4f42fe3a7e4d5b661f7e1f3c",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/template-library.test.cjs",
+      "sha256": "5caaff4803451321f620692e4ba0c3359dd285cc7645c09dc8bad5d6d3b8cff1",
+      "beforeSha256": "f474ddf56ade7a1868da392b547ed8ba79ffb0466d86c0eced8f5b073d253db6",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_stage5_media.py",
+      "sha256": "6cb2f6be7e1da557a6c9b2f5611dafe06a7c4525fa50e6ddafc71a638eb42d7e",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/test_stage5_narration.py",
+      "sha256": "d13c58e0ea98b8bf37b7dfd443ae02afaf75929d9f2be91492fbcb0894f500f1",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/tts-integration.test.cjs",
+      "sha256": "91de5e48aeb99ed2997208128efb59a0586897a0a4a3810e0cda60d0989bd2a4",
+      "beforeSha256": "dcb189cbf68d8dada3bfd30e7680ac556df465856c51ef9118b98fe943fc2bf0",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/ui-stage5-compat-preview.cjs",
+      "sha256": "e513aac696741ec93a6bbc662ea0f88d4a325017d6fb94fadfe62e107a011f77",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/ui-stage5-independent.cjs",
+      "sha256": "14d1dc6cd833d5ea6b632ad1294fb9d8b736868743732056c3bc782739365035",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/ui-stage5.cjs",
+      "sha256": "9a845ea81e7d690d25a2139cf37f9a3e0a7355ec475c7b5c61a0b5b3b0bf999b",
+      "beforeSha256": null,
+      "baseline": "new",
+      "kind": "verification"
+    },
+    {
+      "file": "src/app/tests/video-selection.test.cjs",
+      "sha256": "ef997582a5f52b710a7fe2588a6aa1c05d3653e8978052ecd7510c221bd59739",
+      "beforeSha256": "0908a34ffc0381ccc3dd280cea308e251e0f601e20b1ff9ca2240d9f3e641d6a",
+      "baseline": "accepted-snapshot",
+      "kind": "verification"
+    }
+  ],
+  "built": [
+    {
+      "file": "src/app/dist/index.html",
+      "sha256": "8bba8ae049634a0c376984be02338962f0e761d06ea4d1cd6ea2c2d4cce315fa"
+    },
+    {
+      "file": "src/app/dist/assets/index-e1bOBqOS.js",
+      "sha256": "1d328d803ca80524f24a79aedf94d6cb39ea24b577813b70688e8f5eb1b8cd40"
+    },
+    {
+      "file": "src/app/dist/assets/index-DI0xzdsC.css",
+      "sha256": "50e05073648a5771d307fcd32a97fe36b7ba888e8fad74f5359b91c1661f16e2"
+    }
+  ]
+}

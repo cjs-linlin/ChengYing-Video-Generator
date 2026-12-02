@@ -1,6 +1,11 @@
 """Pluggable TTS contract. Timings use 100 ns units; subtitles belong to media."""
 import math
 import re
+import asyncio
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -69,15 +74,22 @@ class EdgeProvider(TtsProvider):
     id = 'edge'
     capabilities = ProviderCapabilities(voice_list=True, timings=True)
 
+    def __init__(self, pitch=0):
+        if type(pitch) is not int or not -10 <= pitch <= 10:
+            raise ValueError('音调须为 -10–10 Hz 的整数')
+        self.pitch = pitch
+
     async def list_voices(self):
         voices = await edge_tts.list_voices()
         return [{'id': voice['ShortName'], 'gender': voice['Gender'], 'locale': voice['Locale']}
-                for voice in voices if voice['Locale'].startswith('zh-')]
+                for voice in voices if voice['Locale'].lower().startswith(('zh-', 'wuu-', 'yue-'))]
 
     async def synthesize(self, text, voice, rate, output_path, need_timings=True):
         if not math.isfinite(rate) or not 0.75 <= rate <= 1.5:
             raise ValueError('语速须在 0.75–1.5 之间')
         options = {'rate': f'{round((rate - 1) * 100):+d}%'}
+        if self.pitch:
+            options['pitch'] = f'{self.pitch:+d}Hz'
         if need_timings:
             options['boundary'] = 'WordBoundary'
         communicate = edge_tts.Communicate(text, voice, **options)
@@ -99,7 +111,71 @@ class EdgeProvider(TtsProvider):
         return SynthesisResult(audio_path, events)
 
 
-_factories: dict[str, Callable] = {'edge': lambda *, config, credentials: EdgeProvider()}
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ProviderUnavailable()
+
+
+class SiliconFlowProvider(TtsProvider):
+    id = 'siliconflow'
+    capabilities = ProviderCapabilities(timings=False)
+
+    def __init__(self, config, credentials):
+        config, credentials = config or {}, credentials or {}
+        base = config.get('baseUrl', 'https://api.siliconflow.cn/v1')
+        parsed = urllib.parse.urlsplit(base)
+        if (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or '?' in base or '#' in base or '\\' in base
+                or parsed.path not in ('', '/', '/v1', '/v1/')
+                or parsed.scheme == 'http' and parsed.hostname not in ('localhost', '127.0.0.1', '::1')):
+            raise ProviderUnavailable()
+        self.endpoint = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, '/v1/audio/speech', '', ''))
+        self.model = config.get('model', 'FunAudioLLM/CosyVoice2-0.5B')
+        self.api_key = credentials.get('apiKey')
+        if (not isinstance(self.model, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,199}', self.model)
+                or '..' in self.model or not isinstance(self.api_key, str) or not self.api_key.strip()
+                or len(self.api_key) > 4096 or re.search(r'[\x00-\x1f\x7f-\x9f]', self.api_key)):
+            raise ProviderUnavailable()
+
+    async def synthesize(self, text, voice, rate, output_path, need_timings=True):
+        if need_timings:
+            raise ProviderCapabilityUnavailable()
+        if (not isinstance(text, str) or not text.strip() or not isinstance(voice, str) or not voice.strip()
+                or len(voice) > 200 or re.search(r'[\x00-\x1f\x7f-\x9f]', voice)
+                or not math.isfinite(rate) or not .75 <= rate <= 1.5):
+            raise ValueError('配音文字、音色或语速无效')
+        await asyncio.to_thread(self._download, text, voice, rate, Path(output_path))
+        return SynthesisResult(Path(output_path), [])
+
+    def _download(self, text, voice, rate, output):
+        preset = ('alex', 'benjamin', 'charles', 'david', 'anna', 'bella', 'claire', 'diana')
+        if voice in preset:
+            voice = self.model + ':' + voice
+        body = json.dumps({'model': self.model, 'input': text, 'voice': voice,
+                           'speed': rate, 'response_format': 'mp3'}, ensure_ascii=False).encode('utf-8')
+        request = urllib.request.Request(self.endpoint, data=body, method='POST', headers={
+            'Authorization': 'Bearer ' + self.api_key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
+        try:
+            opener = urllib.request.build_opener(_NoRedirect())
+            with opener.open(request, timeout=60) as response, output.open('wb') as stream:
+                total = 0
+                while block := response.read(256 * 1024):
+                    total += len(block)
+                    if total > 100 * 1024 * 1024:
+                        raise ProviderUnavailable()
+                    stream.write(block)
+                if not total:
+                    raise ProviderUnavailable()
+        except Exception:
+            output.unlink(missing_ok=True)
+            # URL, response body and authentication exceptions can contain secrets.
+            raise ProviderUnavailable() from None
+
+
+_factories: dict[str, Callable] = {
+    'edge': lambda *, config, credentials: EdgeProvider((config or {}).get('pitch', 0)),
+    'siliconflow': lambda *, config, credentials: SiliconFlowProvider(config, credentials),
+}
 _reserved = frozenset(('reserved', 'connection'))
 
 

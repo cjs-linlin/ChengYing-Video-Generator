@@ -17,8 +17,8 @@ test('关闭窗口等待设置落盘与归档回收，释放持久锁后才退�
   await fs.mkdir(folder, { recursive: true }); await fs.mkdir(archive);
   await fs.writeFile(path.join(folder, 'task.json'), JSON.stringify({ id, status: 'completed', name: '退出回收夹具', created: new Date().toISOString(), settings: {} }));
   const app = { isPackaged: false, getPath: key => dirs[key], setPath: (key, val) => { dirs[key] = val; },
-    whenReady: () => Promise.resolve(), on: (name, fn) => events.set(name, fn), quit: () => { quitCount++; } };
-  const mock = { app, BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) },
+    setAppUserModelId() {}, whenReady: () => Promise.resolve(), on: (name, fn) => events.set(name, fn), quit: () => { quitCount++; } };
+  const mock = { app, Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) },
     protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, nativeImage: {},
     shell: { trashItem: async source => { notifyTrash(); await trashGate; await fs.rename(source, path.join(root, 'recycled')); } },
     dialog: {} };

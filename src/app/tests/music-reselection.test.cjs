@@ -14,8 +14,8 @@ test('外部音乐显式同路径重选冻结新字节，未重选和取消仍�
   const dirs = { appData: path.join(root, 'data'), documents: path.join(root, 'docs'), temp: root };
   const handlers = new Map(), selections = []; let captured;
   const mock = {
-    app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, whenReady: () => Promise.resolve(), on() {}, quit() {} },
-    BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (key, fn) => handlers.set(key, fn) },
+    app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, setAppUserModelId() {}, whenReady: () => Promise.resolve(), on() {}, quit() {} },
+    Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain: { handle: (key, fn) => handlers.set(key, fn) },
     protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: {}, nativeImage: {},
     dialog: { showOpenDialog: async () => { const file = selections.shift(); return { canceled: !file, filePaths: file ? [file] : [] }; } },
   };

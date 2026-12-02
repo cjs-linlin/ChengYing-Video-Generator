@@ -26,7 +26,7 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   const fixture = await makeMediaFixture(path.join(root, 'fixtures'));
   const dirs = { appData: path.join(root, 'data'), documents: path.join(root, 'docs'), temp: path.join(root, 'temp') };
   const handlers = new Map(), selections = [], calls = [], progress = [];
-  const mock = { app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, whenReady: () => Promise.resolve(), on() {}, quit() {} }, BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, nativeImage: {}, net: {}, shell: {}, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [selections.shift()] }) } };
+  const mock = { app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, setAppUserModelId() {}, whenReady: () => Promise.resolve(), on() {}, quit() {} }, Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, nativeImage: {}, net: {}, shell: {}, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [selections.shift()] }) } };
   const original = Module._load;
   Module._load = function(request, ...args) {
     if (request === 'electron') return mock;
@@ -47,18 +47,18 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   const settings = templateDefaults(); settings.voice = voiceSettings;
   const bundle = (await call('library-save-template', { name: '第三方整套', settings })).item; assert.ok(bundle.unavailableReason);
   const initial = await call('new-draft', { expectedDraftEpoch: 0 }); assert.equal(initial.draftEpoch, 1);
-  assert.equal((await call('preview-voice', voiceSettings.voice, 1.1, tts)).code, 'PROVIDER_UNAVAILABLE');
-  assert.equal((await call('library-use-template', { id: bundle.id, expectedRevision: 1, draftEpoch: 1 })).code, 'PROVIDER_UNAVAILABLE');
-  assert.equal((await call('library-set-default-template', { id: bundle.id })).code, 'PROVIDER_UNAVAILABLE');
+  assert.equal((await call('preview-voice', voiceSettings.voice, 1.1, tts)).code, 'CONNECTION_UNAVAILABLE');
+  assert.equal((await call('library-use-template', { id: bundle.id, expectedRevision: 1, draftEpoch: 1 })).code, 'CONNECTION_UNAVAILABLE');
+  assert.equal((await call('library-set-default-template', { id: bundle.id })).code, 'CONNECTION_UNAVAILABLE');
   assert.equal((await call('get-draft-state')).draftEpoch, 1); assert.equal(calls.length, 0);
   selections.push(fixture.source); await call('select-video');
   const s = settings.subtitle, c = settings.cover;
   const job = { script: '配音兼容验证', voice: voiceSettings.voice, rate: 1.1, tts, subtitle: true, subtitleMask: true, subtitleMaskStyle: { mode: s.maskMode, color: s.maskColor, opacity: s.maskOpacity }, subtitleFont: s.font, subtitleSize: s.size, subtitleColor: s.color, subtitlePosition: s.position, music: false, volume: .1, musicSpeed: 1, videoAspect: '9:16', coverTitle: 'Provider check', platforms: ['xiaohongshu','douyin','shipinhao'], coverStyle: { mask_mode: c.maskMode, mask_opacity: c.maskOpacity, logo_position: c.logoPosition, logo_size: c.logoSize, title_position: c.titlePosition, title_color: c.titleColor, title_align: c.titleAlign, title_font: c.titleFont, title_size: c.titleSize, title_weight: c.titleWeight, title_outline: c.titleOutline, title_effect: c.titleEffect } };
-  assert.equal((await call('start-job', job)).code, 'PROVIDER_UNAVAILABLE');
+  assert.equal((await call('start-job', job)).code, 'CONNECTION_UNAVAILABLE');
   await assert.rejects(fs.stat(path.join(dirs.documents, '短视频工作台', '任务')), { code: 'ENOENT' }); assert.equal(calls.length, 0);
   const blockedRoot = path.join(root, 'blocked-core'); let runnerCalls = 0;
   const service = createTaskService({ taskRoot: blockedRoot, userDataDir: dirs.userData, runtime: fixture.runtime, runner: async () => { runnerCalls++; } });
-  await assert.rejects(service.runTask({ settings: { tts } }), { code: 'PROVIDER_UNAVAILABLE' });
+  await assert.rejects(service.runTask({ settings: { tts } }), { code: 'STAGE_PROJECT_REQUIRED' });
   assert.equal(runnerCalls, 0); await assert.rejects(fs.stat(blockedRoot), { code: 'ENOENT' });
   assert.equal((await call('tts-delete-connection', { id: connection.id, expectedRevision: 1 })).code, 'CONNECTION_IN_USE');
   const libraryFile = path.join(dirs.userData, 'material-library', 'library.json'), beforeKeyChange = await fs.readFile(libraryFile);

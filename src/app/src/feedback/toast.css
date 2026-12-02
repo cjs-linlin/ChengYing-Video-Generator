@@ -1,0 +1,8 @@
+.studio-toast.el-message{position:fixed;max-width:min(680px,calc(100vw - 32px));width:max-content;min-width:0;margin:0;padding:12px 38px 12px 16px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-button);background:var(--v12-glass-floating);backdrop-filter:blur(24px);box-shadow:0 8px 24px var(--v12-shadow-medium-color);z-index:4000!important}
+.studio-toast .el-message__content{color:var(--v12-text-primary);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio-toast .el-message__closeBtn{color:var(--v12-text-secondary)}
+.studio-toast-content{display:flex;align-items:center;gap:12px;min-width:0}.studio-toast-content>span{min-width:0}
+.studio-toast-action{flex:none;border:0;border-radius:6px;background:var(--v12-primary-light);color:var(--v12-text-primary);padding:4px 8px;font:inherit;cursor:pointer}
+.studio-toast-action:focus-visible{outline:2px solid var(--v12-info);outline-offset:2px}
+.studio-toast.el-message{transition:opacity .15s ease-out,transform .15s ease-out,top .15s ease-out}
+@media(prefers-reduced-motion:reduce){.studio-toast.el-message{transition:none}}

@@ -60,16 +60,18 @@ class SubtitleMaskRenderingTests(unittest.TestCase):
         out = self.run_video(name, extra)
         frame = subprocess.run([tool_path('ffmpeg'),'-nostdin','-v','error','-ss','0.4','-i',str(out / 'final.mp4'),'-frames:v','1','-f','image2pipe','-vcodec','png','-'], capture_output=True, check=True).stdout
         with Image.open(io.BytesIO(frame)) as im:
-            return im.convert('RGB').getpixel((24, 1695)), im.convert('RGB').getpixel((24, 300))
+            # Sample inside the left padding (away from text and round corners).
+            box = media.subtitle_box_layout(1080, 1920, 14, 'bottom', '字幕测试')
+            return im.convert('RGB').getpixel((round(box['left'] + 20), round(box['top'] + box['height'] / 2))), im.convert('RGB').getpixel((24, 1918))
 
     def assert_color_near(self, actual, expected, tolerance=14):
         for a, b in zip(actual, expected): self.assertLessEqual(abs(a-b), tolerance, (actual, expected))
 
-    def test_closed_and_legacy_boolean_keep_background_at_band_edge(self):
+    def test_closed_and_legacy_boolean_are_readable_without_full_width_mask(self):
         base, outside = self.make_video('closed', ['--no-subtitle-mask'])
         legacy, _ = self.make_video('legacy', [])
         self.assert_color_near(base, (30,60,150))
-        self.assert_color_near(legacy, base)
+        self.assert_color_near(legacy, (15, 30, 75))
         self.assert_color_near(outside, base)
 
     def test_solid_color_and_transparent_image_alpha_are_composited(self):
@@ -132,13 +134,21 @@ class SubtitleMaskRenderingTests(unittest.TestCase):
         self.assertEqual((out / 'subtitle.srt').read_text(encoding='utf-8'), '1\n00:00:00,000 --> 00:00:01,000\n字幕测试\n')
         self.assertEqual(json.loads((out / 'report.json').read_text(encoding='utf-8'))['subtitle_events'], 1)
 
-    def test_geometry_tracks_subtitle_size_and_position(self):
-        mask = media.render_subtitle_mask(360,640,14,'bottom','color','#ff0000',50)
-        self.assertEqual(mask.getpixel((0, 100))[3], 0)
-        self.assertEqual(mask.getpixel((0, 565))[3], 128)
-        raised = media.render_subtitle_mask(360,640,14,'higher','color','#ff0000',50)
-        self.assertEqual(raised.getpixel((0, 565))[3], 0)
-        self.assertGreater(raised.getpixel((0, 500))[3], 0)
+    def test_geometry_tracks_text_size_multiline_and_position(self):
+        short = media.subtitle_box_layout(360, 640, 14, 'bottom', '短句')
+        long = media.subtitle_box_layout(360, 640, 14, 'bottom', '这是较长的字幕文字')
+        multiline = media.subtitle_box_layout(360, 640, 14, 'bottom', '第一行\n第二行')
+        self.assertLess(short['width'], long['width'])
+        self.assertGreater(multiline['height'], short['height'])
+        for text in ['短句', '第一行\n第二行', '这是一条很长很长需要自动换行显示的字幕文字']:
+            mask = media.render_subtitle_mask(360,640,14,'bottom','color','#ff0000',50,text=text)
+            box = media.subtitle_box_layout(360,640,14,'bottom',text)
+            self.assertEqual(mask.getpixel((0, 639))[3], 0)
+            self.assertEqual(mask.getpixel((180, 639))[3], 0)
+            self.assertEqual(mask.getpixel((180, round(box['top'] + box['height'] / 2)))[3], 128)
+            self.assertLessEqual(box['width'], 360 * .92)
+        raised = media.subtitle_box_layout(360,640,14,'higher','短句')
+        self.assertLess(raised['top'], short['top'])
 
 
 if __name__ == '__main__': unittest.main()

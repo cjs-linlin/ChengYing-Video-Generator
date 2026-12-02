@@ -19,7 +19,7 @@ async function main(){
   assert.equal(await ui.evaluate(()=>document.querySelector('#tts-api-key').type),'password');
   assert.ok(!await ui.evaluate(k=>document.body.innerText.includes(k),key));
   report.screenshots.push(await ui.screenshot('tts-connection-input.png'));
-  await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>document.querySelector('.tts-connections')?.innerText.includes('连接已保存'));
+  await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('连接已保存')));
   assert.equal(await ui.evaluate(()=>document.querySelector('#tts-api-key').value),'');
   let connection=(await ui.evaluate(()=>window.studio.ttsListConnections())).items[0];assert.equal(connection.hasKey,true);assert.ok(!JSON.stringify(connection).includes(key));
   assert.ok((await fs.readFile(secretFile,'utf8')).includes(key));
@@ -44,11 +44,11 @@ async function main(){
   connection=(await ui.evaluate(()=>window.studio.ttsListConnections())).items[0];assert.equal(connection.hasKey,true);
   await openLibrary(ui);await cardAction(ui,'外部音色预留','编辑');await clickButton(ui,'管理服务连接');await connectionReady(ui);
   await selectOption(ui,'.connection-picker .el-select','自用服务（未接入）');assert.equal(await ui.evaluate(()=>document.querySelector('#tts-api-key').value),'');
-  await ui.setInput('#tts-connection-name','自用服务改名');await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>document.querySelector('.tts-connections')?.innerText.includes('连接已保存'));
+  await ui.setInput('#tts-connection-name','自用服务改名');await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('连接已保存')));
   assert.ok((await fs.readFile(secretFile,'utf8')).includes(key));
   await clickButton(ui,'清除密钥',dialogButtons);await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>document.querySelector('.tts-connections')?.innerText.includes('尚未保存密钥'));assert.ok(!(await fs.readFile(secretFile,'utf8')).includes(key));
   await ui.setInput('#tts-api-key',replacement);await clickButton(ui,'保存连接',dialogButtons);await ui.waitFor(()=>document.querySelector('#tts-api-key')?.value===''&&document.querySelector('.tts-connections')?.innerText.includes('已保存，不回填'));
-  await clickButton(ui,'删除连接',dialogButtons);await confirmDelete(ui);await ui.waitFor(()=>document.querySelector('.tts-connections')?.innerText.includes('仍被配音预设或成套模板引用'));
+  await clickButton(ui,'删除连接',dialogButtons);await confirmDelete(ui);await ui.waitFor(()=>Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('仍被配音预设或成套模板引用')));
   assert.ok((await fs.readFile(secretFile,'utf8')).includes(replacement));
   await ui.resize(826,614);report.screenshots.push(await ui.screenshot('tts-connection-minimum.png'));
   report.minimum=await ui.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,dialog:document.querySelector('.el-dialog').getBoundingClientRect().toJSON()}));assert.ok(report.minimum.scroll<=report.minimum.width+1);assert.ok(report.minimum.dialog.left>=0&&report.minimum.dialog.right<=report.minimum.width+1);
@@ -58,7 +58,7 @@ async function main(){
   library=await ui.evaluate(()=>window.studio.libraryList());preset=library.configs.find(n=>n.id===preset.id);assert.equal(preset.settings.provider,undefined);assert.equal(preset.unavailableReason,'');
   await clickButton(ui,'成套模板',{selector:'.library-tabs button'});await cardAction(ui,'第三方整套预留','删除');await confirmDelete(ui);await ui.waitFor('!document.querySelector('+JSON.stringify('[data-template-id="'+template.id+'"]')+')');
   await clickButton(ui,'配音',{selector:'.library-tabs button'});await cardAction(ui,'外部音色预留','编辑');await clickButton(ui,'管理服务连接');await connectionReady(ui);await selectOption(ui,'.connection-picker .el-select','自用服务改名（未接入）');
-  await clickButton(ui,'删除连接',dialogButtons);await confirmDelete(ui);await ui.waitFor(()=>document.querySelector('.tts-connections')?.innerText.includes('连接及保存的密钥已删除'));
+  await clickButton(ui,'删除连接',dialogButtons);await confirmDelete(ui);await ui.waitFor(()=>Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('连接及保存的密钥已删除')));
   assert.deepEqual((await ui.evaluate(()=>window.studio.ttsListConnections())).items,[]);assert.ok(!(await fs.readFile(secretFile,'utf8')).includes(key));
   report.checks.push('重开持久化、Key保持/清除/替换、引用保护、移除引用后删除、最小尺寸、切回Edge真实受控试听');
   report.audit=await ui.assertIsolation();assert.deepEqual(report.audit.errors,[]);assert.ok(!JSON.stringify(report.audit).includes(key)&&!JSON.stringify(ui.logs()).includes(key));

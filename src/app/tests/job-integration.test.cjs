@@ -16,8 +16,8 @@ test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 
   let onProgress = () => {};
   const handlers = new Map(), selections = [], exports = [], opened = [];
   let openFailure = '';
-  const app = { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, whenReady: () => Promise.resolve(), on: () => {}, quit: () => {} };
-  const mock = { app, BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: { openPath: async folder => { opened.push(folder); return openFailure; } }, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [selections.shift()] }), showSaveDialog: async () => ({ canceled: false, filePath: exports.shift() }) }, nativeImage: {} };
+  const app = { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, setAppUserModelId() {}, whenReady: () => Promise.resolve(), on: () => {}, quit: () => {} };
+  const mock = { app, Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: { openPath: async folder => { opened.push(folder); return openFailure; } }, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [selections.shift()] }), showSaveDialog: async () => ({ canceled: false, filePath: exports.shift() }) }, nativeImage: {} };
   const original = Module._load;
   Module._load = function(request, ...args) {
     if (request === 'electron') return mock;

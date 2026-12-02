@@ -36,7 +36,7 @@ async function main() {
   const home = async () => { await click('首页','aside button'); await ui.waitFor(() => !!document.querySelector('.task-home')); };
   const settings = async () => { await click('设置','aside button'); await ui.waitFor(() => document.querySelector('.storage-settings')?.getAttribute('aria-busy') === 'false'); };
   const choose = async (field, directory) => { await ui.queueOpenDialog(directory); await click('选择'+(field==='archiveRoot'?'任务归档目录':'默认导出目录')); await ui.waitFor(() => document.querySelector('.storage-settings')?.getAttribute('aria-busy') === 'false'); };
-  const save = async () => { await click('保存设置','.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.storage-settings .storage-message[role=status]')?.textContent.includes('已保存')); };
+  const save = async () => { await click('保存设置','.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.studio-toast')?.textContent.includes('已保存')); };
   const list = async () => (await ui.evaluate(() => window.studio.listTasks())).items;
   const open = async id => {
     await click('刷新任务');
@@ -146,7 +146,7 @@ async function main() {
     await click('开始生成','.stage3-footer button'); await ui.waitFor(() => [...document.querySelectorAll('.archive-feedback button')].some(n=>n.innerText==='重试清理'));
     assert.equal((await list()).length,countBefore); assert.equal((await fs.readdir(archiveA)).filter(n=>n.startsWith('.studio-stage-')).length,1); await shot('independent-cleanup-failure.png'); await click('重试清理','.archive-feedback button');
     await settle();
-    await ui.waitFor(() => ![...document.querySelectorAll('.archive-feedback button')].some(n=>n.innerText==='重试清理') && document.querySelector('.archive-feedback')?.innerText.includes('未完成的归档已清理'));
+    await ui.waitFor(() => ![...document.querySelectorAll('.archive-feedback button')].some(n=>n.innerText==='重试清理') && Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('未完成的归档已清理')));
     assert.equal((await fs.readdir(archiveA)).filter(n=>n.startsWith('.studio-stage-')).length,0); assert.equal(await sha(large),largeHash); assert.equal((await list()).length,countBefore); await ui.archiveControl({});
     pass('受控真实写入ENOSPC及清理EBUSY，残留可见且安全重试清净，无坏卡与源改写');
     assert.deepEqual(await tree(legacyFolder),legacyBefore); assert.deepEqual(await tree(noReportFolder),noReportBefore);
@@ -155,7 +155,7 @@ async function main() {
     await home(); await click('刷新任务');
     const legacyDisplayName=(await list()).find(t=>t.id===legacyId).name;
     await click('删除任务：'+legacyDisplayName,'.home-task-card button'); await ui.waitFor(() => !!document.querySelector('.el-message-box')?.getClientRects().length);
-    assert.ok(await ui.evaluate(()=>document.querySelector('.el-message-box').innerText.includes('仅清理任务归档目录内的副本，不影响原位置原始素材'))); await shot('independent-legacy-delete.png'); await click('移入回收站','.el-message-box button'); await ui.waitFor(async()=>!(await window.studio.listTasks()).items.some(t=>t.id==='2026-12-02T03-00-56-066Z-faba07ec')); await assert.rejects(fs.stat(legacyFolder),{code:'ENOENT'});
+    assert.ok(await ui.evaluate(()=>document.querySelector('.el-message-box').innerText.includes('任务归档移入回收站，并保留原视频与已导出文件'))); await shot('independent-legacy-delete.png'); await click('移入回收站','.el-message-box button'); await ui.waitFor(async()=>!(await window.studio.listTasks()).items.some(t=>t.id==='2026-12-02T03-00-56-066Z-faba07ec')); await assert.rejects(fs.stat(legacyFolder),{code:'ENOENT'});
     assert.deepEqual(await tree(golden.result.folder),originalBefore); assert.ok(await fs.stat(ui.fixtures.source)); assert.ok(await fs.stat(bExport)); report.originalAfter=await tree(golden.result.folder);
     pass('真实golden副本查看保持12文件字节、删除仅rename受控副本；原golden/源/导出保留');
     report.audit=await ui.assertIsolation(); assert.deepEqual(report.audit.errors,[]);assert.equal(report.audit.blockedNetwork.length,0); report.exits.push(await ui.close()); assert.equal(report.exits.at(-1).code,0); assert.ok(!report.exits.at(-1).forced);

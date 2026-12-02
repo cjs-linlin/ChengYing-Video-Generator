@@ -17,7 +17,7 @@ async function main(){
  const dialogsClosed=()=>ui.waitFor(()=>[...document.querySelectorAll('.el-overlay')].every(n=>!n.getClientRects().length));
  const settings=async()=>{await click('设置','aside button');await ui.waitFor(()=>!!document.querySelector('.storage-settings')?.getClientRects().length&&document.querySelector('.storage-settings').getAttribute('aria-busy')==='false');};
  const selectExport=()=>ui.click('[aria-label="选择默认导出目录"]');
- const saveSettings=async()=>{await click('保存设置','.storage-toolbar button');await ui.waitFor(()=>document.querySelector('.storage-settings .storage-message[role=status]')?.textContent.includes('设置已保存。'));};
+ const saveSettings=async()=>{await click('保存设置','.storage-toolbar button');await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('设置已保存。'));};
  const returnToResult=async()=>{await click('返回','.storage-toolbar .back');await ui.waitFor(()=>!!document.querySelector('.home-task-card button:not(:disabled)'));await ui.click('.home-task-card button');await resultReady();};
  const measure=()=>ui.evaluate(()=>({width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,workspace:document.querySelector('.stage3-workspace')?.getBoundingClientRect().toJSON(),panels:[...document.querySelectorAll('.stage3-workspace>.stage3-panel')].map(n=>n.getBoundingClientRect().toJSON()),toolbar:document.querySelector('.stage3-toolbar')?.getBoundingClientRect().toJSON(),footer:document.querySelector('.stage3-footer')?.getBoundingClientRect().toJSON()}));
  try{
@@ -43,7 +43,7 @@ async function main(){
 
   const temporary=path.join(ui.root,'temporary-export'),defaultDir=path.join(ui.root,'default-export');await fs.mkdir(temporary);await fs.mkdir(defaultDir);
   await ui.queueOpenDialog();await click('导出视频与全部封面');await ui.waitFor(()=>!document.querySelector('.stage3-toolbar button:disabled'));assert.equal((await ui.evaluate(()=>window.studio.getExportDirectory())).directory,'');assert.deepEqual(await fs.readdir(temporary),[]);
-  await ui.queueOpenDialog(temporary);await click('导出视频与全部封面');await ui.waitFor(()=>document.querySelector('.stage3-feedback')?.textContent.includes('已导出：'));
+  await ui.queueOpenDialog(temporary);await click('导出视频与全部封面');await ui.waitFor(()=>document.querySelector('.studio-toast')?.textContent.includes('已导出：'));
   assert.equal((await ui.evaluate(()=>window.studio.getExportDirectory())).directory,'');const exported=path.join(temporary,(await fs.readdir(temporary))[0]);
   assert.equal(await hash(path.join(exported,'成片.mp4')),await hash(path.join(folder,'成片','final.mp4')));
   for(const platform of ['小红书','抖音','视频号'])assert.equal(await hash(path.join(exported,platform+'-封面.jpg')),await hash(coverFile(platform)));
@@ -59,7 +59,7 @@ async function main(){
   await ui.setInput('#stage3-edit-title','单平台未保存调整');await click('取消','.stage3-toolbar button');await click('继续编辑','.el-message-box button');await dialogsClosed();assert.equal(await ui.evaluate(()=>document.querySelector('#stage3-edit-title').value),'单平台未保存调整');
   await click('取消','.stage3-toolbar button');await click('放弃修改','.el-message-box button');await dialogsClosed();await resultReady();assert.equal((await readMeta('小红书')).cover_text,'阶段三封面验证');
   const record=JSON.parse(await fs.readFile(path.join(folder,'meta.json'),'utf8'));await fs.unlink(ui.fixtures.source);await fs.unlink(path.join(folder,record.source.relative));await click('返回任务');await ui.waitFor(()=>!!document.querySelector('.home-task-card button:not(:disabled)'));await ui.click('.home-task-card button');await resultReady();
-  await click('编辑封面');await ui.waitFor(()=>!!document.querySelector('.stage3-cover-edit'));assert.ok(await ui.evaluate(()=>document.querySelector('.stage3-cover-editor').innerText.includes('原片不可用')));
+  await click('编辑封面');await ui.waitFor(()=>!!document.querySelector('.stage3-cover-edit'));assert.ok(await ui.evaluate(()=>Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.innerText.includes('原片不可用'))));
   await ui.waitFor(()=>document.querySelector('.stage3-preview video')?.readyState>=1);await ui.evaluate(()=>{document.querySelector('.stage3-preview video').currentTime=.35;return true;});await ui.waitFor(()=>document.querySelector('.stage3-source-picker output')?.textContent.includes('0.35'));
   await click('使用当前画面');await ui.setInput('#stage3-edit-title','成片独立坐标');await shot('stage3-live-cover-editor.png');await saveCover();
   const updated=await readMeta('小红书');assert.equal(updated.cover_source.kind,'final');assert.ok(Math.abs(updated.cover_source.final_seconds-.35)<.03);assert.equal(updated.frame_seconds,.7);

@@ -1,6 +1,7 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('studio', {
   libraryList: () => ipcRenderer.invoke('library-list'),
+  builtinCoverFont: id => ipcRenderer.invoke('builtin-cover-font', id),
   librarySaveTemplate: data => ipcRenderer.invoke('library-save-template', data),
   libraryDeleteTemplate: data => ipcRenderer.invoke('library-delete-template', data),
   librarySetDefaultTemplate: data => ipcRenderer.invoke('library-set-default-template', data),
@@ -28,6 +29,18 @@ contextBridge.exposeInMainWorld('studio', {
   libraryPreviewFont: (id) => ipcRenderer.invoke('library-preview-font', id),
   libraryDeleteFont: (id) => ipcRenderer.invoke('library-delete-font', id),
   selectVideo: () => ipcRenderer.invoke('select-video'),
+  selectStageVideo: request => ipcRenderer.invoke('select-stage-video', request),
+  pasteStageVideo: (request, file) => {
+    if (!file) return ipcRenderer.invoke('paste-stage-video', request);
+    const source = webUtils.getPathForFile(file);
+    return source ? ipcRenderer.invoke('paste-stage-video', { ...request, file: source }) : Promise.resolve({ error: '剪贴板中没有可读取的本地视频文件。' });
+  },
+  syncStageDraft: request => ipcRenderer.invoke('sync-stage-draft', request),
+  prepareStageNarration: request => ipcRenderer.invoke('prepare-stage-narration', request),
+  cancelStageNarration: request => ipcRenderer.invoke('cancel-stage-narration', request),
+  stageTimeline: request => ipcRenderer.invoke('stage-timeline', request),
+  splitStage: request => ipcRenderer.invoke('split-stage', request),
+  setDraftDirty: request => ipcRenderer.invoke('set-draft-dirty', request),
   selectCoverImage: () => ipcRenderer.invoke('select-cover-image'),
   clearVideo: () => ipcRenderer.invoke('clear-video'),
   videoPreview: url => ipcRenderer.invoke('video-preview', url),
@@ -71,4 +84,5 @@ contextBridge.exposeInMainWorld('studio', {
   openFolder: id => ipcRenderer.invoke('open-folder', id),
   onProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('progress', listener); return () => ipcRenderer.removeListener('progress', listener); },
   onArchiveProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('archive-progress', listener); return () => ipcRenderer.removeListener('archive-progress', listener); },
+  onNarrationProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('narration-progress', listener); return () => ipcRenderer.removeListener('narration-progress', listener); },
 });

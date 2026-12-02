@@ -35,7 +35,7 @@ async function main() {
   const shot = async name => { const s = await ui.screenshot(name); report.screenshots.push({ ...s, sha256: await sha(s.file) }); };
   const settings = async () => { await click('设置', 'aside button'); await ui.waitFor(() => !!document.querySelector('.storage-settings') && !document.querySelector('.storage-toolbar .primary:disabled')); };
   const choose = async (field, folder) => { await ui.queueOpenDialog(folder); await click('选择' + (field === 'archiveRoot' ? '任务归档目录' : '默认导出目录')); await ui.waitFor(() => !document.querySelector('.storage-toolbar .primary:disabled')); };
-  const save = async () => { await click('保存设置', '.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.storage-settings')?.textContent.includes('已保存') && !document.querySelector('.storage-toolbar .primary:disabled')); };
+  const save = async () => { await click('保存设置', '.storage-toolbar button'); await ui.waitFor(() => document.querySelector('.studio-toast')?.textContent.includes('已保存') && !document.querySelector('.storage-toolbar .primary:disabled')); };
   const list = async () => (await ui.evaluate(() => window.studio.listTasks())).items;
   const open = async id => { await ui.waitFor('Array.from(document.querySelectorAll(".home-task-card")).some(n => n.dataset.taskId === ' + JSON.stringify(id) + ' && n.querySelector("button:not(:disabled)"))'); await ui.evaluate(id => { const card = [...document.querySelectorAll('.home-task-card')].find(n => n.dataset.taskId === id); card.querySelector('button').click(); }, id); };
   const make = async (source, title) => {
@@ -163,7 +163,7 @@ async function main() {
     assert.equal((await fs.readdir(archiveB)).filter(n => n.startsWith('.studio-stage-')).length, 1);
     await shot('stage4-cleanup-retry.png');
     await click('重试清理', '.archive-feedback button');
-    await ui.waitFor(() => document.querySelector('.archive-feedback')?.textContent.includes('未完成的归档已清理'));
+    await ui.waitFor(() => Array.from(document.querySelectorAll('.studio-toast')).some(n=>n.textContent.includes('未完成的归档已清理')));
     assert.equal((await fs.readdir(archiveB)).filter(n => n.startsWith('.studio-stage-')).length, 0);
     assert.equal(await sha(large), originalHash);
     pass('真实写入后 ENOSPC + 首次清理失败：明确提示，安全重试清理，首页不落坏卡片');
@@ -173,7 +173,7 @@ async function main() {
     await ui.waitFor('Array.from(document.querySelectorAll(".home-task-card")).some(n => n.dataset.taskId === ' + JSON.stringify(created.id) + ' && !n.querySelectorAll("button")[1].disabled)');
     await ui.evaluate(id => [...document.querySelectorAll('.home-task-card')].find(n => n.dataset.taskId === id).querySelectorAll('button')[1].click(), created.id);
     await ui.waitFor(() => document.querySelector('.el-message-box')?.getClientRects().length);
-    assert.ok(await ui.evaluate(() => document.querySelector('.el-message-box').innerText.includes('仅清理任务归档目录内的副本，不影响原位置原始素材')));
+    assert.ok(await ui.evaluate(() => document.querySelector('.el-message-box').innerText.includes('任务归档移入回收站，并保留原视频与已导出文件')));
     await shot('stage4-delete-confirm.png');
     await click('移入回收站', '.el-message-box button');
     await ui.waitFor(() => ![...document.querySelectorAll('.home-task-card')].some(n => n.dataset.taskId === document.body.dataset.deletedTaskId) || !document.querySelector('.el-message-box')?.getClientRects().length);

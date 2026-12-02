@@ -4,7 +4,7 @@ const { createLibrary } = require('../../desktop/material-library.cjs');
 const root = process.argv[2], handlers = new Map();
 const dirs = { appData:path.join(root,'data'), documents:path.join(root,'docs'), temp:root };
 let pauseType=null,resume;
-const electron = { app:{isPackaged:false,getPath:key=>dirs[key],setPath:(key,value)=>{dirs[key]=value;},whenReady:()=>Promise.resolve(),on(){},quit(){}},BrowserWindow:class{loadFile(){}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},protocol:{registerSchemesAsPrivileged(){},handle(){}},nativeImage:{},net:{},shell:{},dialog:{} };
+const electron = { app:{isPackaged:false,getPath:key=>dirs[key],setPath:(key,value)=>{dirs[key]=value;},setAppUserModelId() {}, whenReady:()=>Promise.resolve(),on(){},quit(){}},Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} },ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},protocol:{registerSchemesAsPrivileged(){},handle(){}},nativeImage:{},net:{},shell:{},dialog:{} };
 const original=Module._load;
 Module._load=function(request,...args){
   if(request==='electron')return electron;

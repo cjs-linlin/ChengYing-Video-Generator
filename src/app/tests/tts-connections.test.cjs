@@ -109,7 +109,7 @@ test('名称按 NFKC、去首尾空白和大小写检查重复，自身更名可
 
 test('非法字段、名称和密钥操作返回静态错误且不创建秘密文件', async t => {
   const f = await fixture(t);
-  const badInputs = [null, [], {}, input({ token: CANARY }), input({ provider: 'reserved' }), input({ hasKey: true }),
+  const badInputs = [null, [], {}, input({ token: CANARY }), input({ provider: 'unsupported' }), input({ hasKey: true }),
     input({ name: '' }), input({ name: ' ' }), input({ name: '字'.repeat(61) }), input({ name: `bad\n${CANARY}` }),
     input({ keyAction: undefined }), input({ keyAction: 'replace' }), input({ keyAction: 'set' }),
     input({ keyAction: 'set', apiKey: '' }), input({ keyAction: 'set', apiKey: '   ' }),

@@ -16,11 +16,11 @@ test('首次初始化提供四类预设，配乐复制到用户库且全部配�
   await lib.ensureBuiltinPresets();
   const { configs } = await lib.list();
   for (const type of ['voice', 'subtitle', 'music', 'cover']) {
-    assert.equal(configs.filter(x => x.type === type).length, 4);
+    assert.equal(configs.filter(x => x.type === type).length, type === 'cover' ? 7 : type === 'music' ? 10 : 4);
   }
   for (const config of configs) await lib.saveConfig(config);
   const tracks = configs.filter(x => x.type === 'music' && x.settings.enabled);
-  assert.equal(tracks.length, 3);
+  assert.equal(tracks.length, 9);
   for (const track of tracks) {
     assert.equal(path.dirname(track.settings.sourcePath), path.join(root, 'material-library', 'music'));
     const bytes = await fs.readFile(track.settings.sourcePath);
@@ -34,14 +34,14 @@ test('多实例初始化不重复创建，修改和删除的内置预设不会�
   const { root, lib } = await fixture(t);
   await Promise.all([lib.ensureBuiltinPresets(), createLibrary(root).ensureBuiltinPresets()]);
   const first = (await lib.list()).configs;
-  assert.equal(first.length, 16);
+  assert.equal(first.length, 25);
   const voice = first.find(x => x.type === 'voice');
   await lib.saveConfig({ ...voice, name: '我的语速', settings: { ...voice.settings, rate: 1.3 } });
   const removed = first.find(x => x.type === 'cover');
   await lib.removeConfig(removed.id);
   await createLibrary(root).ensureBuiltinPresets();
   const second = (await lib.list()).configs;
-  assert.equal(second.length, 15);
+  assert.equal(second.length, 24);
   assert.equal(second.find(x => x.id === voice.id).settings.rate, 1.3);
   assert.ok(!second.some(x => x.id === removed.id));
   assert.deepEqual(second.filter(x => x.type === 'music').map(x => x.settings.sourcePath), first.filter(x => x.type === 'music').map(x => x.settings.sourcePath));
@@ -54,7 +54,7 @@ test('已有同名自定义配置保持原样，其他类别仍可补齐', async
   await lib.removeConfig(deleted.id);
   await lib.ensureBuiltinPresets();
   const { configs } = await lib.list();
-  assert.equal(configs.length, 15);
+  assert.equal(configs.length, 24);
   assert.deepEqual(configs.find(x => x.id === custom.id), custom);
   assert.ok(!configs.some(x => x.type === 'subtitle' && x.name === deleted.name));
 });

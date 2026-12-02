@@ -1,0 +1,930 @@
+TAP version 13
+# Subtest: 配音进度只前进，终态与其他请求不被迟到进度覆盖
+ok 1 - 配音进度只前进，终态与其他请求不被迟到进度覆盖
+  ---
+  duration_ms: 22.9116
+  type: 'test'
+  ...
+# Subtest: 阶段兼容预览途中套模板保留同一原片，完成结果仍生效且不循环转换
+ok 2 - 阶段兼容预览途中套模板保留同一原片，完成结果仍生效且不循环转换
+  ---
+  duration_ms: 8.299
+  type: 'test'
+  ...
+# Subtest: 阶段兼容预览换草稿后丢弃迟到结果，不覆盖新任务提示
+ok 3 - 阶段兼容预览换草稿后丢弃迟到结果，不覆盖新任务提示
+  ---
+  duration_ms: 5.0148
+  type: 'test'
+  ...
+# Subtest: 阶段兼容预览同token描述符被替换后，不把旧成功或失败关联到新原片
+ok 4 - 阶段兼容预览同token描述符被替换后，不把旧成功或失败关联到新原片
+  ---
+  duration_ms: 8.1184
+  type: 'test'
+  ...
+# Subtest: 慢单项预设占用短门禁；结束后整套模板可完整套用
+ok 5 - 慢单项预设占用短门禁；结束后整套模板可完整套用
+  ---
+  duration_ms: 6.08
+  type: 'test'
+  ...
+# Subtest: 迟到字体仅增强预览，不阻塞也不覆盖新模板业务状态
+ok 6 - 迟到字体仅增强预览，不阻塞也不覆盖新模板业务状态
+  ---
+  duration_ms: 6.0542
+  type: 'test'
+  ...
+# Subtest: 同音色模板与新空白都使在途试听失效，改语速暂停旧音频
+ok 7 - 同音色模板与新空白都使在途试听失效，改语速暂停旧音频
+  ---
+  duration_ms: 12.0732
+  type: 'test'
+  ...
+# Subtest: 新renderer首页不改变草稿代次，显式新建才应用默认配置
+ok 8 - 新renderer首页不改变草稿代次，显式新建才应用默认配置
+  ---
+  duration_ms: 10.7645
+  type: 'test'
+  ...
+# Subtest: 恢复任务保留显式无效的配音选择，由执行层拒绝而不改成Edge
+ok 9 - 恢复任务保留显式无效的配音选择，由执行层拒绝而不改成Edge
+  ---
+  duration_ms: 5.0525
+  type: 'test'
+  ...
+# Subtest: 首页眼睛立即用列表信息切页，不恢复编辑素材；迟到查看结果不能覆盖后打开的任务
+ok 10 - 首页眼睛立即用列表信息切页，不恢复编辑素材；迟到查看结果不能覆盖后打开的任务
+  ---
+  duration_ms: 4.5078
+  type: 'test'
+  ...
+# Subtest: 查看中的返回会废弃迟到响应；读取失败允许回首页重试
+ok 11 - 查看中的返回会废弃迟到响应；读取失败允许回首页重试
+  ---
+  duration_ms: 7.5326
+  type: 'test'
+  ...
+# Subtest: 从素材库直接套模板或预设后，首页继续编辑不清空配置
+ok 12 - 从素材库直接套模板或预设后，首页继续编辑不清空配置
+  ---
+  duration_ms: 10.7398
+  type: 'test'
+  ...
+# Subtest: 首页新建对话框关闭保留首页，显式继续才回制作
+ok 13 - 首页新建对话框关闭保留首页，显式继续才回制作
+  ---
+  duration_ms: 7.1769
+  type: 'test'
+  ...
+# Subtest: 设置锁合并字段，兼容旧导出目录，留存历史根，离线与未创建根分别诊断
+ok 14 - 设置锁合并字段，兼容旧导出目录，留存历史根，离线与未创建根分别诊断
+  ---
+  duration_ms: 203.7071
+  type: 'test'
+  ...
+# Subtest: 复制写入一个真实块后取消，仅清理本次 stage；复制期间保存新默认根只影响下次任务
+ok 15 - 复制写入一个真实块后取消，仅清理本次 stage；复制期间保存新默认根只影响下次任务
+  ---
+  duration_ms: 314.7665
+  type: 'test'
+  ...
+# Subtest: 切换归档根后按 ID 读旧新任务，跨根冲突、未来、坏与双记录拒绝写入
+ok 16 - 切换归档根后按 ID 读旧新任务，跨根冲突、未来、坏与双记录拒绝写入
+  ---
+  duration_ms: 474.2354
+  type: 'test'
+  ...
+# Subtest: 复制和校验取消无正式任务，清理失败只接受本进程拥有的 jobId
+ok 17 - 复制和校验取消无正式任务，清理失败只接受本进程拥有的 jobId
+  ---
+  duration_ms: 237.2182
+  type: 'test'
+  ...
+# Subtest: 真实短写按成功字节累计；中途 ENOSPC、源改写、提交拒绝、打标失败均清净可重试
+ok 18 - 真实短写按成功字节累计；中途 ENOSPC、源改写、提交拒绝、打标失败均清净可重试
+  ---
+  duration_ms: 691.1026
+  type: 'test'
+  ...
+# Subtest: 归档提交已发送时取消保留任务；改名实际成功却返回异常时核对归属
+ok 19 - 归档提交已发送时取消保留任务；改名实际成功却返回异常时核对归属
+  ---
+  duration_ms: 96.4853
+  type: 'test'
+  ...
+# Subtest: 删除仅在系统成功且原目录消失后结算，系统拒绝、假成功和目录替换分别报错
+ok 20 - 删除仅在系统成功且原目录消失后结算，系统拒绝、假成功和目录替换分别报错
+  ---
+  duration_ms: 239.5473
+  type: 'test'
+  ...
+# Subtest: 旧任务实际存在的固定产物可导出，旧记录字节保持原样
+ok 21 - 旧任务实际存在的固定产物可导出，旧记录字节保持原样
+  ---
+  duration_ms: 68.4324
+  type: 'test'
+  ...
+# Subtest: 有界异步复制真实写入文件并核对双端摘要、计数、内存与事件循环
+ok 22 - 有界异步复制真实写入文件并核对双端摘要、计数、内存与事件循环
+  ---
+  duration_ms: 220.5194
+  type: 'test'
+  ...
+# {"bytes":8388608,"sha256":"77f33bbcfe8794e396202869574938d81adf7819b9936e6fa66e62a1c1f2fe92","progressEvents":2,"ticks":10,"maxGapMs":18,"rssBefore":61657088,"peakRss":62423040}
+# Subtest: 阶段三真实 golden 隔离副本可定位并导出，所有原始 12 文件保持 SHA-256
+ok 23 - 阶段三真实 golden 隔离副本可定位并导出，所有原始 12 文件保持 SHA-256
+  ---
+  duration_ms: 302.0383
+  type: 'test'
+  ...
+# Subtest: verified copy hashes target and cannot overwrite/delete pre-existing files
+ok 24 - verified copy hashes target and cannot overwrite/delete pre-existing files
+  ---
+  duration_ms: 40.3988
+  type: 'test'
+  ...
+# Subtest: source mismatch and post-copy tampering fail; owned partial target is removed
+ok 25 - source mismatch and post-copy tampering fail; owned partial target is removed
+  ---
+  duration_ms: 21.297
+  type: 'test'
+  ...
+# Subtest: 任务 source hash 失败前不启动任何 runner 且清理未提交副本
+ok 26 - 任务 source hash 失败前不启动任何 runner 且清理未提交副本
+  ---
+  duration_ms: 90.7085
+  type: 'test'
+  ...
+# Subtest: 任务 target hash 失败前不启动任何 runner 且清理未提交副本
+ok 27 - 任务 target hash 失败前不启动任何 runner 且清理未提交副本
+  ---
+  duration_ms: 82.759
+  type: 'test'
+  ...
+# Subtest: 任务冻结白名单 templateRef/hash，未使用项 hash=null；平台素材核验失败保留 completed
+ok 28 - 任务冻结白名单 templateRef/hash，未使用项 hash=null；平台素材核验失败保留 completed
+  ---
+  duration_ms: 264.9855
+  type: 'test'
+  ...
+# Subtest: 五类任务副本均记录实际 hash，禁用角色不被陈旧 expected hash 误锁定
+ok 29 - 五类任务副本均记录实际 hash，禁用角色不被陈旧 expected hash 误锁定
+  ---
+  duration_ms: 440.1102
+  type: 'test'
+  ...
+# Subtest: 五款内置标题字体保留官方OFL与摘要，预览返回原始同文件字节
+ok 30 - 五款内置标题字体保留官方OFL与摘要，预览返回原始同文件字节
+  ---
+  duration_ms: 303.6798
+  type: 'test'
+  ...
+# Subtest: 新建默认用得意黑，保存系统字体与自定义上传仍兼容
+ok 31 - 新建默认用得意黑，保存系统字体与自定义上传仍兼容
+  ---
+  duration_ms: 292.625
+  type: 'test'
+  ...
+# Subtest: 已有库只追加三套高反差预设，稳定ID、用户配置与删除选择保留
+ok 32 - 已有库只追加三套高反差预设，稳定ID、用户配置与删除选择保留
+  ---
+  duration_ms: 202.1935
+  type: 'test'
+  ...
+# Subtest: 新封面默认推荐深色渐变，五模式及旧white/custom均可保存重读
+ok 33 - 新封面默认推荐深色渐变，五模式及旧white/custom均可保存重读
+  ---
+  duration_ms: 276.6135
+  type: 'test'
+  ...
+# Subtest: 旧模板缺少maskColor仍可应用，读取不修改快照/修订号/库字节
+ok 34 - 旧模板缺少maskColor仍可应用，读取不修改快照/修订号/库字节
+  ---
+  duration_ms: 67.0105
+  type: 'test'
+  ...
+# Subtest: 模板新image与旧custom均解析同一冻结图片，非图片模式不启用图片素材
+ok 35 - 模板新image与旧custom均解析同一冻结图片，非图片模式不启用图片素材
+  ---
+  duration_ms: 258.4979
+  type: 'test'
+  ...
+# Subtest: 初始化预设不改变已保存的旧白色配置或历史迁移标志
+ok 36 - 初始化预设不改变已保存的旧白色配置或历史迁移标志
+  ---
+  duration_ms: 193.1109
+  type: 'test'
+  ...
+# Subtest: 前端样式五模式与后台别名一致，opacity即时计算且不改输入
+ok 37 - 前端样式五模式与后台别名一致，opacity即时计算且不改输入
+  ---
+  duration_ms: 4.6787
+  type: 'test'
+  ...
+# Subtest: 真实任务保存链路传递五模式和颜色，仅image/custom冻结背景图片
+ok 38 - 真实任务保存链路传递五模式和颜色，仅image/custom冻结背景图片
+  ---
+  duration_ms: 826.3347
+  type: 'test'
+  ...
+# Subtest: 原片/成片坐标独立，缺原片仍保存final，规范snapshot与frame语义准确
+ok 39 - 原片/成片坐标独立，缺原片仍保存final，规范snapshot与frame语义准确
+  ---
+  duration_ms: 346.9813
+  type: 'test'
+  ...
+# Subtest: 生成前非法/未来来源和final均在建立任务目录前拒绝，旧frame读取不写回
+ok 40 - 生成前非法/未来来源和final均在建立任务目录前拒绝，旧frame读取不写回
+  ---
+  duration_ms: 10.1527
+  type: 'test'
+  ...
+# Subtest: 新图片为每任务独立副本，外图删除可保存；封面失败清理新图/配置而保留旧引用
+ok 41 - 新图片为每任务独立副本，外图删除可保存；封面失败清理新图/配置而保留旧引用
+  ---
+  duration_ms: 606.243
+  type: 'test'
+  ...
+# Subtest: 磁盘未来/坏来源不能用合法请求覆盖，JPG/JSON保持字节不变
+ok 42 - 磁盘未来/坏来源不能用合法请求覆盖，JPG/JSON保持字节不变
+  ---
+  duration_ms: 306.3993
+  type: 'test'
+  ...
+# Subtest: 图片冻结source-hash失败不持久化临时授权或未冻结来源，不留下任务目录
+ok 43 - 图片冻结source-hash失败不持久化临时授权或未冻结来源，不留下任务目录
+  ---
+  duration_ms: 69.0488
+  type: 'test'
+  ...
+# Subtest: 图片冻结copied-image失败不持久化临时授权或未冻结来源，不留下任务目录
+ok 44 - 图片冻结copied-image失败不持久化临时授权或未冻结来源，不留下任务目录
+  ---
+  duration_ms: 73.577
+  type: 'test'
+  ...
+# Subtest: 导出目录采用标题并处理 Windows 禁用名称和空名称
+ok 45 - 导出目录采用标题并处理 Windows 禁用名称和空名称
+  ---
+  duration_ms: 2.8358
+  type: 'test'
+  ...
+# Subtest: 同名导出不覆盖
+ok 46 - 同名导出不覆盖
+  ---
+  duration_ms: 23.4313
+  type: 'test'
+  ...
+# Subtest: 目录选择不写默认，显式保存/清空；本次B不污染默认A，三个入口文件清单及字节一致
+ok 47 - 目录选择不写默认，显式保存/清空；本次B不污染默认A，三个入口文件清单及字节一致
+  ---
+  duration_ms: 165.6446
+  type: 'test'
+  ...
+# Subtest: 三个入口取消不建立交付目录、不打开文件夹、不持久化，失效默认可另选
+ok 48 - 三个入口取消不建立交付目录、不打开文件夹、不持久化，失效默认可另选
+  ---
+  duration_ms: 115.409
+  type: 'test'
+  ...
+# Subtest: 旧缺省/关闭口播稿不导出，openPath失败仅为openError，现有文件不覆盖
+ok 49 - 旧缺省/关闭口播稿不导出，openPath失败仅为openError，现有文件不覆盖
+  ---
+  duration_ms: 177.7934
+  type: 'test'
+  ...
+# Subtest: 内部目录拒绝，复制中途/权限改变失败无假成功、清理本次目录并释放锁
+ok 50 - 内部目录拒绝，复制中途/权限改变失败无假成功、清理本次目录并释放锁
+  ---
+  duration_ms: 100.4529
+  type: 'test'
+  ...
+# Subtest: 无 Electron 的共享入口真实生成 MP4 与三平台封面，改变 cwd 仍可运行
+ok 51 - 无 Electron 的共享入口真实生成 MP4 与三平台封面，改变 cwd 仍可运行
+  ---
+  duration_ms: 13859.1717
+  type: 'test'
+  ...
+# Subtest: 真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片final、平台只读及三导出
+ok 52 - 真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片final、平台只读及三导出
+  ---
+  duration_ms: 51050.687
+  type: 'test'
+  ...
+# Subtest: 隔离环境下任务合成、快照恢复、封面与取消
+ok 53 - 隔离环境下任务合成、快照恢复、封面与取消
+  ---
+  duration_ms: 51397.6359
+  type: 'test'
+  ...
+# Subtest: 首次初始化提供四类预设，配乐复制到用户库且全部配置可重新保存
+ok 54 - 首次初始化提供四类预设，配乐复制到用户库且全部配置可重新保存
+  ---
+  duration_ms: 994.9261
+  type: 'test'
+  ...
+# Subtest: 多实例初始化不重复创建，修改和删除的内置预设不会被恢复
+ok 55 - 多实例初始化不重复创建，修改和删除的内置预设不会被恢复
+  ---
+  duration_ms: 236.2487
+  type: 'test'
+  ...
+# Subtest: 已有同名自定义配置保持原样，其他类别仍可补齐
+ok 56 - 已有同名自定义配置保持原样，其他类别仍可补齐
+  ---
+  duration_ms: 203.5721
+  type: 'test'
+  ...
+# Subtest: 初始化遇到损坏数据时保留原文件
+ok 57 - 初始化遇到损坏数据时保留原文件
+  ---
+  duration_ms: 11.966
+  type: 'test'
+  ...
+# Subtest: 配置可并发创建、重启读取、更新和另存；同分类重名被拒绝
+ok 58 - 配置可并发创建、重启读取、更新和另存；同分类重名被拒绝
+  ---
+  duration_ms: 153.6228
+  type: 'test'
+  ...
+# Subtest: 图片引用阻止删除；解除引用后软删除且保留文件
+ok 59 - 图片引用阻止删除；解除引用后软删除且保留文件
+  ---
+  duration_ms: 144.4019
+  type: 'test'
+  ...
+# Subtest: 缺失图片可见；损坏或未知版本不被覆盖
+ok 60 - 缺失图片可见；损坏或未知版本不被覆盖
+  ---
+  duration_ms: 55.0329
+  type: 'test'
+  ...
+# Subtest: 多个存储实例不会覆盖彼此的并发写入
+ok 61 - 多个存储实例不会覆盖彼此的并发写入
+  ---
+  duration_ms: 335.5901
+  type: 'test'
+  ...
+# Subtest: 旧单项图片迁移可重复执行，不改写旧文件，缺失时提示
+ok 62 - 旧单项图片迁移可重复执行，不改写旧文件，缺失时提示
+  ---
+  duration_ms: 59.1479
+  type: 'test'
+  ...
+# Subtest: 配置范围、未知字段和图片引用均经过校验
+ok 63 - 配置范围、未知字段和图片引用均经过校验
+  ---
+  duration_ms: 17.7338
+  type: 'test'
+  ...
+# Subtest: 字体引用受保护，字体文件缺失时提示
+ok 64 - 字体引用受保护，字体文件缺失时提示
+  ---
+  duration_ms: 106.3432
+  type: 'test'
+  ...
+# Subtest: 独立进程写入同一个素材库不会丢失配置
+ok 65 - 独立进程写入同一个素材库不会丢失配置
+  ---
+  duration_ms: 396.8418
+  type: 'test'
+  ...
+# Subtest: 外部音乐显式同路径重选冻结新字节，未重选和取消仍拒绝变化
+ok 66 - 外部音乐显式同路径重选冻结新字节，未重选和取消仍拒绝变化
+  ---
+  duration_ms: 317.6419
+  type: 'test'
+  ...
+# Subtest: 关闭窗口等待设置落盘与归档回收，释放持久锁后才退出
+ok 67 - 关闭窗口等待设置落盘与归档回收，释放持久锁后才退出
+  ---
+  duration_ms: 222.6964
+  type: 'test'
+  ...
+# Subtest: 工具和开发后台解析为绝对路径，显式配置优先且不依赖 cwd
+ok 68 - 工具和开发后台解析为绝对路径，显式配置优先且不依赖 cwd
+  ---
+  duration_ms: 53.0718
+  type: 'test'
+  ...
+# Subtest: PATH/本地配置可定位工具；无效显式覆盖不能静默回退
+ok 69 - PATH/本地配置可定位工具；无效显式覆盖不能静默回退
+  ---
+  duration_ms: 56.6252
+  type: 'test'
+  ...
+# Subtest: 语音/字体后台不提前要求 FFmpeg，冻结后台保留 action 前缀
+ok 70 - 语音/字体后台不提前要求 FFmpeg，冻结后台保留 action 前缀
+  ---
+  duration_ms: 35.8351
+  type: 'test'
+  ...
+# Subtest: 本地配置可指定桌面/Python运行时并保持项目依赖，非法覆盖明确失败
+ok 71 - 本地配置可指定桌面/Python运行时并保持项目依赖，非法覆盖明确失败
+  ---
+  duration_ms: 74.7594
+  type: 'test'
+  ...
+# Subtest: 后台运行器完整收发 UTF-8 JSON，进度回调异常不破坏结果
+ok 72 - 后台运行器完整收发 UTF-8 JSON，进度回调异常不破坏结果
+  ---
+  duration_ms: 1789.6836
+  type: 'test'
+  ...
+# Subtest: 后台启动错误和非零退出保留可读原因
+ok 73 - 后台启动错误和非零退出保留可读原因
+  ---
+  duration_ms: 3477.3681
+  type: 'test'
+  ...
+# Subtest: 启动前取消不运行；运行中取消等进程关闭后返回
+ok 74 - 启动前取消不运行；运行中取消等进程关闭后返回
+  ---
+  duration_ms: 2567.456
+  type: 'test'
+  ...
+# Subtest: 后台超时只终止本次执行并等关闭
+ok 75 - 后台超时只终止本次执行并等关闭
+  ---
+  duration_ms: 836.0379
+  type: 'test'
+  ...
+# Subtest: 后台父进程结束时清理其自有后代，避免管道和写入残留
+ok 76 - 后台父进程结束时清理其自有后代，避免管道和写入残留
+  ---
+  duration_ms: 2618.0453
+  type: 'test'
+  ...
+# Subtest: taskkill失败反馈原因并通过自有句柄终止Job后代
+ok 77 - taskkill失败反馈原因并通过自有句柄终止Job后代
+  ---
+  duration_ms: 3260.6557
+  type: 'test'
+  ...
+# Subtest: 工程校验保留稳定ID和文字，拒绝未知版本、重复ID、空源及越界
+ok 78 - 工程校验保留稳定ID和文字，拒绝未知版本、重复ID、空源及越界
+  ---
+  duration_ms: 7.1375
+  type: 'test'
+  ...
+# Subtest: 内容键使用真实生效语速与规范原文，排除非语音字段
+ok 79 - 内容键使用真实生效语速与规范原文，排除非语音字段
+  ---
+  duration_ms: 3.306
+  type: 'test'
+  ...
+# Subtest: 累计样本量化、真实倍率四边界与缺段拒绝
+ok 80 - 累计样本量化、真实倍率四边界与缺段拒绝
+  ---
+  duration_ms: 2.6005
+  type: 'test'
+  ...
+# Subtest: 只按真实UTF16句界拆分，保留左ID并映射原片区间
+ok 81 - 只按真实UTF16句界拆分，保留左ID并映射原片区间
+  ---
+  duration_ms: 1.6558
+  type: 'test'
+  ...
+# Subtest: 同键单队列仅调用一次，局部文字失效、缓存重启与坏缓存重建
+ok 82 - 同键单队列仅调用一次，局部文字失效、缓存重启与坏缓存重建
+  ---
+  duration_ms: 267.7533
+  type: 'test'
+  ...
+# Subtest: 单段失败后队列继续，重试只重合成失败段
+ok 83 - 单段失败后队列继续，重试只重合成失败段
+  ---
+  duration_ms: 208.0771
+  type: 'test'
+  ...
+# Subtest: 取消等待所属运行器退出，排队请求不启动且close拒绝新准备
+ok 84 - 取消等待所属运行器退出，排队请求不启动且close拒绝新准备
+  ---
+  duration_ms: 52.6571
+  type: 'test'
+  ...
+# Subtest: 阶段5两个后台入口注入明确媒体工具，冻结版保持类型分发
+ok 85 - 阶段5两个后台入口注入明确媒体工具，冻结版保持类型分发
+  ---
+  duration_ms: 27.9443
+  type: 'test'
+  ...
+# Subtest: SiliconFlow连接异步校验完成后重查门禁，并发启动只制作一次且保留首任务
+ok 86 - SiliconFlow连接异步校验完成后重查门禁，并发启动只制作一次且保留首任务
+  ---
+  duration_ms: 12.1557
+  type: 'test'
+  ...
+# Subtest: 三段任务重新探测源，归档12个真实语音文件和全部原片且正式渲染不重TTS
+ok 87 - 三段任务重新探测源，归档12个真实语音文件和全部原片且正式渲染不重TTS
+  ---
+  duration_ms: 1297.9561
+  type: 'test'
+  ...
+# Subtest: 提交时取消保留可见schema2任务与独立语音，未启动渲染
+ok 88 - 提交时取消保留可见schema2任务与独立语音，未启动渲染
+  ---
+  duration_ms: 393.0755
+  type: 'test'
+  ...
+# Subtest: 可信探测拒绝伪造时长和封面错源，源/外部文件保持原样
+ok 89 - 可信探测拒绝伪造时长和封面错源，源/外部文件保持原样
+  ---
+  duration_ms: 23.0051
+  type: 'test'
+  ...
+# Subtest: 多段口播总长30000不计归档分隔符，超限和旧单段上限仍拒绝
+ok 90 - 多段口播总长30000不计归档分隔符，超限和旧单段上限仍拒绝
+  ---
+  duration_ms: 449.0087
+  type: 'test'
+  ...
+# Subtest: 旧task.json version2仍为未来只读，真实已有MP4可导出且原记录字节不变
+ok 91 - 旧task.json version2仍为未来只读，真实已有MP4可导出且原记录字节不变
+  ---
+  duration_ms: 609.25
+  type: 'test'
+  ...
+# Subtest: 30000字密集句界只归档阶段时间线事实，元数据小于2MiB且可读
+ok 92 - 30000字密集句界只归档阶段时间线事实，元数据小于2MiB且可读
+  ---
+  duration_ms: 472.9249
+  type: 'test'
+  ...
+# {"metadataBytes":94321,"cueCount":15000,"limitBytes":2097152}
+# Subtest: 完整中文Edge/音调合同与旧零音调key兼容；第三方模型/连接修订均进入key
+ok 93 - 完整中文Edge/音调合同与旧零音调key兼容；第三方模型/连接修订均进入key
+  ---
+  duration_ms: 9.7432
+  type: 'test'
+  ...
+# Subtest: 旧reserved不迁移；SilFlow秘密仅本地私有resolve，新修订拒绝旧绑定
+ok 94 - 旧reserved不迁移；SilFlow秘密仅本地私有resolve，新修订拒绝旧绑定
+  ---
+  duration_ms: 96.1734
+  type: 'test'
+  ...
+# Subtest: 本地HTTP实配音合同：逐句真实PCM、缓存、严格边界、凭据stdin隔离和失败不泄密
+ok 95 - 本地HTTP实配音合同：逐句真实PCM、缓存、严格边界、凭据stdin隔离和失败不泄密
+  ---
+  duration_ms: 9356.7356
+  type: 'test'
+  ...
+# Subtest: 核心历史恢复稳定ID和选择，50步封顶，选择和重复提交不入历史
+ok 96 - 核心历史恢复稳定ID和选择，50步封顶，选择和重复提交不入历史
+  ---
+  duration_ms: 142.7403
+  type: 'test'
+  ...
+# Subtest: 视频粘贴只复制source，目标文案、标签和ID保留
+ok 97 - 视频粘贴只复制source，目标文案、标签和ID保留
+  ---
+  duration_ms: 0.8046
+  type: 'test'
+  ...
+# Subtest: 倍率只来自真实样本和源区间，严格边界不夹值，缺样本未知
+ok 98 - 倍率只来自真实样本和源区间，严格边界不夹值，缺样本未知
+  ---
+  duration_ms: 1.0981
+  type: 'test'
+  ...
+# Subtest: 无效项目及超100段/30000字拒绝写入历史
+ok 99 - 无效项目及超100段/30000字拒绝写入历史
+  ---
+  duration_ms: 3.3686
+  type: 'test'
+  ...
+# Subtest: current 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+ok 100 - current 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+  ---
+  duration_ms: 117.8896
+  type: 'test'
+  ...
+# Subtest: legacy 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+ok 101 - legacy 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+  ---
+  duration_ms: 70.8419
+  type: 'test'
+  ...
+# Subtest: future 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+ok 102 - future 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物
+  ---
+  duration_ms: 72.6077
+  type: 'test'
+  ...
+# Subtest: 某平台编辑数据损坏仍显示其已保存封面
+ok 103 - 某平台编辑数据损坏仍显示其已保存封面
+  ---
+  duration_ms: 84.683
+  type: 'test'
+  ...
+# Subtest: 确认后只回收指定任务，重复删除提示，其他文件保留并可恢复
+ok 104 - 确认后只回收指定任务，重复删除提示，其他文件保留并可恢复
+  ---
+  duration_ms: 104.7713
+  type: 'test'
+  ...
+# Subtest: 拒绝越界、异常记录、运行中及回收站权限失败
+ok 105 - 拒绝越界、异常记录、运行中及回收站权限失败
+  ---
+  duration_ms: 95.9499
+  type: 'test'
+  ...
+# Subtest: 拒绝任务目录和内部目录重解析点
+ok 106 - 拒绝任务目录和内部目录重解析点
+  ---
+  duration_ms: 52.7348
+  type: 'test'
+  ...
+# Subtest: 普通 Node 核心冻结请求并制作三平台，原片不被修改
+ok 107 - 普通 Node 核心冻结请求并制作三平台，原片不被修改
+  ---
+  duration_ms: 443.369
+  type: 'test'
+  ...
+# Subtest: 一个平台失败继续其余平台，任务仍可加载已生成视频
+ok 108 - 一个平台失败继续其余平台，任务仍可加载已生成视频
+  ---
+  duration_ms: 341.6524
+  type: 'test'
+  ...
+# Subtest: 封面阶段取消保留 completed 与视频，不返回顶层 cancelled
+ok 109 - 封面阶段取消保留 completed 与视频，不返回顶层 cancelled
+  ---
+  duration_ms: 277.7272
+  type: 'test'
+  ...
+# Subtest: 媒体取消记录 cancelled，并等待运行器后释放锁
+ok 110 - 媒体取消记录 cancelled，并等待运行器后释放锁
+  ---
+  duration_ms: 141.8793
+  type: 'test'
+  ...
+# Subtest: 制作期间同一任务不能被另一次封面保存获取锁
+ok 111 - 制作期间同一任务不能被另一次封面保存获取锁
+  ---
+  duration_ms: 386.001
+  type: 'test'
+  ...
+# Subtest: 新任务手动封面剔除未知字段，损坏编辑记录不改变有效封面
+ok 112 - 新任务手动封面剔除未知字段，损坏编辑记录不改变有效封面
+  ---
+  duration_ms: 349.2538
+  type: 'test'
+  ...
+# Subtest: 封面配置提交失败回滚此前有效 JPG/JSON
+ok 113 - 封面配置提交失败回滚此前有效 JPG/JSON
+  ---
+  duration_ms: 307.6886
+  type: 'test'
+  ...
+# Subtest: 新记录和平台快照剔除分层未知字段与临时授权，原片和封面实际读取归档副本
+ok 114 - 新记录和平台快照剔除分层未知字段与临时授权，原片和封面实际读取归档副本
+  ---
+  duration_ms: 421.8299
+  type: 'test'
+  ...
+# Subtest: 在 committing 收到取消时不启动媒体，正式归档的状态为 cancelled
+ok 115 - 在 committing 收到取消时不启动媒体，正式归档的状态为 cancelled
+  ---
+  duration_ms: 125.3144
+  type: 'test'
+  ...
+# Subtest: 成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭环
+ok 116 - 成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭环
+  ---
+  duration_ms: 22943.1561
+  type: 'test'
+  ...
+# Subtest: v1 首开原字节备份、保留旧字段和软删除，多个实例只迁移一次
+ok 117 - v1 首开原字节备份、保留旧字段和软删除，多个实例只迁移一次
+  ---
+  duration_ms: 263.7274
+  type: 'test'
+  ...
+# Subtest: v1 缺失和异常素材保留为 null hash 并提示，不自动冻结后来的替换文件
+ok 118 - v1 缺失和异常素材保留为 null hash 并提示，不自动冻结后来的替换文件
+  ---
+  duration_ms: 73.1683
+  type: 'test'
+  ...
+# Subtest: 迁移 backup 失败不改原库
+ok 119 - 迁移 backup 失败不改原库
+  ---
+  duration_ms: 33.452
+  type: 'test'
+  ...
+# Subtest: 迁移 rename 失败不改原库
+ok 120 - 迁移 rename 失败不改原库
+  ---
+  duration_ms: 22.6049
+  type: 'test'
+  ...
+# Subtest: 坏库、未来版本和非法必要结构均不备份不覆盖
+ok 121 - 坏库、未来版本和非法必要结构均不备份不覆盖
+  ---
+  duration_ms: 59.7834
+  type: 'test'
+  ...
+# Subtest: 五项保存/更新/另存/重开独立于原配置，revision 防旧修改和删除
+ok 122 - 五项保存/更新/另存/重开独立于原配置，revision 防旧修改和删除
+  ---
+  duration_ms: 557.904
+  type: 'test'
+  ...
+# Subtest: 图片或字体字节篡改、模板hash与登记hash分歧都不能静默重新登记
+ok 123 - 图片或字体字节篡改、模板hash与登记hash分歧都不能静默重新登记
+  ---
+  duration_ms: 186.7699
+  type: 'test'
+  ...
+# Subtest: v2 后续写入保留未知字段、旧迁移标记和既有默认，不再次备份
+ok 124 - v2 后续写入保留未知字段、旧迁移标记和既有默认，不再次备份
+  ---
+  duration_ms: 129.3268
+  type: 'test'
+  ...
+# Subtest: 伪受管音频路径与最后字体失败均不遗留新副本
+ok 125 - 伪受管音频路径与最后字体失败均不遗留新副本
+  ---
+  duration_ms: 102.7804
+  type: 'test'
+  ...
+# Subtest: 模板独有图片/字体引用保护，删除默认同次清空且保留文件
+ok 126 - 模板独有图片/字体引用保护，删除默认同次清空且保留文件
+  ---
+  duration_ms: 225.5707
+  type: 'test'
+  ...
+# Subtest: 源 BGM 改删不影响模板，篡改登记素材或受管 BGM 则保存解析默认都失败
+ok 127 - 源 BGM 改删不影响模板，篡改登记素材或受管 BGM 则保存解析默认都失败
+  ---
+  duration_ms: 167.1551
+  type: 'test'
+  ...
+# Subtest: inactive 引用仍保存校验 hash，resolve active assets 为 null，list 合并默认和迁移警告
+ok 128 - inactive 引用仍保存校验 hash，resolve active assets 为 null，list 合并默认和迁移警告
+  ---
+  duration_ms: 158.5428
+  type: 'test'
+  ...
+# Subtest: 未知秘密字段、缺五项、伪音乐路径以及修改失败均不改库
+ok 129 - 未知秘密字段、缺五项、伪音乐路径以及修改失败均不改库
+  ---
+  duration_ms: 55.4012
+  type: 'test'
+  ...
+# Subtest: 目标复制和 JSON 保存失败只清理新受管文件，旧模板保持原样
+ok 130 - 目标复制和 JSON 保存失败只清理新受管文件，旧模板保持原样
+  ---
+  duration_ms: 147.0878
+  type: 'test'
+  ...
+# Subtest: 复制完成后的音乐被改写仍按最初冻结hash失败，不重新登记新字节
+ok 131 - 复制完成后的音乐被改写仍按最初冻结hash失败，不重新登记新字节
+  ---
+  duration_ms: 117.5468
+  type: 'test'
+  ...
+# Subtest: 已保存模板缺 hash 或不完整快照明确拒绝解析，不能按当前字节或默认值补基线
+ok 132 - 已保存模板缺 hash 或不完整快照明确拒绝解析，不能按当前字节或默认值补基线
+  ---
+  duration_ms: 77.8985
+  type: 'test'
+  ...
+# Subtest: 失效默认保留旧个人素材默认，且不改写默认指针
+ok 133 - 失效默认保留旧个人素材默认，且不改写默认指针
+  ---
+  duration_ms: 299.2511
+  type: 'test'
+  ...
+# Subtest: 离线目录保留模板音色，在线明确失效才拒绝
+ok 134 - 离线目录保留模板音色，在线明确失效才拒绝
+  ---
+  duration_ms: 42.7311
+  type: 'test'
+  ...
+# Subtest: 旧默认损坏时整体退回基础配置，不返回半套资源
+ok 135 - 旧默认损坏时整体退回基础配置，不返回半套资源
+  ---
+  duration_ms: 149.3213
+  type: 'test'
+  ...
+# Subtest: 空列表不创建 secrets；创建、重开和删除只暴露公开投影
+ok 136 - 空列表不创建 secrets；创建、重开和删除只暴露公开投影
+  ---
+  duration_ms: 86.1204
+  type: 'test'
+  ...
+# Subtest: Key 保持、替换、清除和无 Key 新连接保持明确语义
+ok 137 - Key 保持、替换、清除和无 Key 新连接保持明确语义
+  ---
+  duration_ms: 136.0195
+  type: 'test'
+  ...
+# Subtest: 旧修订更新和删除不覆盖当前记录，缺失或非法编号明确拒绝
+ok 138 - 旧修订更新和删除不覆盖当前记录，缺失或非法编号明确拒绝
+  ---
+  duration_ms: 114.9312
+  type: 'test'
+  ...
+# Subtest: 名称按 NFKC、去首尾空白和大小写检查重复，自身更名可用
+ok 139 - 名称按 NFKC、去首尾空白和大小写检查重复，自身更名可用
+  ---
+  duration_ms: 103.4994
+  type: 'test'
+  ...
+# Subtest: 非法字段、名称和密钥操作返回静态错误且不创建秘密文件
+ok 140 - 非法字段、名称和密钥操作返回静态错误且不创建秘密文件
+  ---
+  duration_ms: 53.8732
+  type: 'test'
+  ...
+# Subtest: Base URL 只允许绝对 HTTP(S)，拒绝 userinfo、查询、片段和控制字符
+ok 141 - Base URL 只允许绝对 HTTP(S)，拒绝 userinfo、查询、片段和控制字符
+  ---
+  duration_ms: 65.7703
+  type: 'test'
+  ...
+# Subtest: 损坏 JSON、未来版本和非法记录三种操作都保留原始字节且不泄密
+ok 142 - 损坏 JSON、未来版本和非法记录三种操作都保留原始字节且不泄密
+  ---
+  duration_ms: 382.4715
+  type: 'test'
+  ...
+# Subtest: 同实例与不同实例并发保存不丢记录，竞争同修订只有一个更新成功
+ok 143 - 同实例与不同实例并发保存不丢记录，竞争同修订只有一个更新成功
+  ---
+  duration_ms: 585.7584
+  type: 'test'
+  ...
+# Subtest: 独立 Node 进程共享目录锁，新增和修订竞争均无丢失更新
+ok 144 - 独立 Node 进程共享目录锁，新增和修订竞争均无丢失更新
+  ---
+  duration_ms: 873.8728
+  type: 'test'
+  ...
+# Subtest: write 故障回滚更新和删除，清理只属于自身的临时文件
+ok 145 - write 故障回滚更新和删除，清理只属于自身的临时文件
+  ---
+  duration_ms: 57.4678
+  type: 'test'
+  ...
+# Subtest: rename 故障回滚更新和删除，清理只属于自身的临时文件
+ok 146 - rename 故障回滚更新和删除，清理只属于自身的临时文件
+  ---
+  duration_ms: 44.3812
+  type: 'test'
+  ...
+# Subtest: 首次写入失败不产生 secrets，读失败不复述底层错误且队列可恢复
+ok 147 - 首次写入失败不产生 secrets，读失败不复述底层错误且队列可恢复
+  ---
+  duration_ms: 30.0604
+  type: 'test'
+  ...
+# Subtest: 锁超时不强删其他实例的锁或标记，后续可在所有者释放后恢复
+ok 148 - 锁超时不强删其他实例的锁或标记，后续可在所有者释放后恢复
+  ---
+  duration_ms: 12.1159
+  type: 'test'
+  ...
+# Subtest: 旧配音保持规范，秘密字段与未知选择明确拒绝
+ok 149 - 旧配音保持规范，秘密字段与未知选择明确拒绝
+  ---
+  duration_ms: 5.4838
+  type: 'test'
+  ...
+# Subtest: 连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼容
+ok 150 - 连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼容
+  ---
+  duration_ms: 13283.7146
+  type: 'test'
+  ...
+# Subtest: 大小写UUID使用相同连接，引用保护不被大写删除绕过
+ok 151 - 大小写UUID使用相同连接，引用保护不被大写删除绕过
+  ---
+  duration_ms: 522.371
+  type: 'test'
+  ...
+# Subtest: 两个实际Node进程在连接校验与配音/模板保存期间不能交叉删除
+ok 152 - 两个实际Node进程在连接校验与配音/模板保存期间不能交叉删除
+  ---
+  duration_ms: 944.8087
+  type: 'test'
+  ...
+# Subtest: 视频选择返回真实大小；移除后取消选择不会恢复旧视频，可重新选择新文件
+ok 153 - 视频选择返回真实大小；移除后取消选择不会恢复旧视频，可重新选择新文件
+  ---
+  duration_ms: 84.2251
+  type: 'test'
+  ...
+1..153
+# tests 153
+# suites 0
+# pass 153
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104736.95

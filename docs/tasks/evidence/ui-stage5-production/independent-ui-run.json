@@ -1,0 +1,2820 @@
+{
+  "role": "independent tester, no implementation participation",
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802",
+  "pid": 43084,
+  "checks": [
+    {
+      "name": "Enter/blur单提交、Esc恢复、IME确认不提交、失焦紧接视频点击继续真实播放"
+    },
+    {
+      "name": "逐段queued/ready/failed状态、C失败后单段重试、只改B仅B新增Provider调用",
+      "detail": {
+        "calls": 5,
+        "preparingObserved": true
+      }
+    },
+    {
+      "name": "Ctrl+C/V及ClipboardEvent source-only空槽和覆盖槽，保留ID/标签/口播/已就绪音频，文字编辑不劫持",
+      "detail": {
+        "clip": {
+          "keyPrevented": false,
+          "prevented": true,
+          "source": "{\"token\":\"6d334575-6800-4814-beb3-0417f9938c79\",\"inSeconds\":0,\"outSeconds\":1.5}"
+        },
+        "nativeClip": {
+          "copy": false,
+          "paste": false
+        }
+      }
+    },
+    {
+      "name": "改稿迟到响应、删除请求与撤销均不复活旧音频",
+      "detail": {
+        "callsBeforeDelete": 7,
+        "callsAfter": 8
+      }
+    },
+    {
+      "name": "实际事件句界分割及撤销/重做恢复稳定ID与完整编辑关联"
+    },
+    {
+      "name": "3/6/7阶段标准、840×650、125%/150%无原生滚动条且顶底齐平；三画幅真实比例、canvas不遮控件、字幕位置不私调",
+      "detail": {
+        "layouts": 15
+      }
+    },
+    {
+      "name": "发布页明确选择B阶段/0.4秒，删除所选阶段明确重选，UI完整生成三段schema2、MP4及三封面",
+      "detail": {
+        "id": "2026-12-02T07-35-19-015Z-84d4a1e9",
+        "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9",
+        "totalSamples": 187200,
+        "actualVideoFrames": 117,
+        "videoEnd": 3.9,
+        "tailSeconds": 0,
+        "decodedAacSamples": 187200,
+        "finalSha256": "81bcf2bf9f1001ed9ecdfcbc4449fa745577af9a0524202bc363b6954f6b0550",
+        "covers": [
+          {
+            "name": "小红书",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\小红书\\封面.jpg",
+            "bytes": 105375,
+            "sha256": "491bfe2edecf5b5d24341be686fd18f53fa1599dedc79aca9ff0616dc0b87cce"
+          },
+          {
+            "name": "抖音",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\抖音\\封面.jpg",
+            "bytes": 127341,
+            "sha256": "3ab49be342da217ac25ebd9b5a048efa9f6f0460ded0cff7c1aeb25f4ba03984"
+          },
+          {
+            "name": "视频号",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\视频号\\封面.jpg",
+            "bytes": 127341,
+            "sha256": "3ab49be342da217ac25ebd9b5a048efa9f6f0460ded0cff7c1aeb25f4ba03984"
+          }
+        ]
+      }
+    },
+    {
+      "name": "成品继续编辑后另建任务，原meta和final哈希不变"
+    },
+    {
+      "name": "重开schema2真实Edge归档、清自有缓存后仍可真实PCM试听和事件句界分割，零Provider新增"
+    },
+    {
+      "name": "未知schema与旧task.json未来版本实际只读页面、按钮导出可用，记录哈希不变",
+      "detail": {
+        "futureIds": [
+          "2026-12-02T00-00-00-001Z-a1a1a1a1",
+          "2026-12-02T00-00-00-002Z-b2b2b2b2"
+        ]
+      }
+    },
+    {
+      "name": "实际32MiB复制进度、取消归档完成并保留外部源哈希"
+    }
+  ],
+  "layouts": [
+    {
+      "name": "aspect-9:16",
+      "width": 1522,
+      "height": 864,
+      "voice": {
+        "x": 882,
+        "y": 140,
+        "width": 285,
+        "height": 426,
+        "top": 140,
+        "right": 1167,
+        "bottom": 566,
+        "left": 882
+      },
+      "subtitle": {
+        "x": 1183,
+        "y": 140,
+        "width": 315,
+        "height": 426,
+        "top": 140,
+        "right": 1498,
+        "bottom": 566,
+        "left": 1183
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 650,
+        "height": 426,
+        "top": 140,
+        "right": 866,
+        "bottom": 566,
+        "left": 216
+      },
+      "canvas": {
+        "x": 446.59375,
+        "y": 164.6666717529297,
+        "width": 188.80209350585938,
+        "height": 335.65625,
+        "top": 164.6666717529297,
+        "right": 635.3958435058594,
+        "bottom": 500.3229217529297,
+        "left": 446.59375
+      },
+      "controls": {
+        "x": 440.3333435058594,
+        "y": 500.3333435058594,
+        "width": 201.3229217529297,
+        "height": 43,
+        "top": 500.3333435058594,
+        "right": 641.6562652587891,
+        "bottom": 543.3333435058594,
+        "left": 440.3333435058594
+      },
+      "timeline": {
+        "x": 216,
+        "y": 580,
+        "width": 1282,
+        "height": 260,
+        "top": 580,
+        "right": 1498,
+        "bottom": 840,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1330,
+        "height": 864,
+        "top": 0,
+        "right": 1522,
+        "bottom": 864,
+        "left": 192
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1398,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1498,
+        "bottom": 78,
+        "left": 1398
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "aspect-16:9",
+      "width": 1522,
+      "height": 864,
+      "voice": {
+        "x": 882,
+        "y": 140,
+        "width": 285,
+        "height": 426,
+        "top": 140,
+        "right": 1167,
+        "bottom": 566,
+        "left": 882
+      },
+      "subtitle": {
+        "x": 1183,
+        "y": 140,
+        "width": 315,
+        "height": 426,
+        "top": 140,
+        "right": 1498,
+        "bottom": 566,
+        "left": 1183
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 650,
+        "height": 426,
+        "top": 140,
+        "right": 866,
+        "bottom": 566,
+        "left": 216
+      },
+      "canvas": {
+        "x": 440.3333435058594,
+        "y": 275.88543701171875,
+        "width": 201.3125,
+        "height": 113.22917175292969,
+        "top": 275.88543701171875,
+        "right": 641.6458435058594,
+        "bottom": 389.11460876464844,
+        "left": 440.3333435058594
+      },
+      "controls": {
+        "x": 440.3333435058594,
+        "y": 500.3333435058594,
+        "width": 201.3229217529297,
+        "height": 43,
+        "top": 500.3333435058594,
+        "right": 641.6562652587891,
+        "bottom": 543.3333435058594,
+        "left": 440.3333435058594
+      },
+      "timeline": {
+        "x": 216,
+        "y": 580,
+        "width": 1282,
+        "height": 260,
+        "top": 580,
+        "right": 1498,
+        "bottom": 840,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1330,
+        "height": 864,
+        "top": 0,
+        "right": 1522,
+        "bottom": 864,
+        "left": 192
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1398,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1498,
+        "bottom": 78,
+        "left": 1398
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "aspect-1:1",
+      "width": 1522,
+      "height": 864,
+      "voice": {
+        "x": 882,
+        "y": 140,
+        "width": 285,
+        "height": 426,
+        "top": 140,
+        "right": 1167,
+        "bottom": 566,
+        "left": 882
+      },
+      "subtitle": {
+        "x": 1183,
+        "y": 140,
+        "width": 315,
+        "height": 426,
+        "top": 140,
+        "right": 1498,
+        "bottom": 566,
+        "left": 1183
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 650,
+        "height": 426,
+        "top": 140,
+        "right": 866,
+        "bottom": 566,
+        "left": 216
+      },
+      "canvas": {
+        "x": 440.3333435058594,
+        "y": 231.84375,
+        "width": 201.3125,
+        "height": 201.3125,
+        "top": 231.84375,
+        "right": 641.6458435058594,
+        "bottom": 433.15625,
+        "left": 440.3333435058594
+      },
+      "controls": {
+        "x": 440.3333435058594,
+        "y": 500.3333435058594,
+        "width": 201.3229217529297,
+        "height": 43,
+        "top": 500.3333435058594,
+        "right": 641.6562652587891,
+        "bottom": 543.3333435058594,
+        "left": 440.3333435058594
+      },
+      "timeline": {
+        "x": 216,
+        "y": 580,
+        "width": 1282,
+        "height": 260,
+        "top": 580,
+        "right": 1498,
+        "bottom": 840,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1330,
+        "height": 864,
+        "top": 0,
+        "right": 1522,
+        "bottom": 864,
+        "left": 192
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1398,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1498,
+        "bottom": 78,
+        "left": 1398
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "3-standard",
+      "width": 1536,
+      "height": 900,
+      "voice": {
+        "x": 896,
+        "y": 140,
+        "width": 285,
+        "height": 462,
+        "top": 140,
+        "right": 1181,
+        "bottom": 602,
+        "left": 896
+      },
+      "subtitle": {
+        "x": 1197,
+        "y": 140,
+        "width": 315,
+        "height": 462,
+        "top": 140,
+        "right": 1512,
+        "bottom": 602,
+        "left": 1197
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 664,
+        "height": 462,
+        "top": 140,
+        "right": 880,
+        "bottom": 602,
+        "left": 216
+      },
+      "canvas": {
+        "x": 438.4375,
+        "y": 240.9375,
+        "width": 219.125,
+        "height": 219.125,
+        "top": 240.9375,
+        "right": 657.5625,
+        "bottom": 460.0625,
+        "left": 438.4375
+      },
+      "controls": {
+        "x": 438.4375,
+        "y": 536.3333740234375,
+        "width": 219.125,
+        "height": 43,
+        "top": 536.3333740234375,
+        "right": 657.5625,
+        "bottom": 579.3333740234375,
+        "left": 438.4375
+      },
+      "timeline": {
+        "x": 216,
+        "y": 616,
+        "width": 1296,
+        "height": 260,
+        "top": 616,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1412,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1512,
+        "bottom": 78,
+        "left": 1412
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "3-minimum",
+      "width": 840,
+      "height": 650,
+      "voice": {
+        "x": 425,
+        "y": 118,
+        "width": 190,
+        "height": 289,
+        "top": 118,
+        "right": 615,
+        "bottom": 407,
+        "left": 425
+      },
+      "subtitle": {
+        "x": 623,
+        "y": 118,
+        "width": 205,
+        "height": 289,
+        "top": 118,
+        "right": 828,
+        "bottom": 407,
+        "left": 623
+      },
+      "preview": {
+        "x": 172,
+        "y": 118,
+        "width": 245,
+        "height": 289,
+        "top": 118,
+        "right": 417,
+        "bottom": 407,
+        "left": 172
+      },
+      "canvas": {
+        "x": 227.0416717529297,
+        "y": 177.5416717529297,
+        "width": 134.90625,
+        "height": 134.90625,
+        "top": 177.5416717529297,
+        "right": 361.9479217529297,
+        "bottom": 312.4479217529297,
+        "left": 227.0416717529297
+      },
+      "controls": {
+        "x": 227.0416717529297,
+        "y": 351,
+        "width": 134.90625,
+        "height": 37,
+        "top": 351,
+        "right": 361.9479217529297,
+        "bottom": 388,
+        "left": 227.0416717529297
+      },
+      "timeline": {
+        "x": 172,
+        "y": 416,
+        "width": 656,
+        "height": 222,
+        "top": 416,
+        "right": 828,
+        "bottom": 638,
+        "left": 172
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 680,
+        "height": 650,
+        "top": 0,
+        "right": 840,
+        "bottom": 650,
+        "left": 160
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 739.6666870117188,
+        "y": 32,
+        "width": 88.33333587646484,
+        "height": 34,
+        "top": 32,
+        "right": 828.0000228881836,
+        "bottom": 66,
+        "left": 739.6666870117188
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "3-zoom125",
+      "width": 1229,
+      "height": 720,
+      "voice": {
+        "x": 588.800048828125,
+        "y": 132,
+        "width": 285,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 873.800048828125,
+        "bottom": 452.0000305175781,
+        "left": 588.800048828125
+      },
+      "subtitle": {
+        "x": 889.800048828125,
+        "y": 132,
+        "width": 315.0000305175781,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 1204.8000793457031,
+        "bottom": 452.0000305175781,
+        "left": 889.800048828125
+      },
+      "preview": {
+        "x": 216.00001525878906,
+        "y": 132,
+        "width": 356.8000183105469,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 572.8000335693359,
+        "bottom": 452.0000305175781,
+        "left": 216.00001525878906
+      },
+      "canvas": {
+        "x": 319.0166931152344,
+        "y": 199.11668395996094,
+        "width": 150.7583465576172,
+        "height": 150.7583465576172,
+        "top": 199.11668395996094,
+        "right": 469.77503967285156,
+        "bottom": 349.8750305175781,
+        "left": 319.0166931152344
+      },
+      "controls": {
+        "x": 319.00836181640625,
+        "y": 396.2666931152344,
+        "width": 150.77500915527344,
+        "height": 37.000003814697266,
+        "top": 396.2666931152344,
+        "right": 469.7833709716797,
+        "bottom": 433.26669692993164,
+        "left": 319.00836181640625
+      },
+      "timeline": {
+        "x": 216.00001525878906,
+        "y": 462.0000305175781,
+        "width": 988.800048828125,
+        "height": 234.00001525878906,
+        "top": 462.0000305175781,
+        "right": 1204.800064086914,
+        "bottom": 696.0000457763672,
+        "left": 216.00001525878906
+      },
+      "editor": {
+        "x": 192.00001525878906,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720.0000610351562,
+        "top": 0,
+        "right": 1228.800064086914,
+        "bottom": 720.0000610351562,
+        "left": 192.00001525878906
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1104.800048828125,
+        "y": 42.000003814697266,
+        "width": 100.00000762939453,
+        "height": 34,
+        "top": 42.000003814697266,
+        "right": 1204.8000564575195,
+        "bottom": 76.00000381469727,
+        "left": 1104.800048828125
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "3-zoom150",
+      "width": 1024,
+      "height": 600,
+      "voice": {
+        "x": 506,
+        "y": 118,
+        "width": 235,
+        "height": 239,
+        "top": 118,
+        "right": 741,
+        "bottom": 357,
+        "left": 506
+      },
+      "subtitle": {
+        "x": 753,
+        "y": 118,
+        "width": 255,
+        "height": 239,
+        "top": 118,
+        "right": 1008,
+        "bottom": 357,
+        "left": 753
+      },
+      "preview": {
+        "x": 176,
+        "y": 118,
+        "width": 318,
+        "height": 239,
+        "top": 118,
+        "right": 494,
+        "bottom": 357,
+        "left": 176
+      },
+      "canvas": {
+        "x": 279.9166564941406,
+        "y": 164.9166717529297,
+        "width": 110.16666412353516,
+        "height": 110.16666412353516,
+        "top": 164.9166717529297,
+        "right": 390.0833206176758,
+        "bottom": 275.08333587646484,
+        "left": 279.9166564941406
+      },
+      "controls": {
+        "x": 279.90972900390625,
+        "y": 301,
+        "width": 110.18055725097656,
+        "height": 37,
+        "top": 301,
+        "right": 390.0902862548828,
+        "bottom": 338,
+        "left": 279.90972900390625
+      },
+      "timeline": {
+        "x": 176,
+        "y": 366,
+        "width": 832,
+        "height": 222,
+        "top": 366,
+        "right": 1008,
+        "bottom": 588,
+        "left": 176
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 908,
+        "y": 32,
+        "width": 100,
+        "height": 34,
+        "top": 32,
+        "right": 1008,
+        "bottom": 66,
+        "left": 908
+      },
+      "subtitleBottom": "6.51042%"
+    },
+    {
+      "name": "6-standard",
+      "width": 1536,
+      "height": 900,
+      "voice": {
+        "x": 896,
+        "y": 140,
+        "width": 285,
+        "height": 462,
+        "top": 140,
+        "right": 1181,
+        "bottom": 602,
+        "left": 896
+      },
+      "subtitle": {
+        "x": 1197,
+        "y": 140,
+        "width": 315,
+        "height": 462,
+        "top": 140,
+        "right": 1512,
+        "bottom": 602,
+        "left": 1197
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 664,
+        "height": 462,
+        "top": 140,
+        "right": 880,
+        "bottom": 602,
+        "left": 216
+      },
+      "canvas": {
+        "x": 438.4375,
+        "y": 240.9375,
+        "width": 219.125,
+        "height": 219.125,
+        "top": 240.9375,
+        "right": 657.5625,
+        "bottom": 460.0625,
+        "left": 438.4375
+      },
+      "controls": {
+        "x": 438.4375,
+        "y": 536.3333740234375,
+        "width": 219.125,
+        "height": 43,
+        "top": 536.3333740234375,
+        "right": 657.5625,
+        "bottom": 579.3333740234375,
+        "left": 438.4375
+      },
+      "timeline": {
+        "x": 216,
+        "y": 616,
+        "width": 1296,
+        "height": 260,
+        "top": 616,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1412,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1512,
+        "bottom": 78,
+        "left": 1412
+      }
+    },
+    {
+      "name": "6-minimum",
+      "width": 840,
+      "height": 650,
+      "voice": {
+        "x": 425,
+        "y": 118,
+        "width": 190,
+        "height": 289,
+        "top": 118,
+        "right": 615,
+        "bottom": 407,
+        "left": 425
+      },
+      "subtitle": {
+        "x": 623,
+        "y": 118,
+        "width": 205,
+        "height": 289,
+        "top": 118,
+        "right": 828,
+        "bottom": 407,
+        "left": 623
+      },
+      "preview": {
+        "x": 172,
+        "y": 118,
+        "width": 245,
+        "height": 289,
+        "top": 118,
+        "right": 417,
+        "bottom": 407,
+        "left": 172
+      },
+      "canvas": {
+        "x": 227.0416717529297,
+        "y": 177.5416717529297,
+        "width": 134.90625,
+        "height": 134.90625,
+        "top": 177.5416717529297,
+        "right": 361.9479217529297,
+        "bottom": 312.4479217529297,
+        "left": 227.0416717529297
+      },
+      "controls": {
+        "x": 227.0416717529297,
+        "y": 351,
+        "width": 134.90625,
+        "height": 37,
+        "top": 351,
+        "right": 361.9479217529297,
+        "bottom": 388,
+        "left": 227.0416717529297
+      },
+      "timeline": {
+        "x": 172,
+        "y": 416,
+        "width": 656,
+        "height": 222,
+        "top": 416,
+        "right": 828,
+        "bottom": 638,
+        "left": 172
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 680,
+        "height": 650,
+        "top": 0,
+        "right": 840,
+        "bottom": 650,
+        "left": 160
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 739.6666870117188,
+        "y": 32,
+        "width": 88.33333587646484,
+        "height": 34,
+        "top": 32,
+        "right": 828.0000228881836,
+        "bottom": 66,
+        "left": 739.6666870117188
+      }
+    },
+    {
+      "name": "6-zoom125",
+      "width": 1229,
+      "height": 720,
+      "voice": {
+        "x": 588.800048828125,
+        "y": 132,
+        "width": 285,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 873.800048828125,
+        "bottom": 452.0000305175781,
+        "left": 588.800048828125
+      },
+      "subtitle": {
+        "x": 889.800048828125,
+        "y": 132,
+        "width": 315.0000305175781,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 1204.8000793457031,
+        "bottom": 452.0000305175781,
+        "left": 889.800048828125
+      },
+      "preview": {
+        "x": 216.00001525878906,
+        "y": 132,
+        "width": 356.8000183105469,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 572.8000335693359,
+        "bottom": 452.0000305175781,
+        "left": 216.00001525878906
+      },
+      "canvas": {
+        "x": 319.0166931152344,
+        "y": 199.11668395996094,
+        "width": 150.7583465576172,
+        "height": 150.7583465576172,
+        "top": 199.11668395996094,
+        "right": 469.77503967285156,
+        "bottom": 349.8750305175781,
+        "left": 319.0166931152344
+      },
+      "controls": {
+        "x": 319.00836181640625,
+        "y": 396.2666931152344,
+        "width": 150.77500915527344,
+        "height": 37.000003814697266,
+        "top": 396.2666931152344,
+        "right": 469.7833709716797,
+        "bottom": 433.26669692993164,
+        "left": 319.00836181640625
+      },
+      "timeline": {
+        "x": 216.00001525878906,
+        "y": 462.0000305175781,
+        "width": 988.800048828125,
+        "height": 234.00001525878906,
+        "top": 462.0000305175781,
+        "right": 1204.800064086914,
+        "bottom": 696.0000457763672,
+        "left": 216.00001525878906
+      },
+      "editor": {
+        "x": 192.00001525878906,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720.0000610351562,
+        "top": 0,
+        "right": 1228.800064086914,
+        "bottom": 720.0000610351562,
+        "left": 192.00001525878906
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1104.800048828125,
+        "y": 42.000003814697266,
+        "width": 100.00000762939453,
+        "height": 34,
+        "top": 42.000003814697266,
+        "right": 1204.8000564575195,
+        "bottom": 76.00000381469727,
+        "left": 1104.800048828125
+      }
+    },
+    {
+      "name": "6-zoom150",
+      "width": 1024,
+      "height": 600,
+      "voice": {
+        "x": 506,
+        "y": 118,
+        "width": 235,
+        "height": 239,
+        "top": 118,
+        "right": 741,
+        "bottom": 357,
+        "left": 506
+      },
+      "subtitle": {
+        "x": 753,
+        "y": 118,
+        "width": 255,
+        "height": 239,
+        "top": 118,
+        "right": 1008,
+        "bottom": 357,
+        "left": 753
+      },
+      "preview": {
+        "x": 176,
+        "y": 118,
+        "width": 318,
+        "height": 239,
+        "top": 118,
+        "right": 494,
+        "bottom": 357,
+        "left": 176
+      },
+      "canvas": {
+        "x": 279.9166564941406,
+        "y": 164.9166717529297,
+        "width": 110.16666412353516,
+        "height": 110.16666412353516,
+        "top": 164.9166717529297,
+        "right": 390.0833206176758,
+        "bottom": 275.08333587646484,
+        "left": 279.9166564941406
+      },
+      "controls": {
+        "x": 279.90972900390625,
+        "y": 301,
+        "width": 110.18055725097656,
+        "height": 37,
+        "top": 301,
+        "right": 390.0902862548828,
+        "bottom": 338,
+        "left": 279.90972900390625
+      },
+      "timeline": {
+        "x": 176,
+        "y": 366,
+        "width": 832,
+        "height": 222,
+        "top": 366,
+        "right": 1008,
+        "bottom": 588,
+        "left": 176
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "fits": true,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 908,
+        "y": 32,
+        "width": 100,
+        "height": 34,
+        "top": 32,
+        "right": 1008,
+        "bottom": 66,
+        "left": 908
+      }
+    },
+    {
+      "name": "7-standard",
+      "width": 1536,
+      "height": 900,
+      "voice": {
+        "x": 896,
+        "y": 140,
+        "width": 285,
+        "height": 462,
+        "top": 140,
+        "right": 1181,
+        "bottom": 602,
+        "left": 896
+      },
+      "subtitle": {
+        "x": 1197,
+        "y": 140,
+        "width": 315,
+        "height": 462,
+        "top": 140,
+        "right": 1512,
+        "bottom": 602,
+        "left": 1197
+      },
+      "preview": {
+        "x": 216,
+        "y": 140,
+        "width": 664,
+        "height": 462,
+        "top": 140,
+        "right": 880,
+        "bottom": 602,
+        "left": 216
+      },
+      "canvas": {
+        "x": 438.4375,
+        "y": 240.9375,
+        "width": 219.125,
+        "height": 219.125,
+        "top": 240.9375,
+        "right": 657.5625,
+        "bottom": 460.0625,
+        "left": 438.4375
+      },
+      "controls": {
+        "x": 438.4375,
+        "y": 536.3333740234375,
+        "width": 219.125,
+        "height": 43,
+        "top": 536.3333740234375,
+        "right": 657.5625,
+        "bottom": 579.3333740234375,
+        "left": 438.4375
+      },
+      "timeline": {
+        "x": 216,
+        "y": 616,
+        "width": 1296,
+        "height": 260,
+        "top": 616,
+        "right": 1512,
+        "bottom": 876,
+        "left": 216
+      },
+      "editor": {
+        "x": 192,
+        "y": 0,
+        "width": 1344,
+        "height": 900,
+        "top": 0,
+        "right": 1536,
+        "bottom": 900,
+        "left": 192
+      },
+      "fits": false,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1412,
+        "y": 40,
+        "width": 100,
+        "height": 38,
+        "top": 40,
+        "right": 1512,
+        "bottom": 78,
+        "left": 1412
+      }
+    },
+    {
+      "name": "7-minimum",
+      "width": 840,
+      "height": 650,
+      "voice": {
+        "x": 425,
+        "y": 118,
+        "width": 190,
+        "height": 289,
+        "top": 118,
+        "right": 615,
+        "bottom": 407,
+        "left": 425
+      },
+      "subtitle": {
+        "x": 623,
+        "y": 118,
+        "width": 205,
+        "height": 289,
+        "top": 118,
+        "right": 828,
+        "bottom": 407,
+        "left": 623
+      },
+      "preview": {
+        "x": 172,
+        "y": 118,
+        "width": 245,
+        "height": 289,
+        "top": 118,
+        "right": 417,
+        "bottom": 407,
+        "left": 172
+      },
+      "canvas": {
+        "x": 227.0416717529297,
+        "y": 177.5416717529297,
+        "width": 134.90625,
+        "height": 134.90625,
+        "top": 177.5416717529297,
+        "right": 361.9479217529297,
+        "bottom": 312.4479217529297,
+        "left": 227.0416717529297
+      },
+      "controls": {
+        "x": 227.0416717529297,
+        "y": 351,
+        "width": 134.90625,
+        "height": 37,
+        "top": 351,
+        "right": 361.9479217529297,
+        "bottom": 388,
+        "left": 227.0416717529297
+      },
+      "timeline": {
+        "x": 172,
+        "y": 416,
+        "width": 656,
+        "height": 222,
+        "top": 416,
+        "right": 828,
+        "bottom": 638,
+        "left": 172
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 680,
+        "height": 650,
+        "top": 0,
+        "right": 840,
+        "bottom": 650,
+        "left": 160
+      },
+      "fits": false,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 739.6666870117188,
+        "y": 32,
+        "width": 88.33333587646484,
+        "height": 34,
+        "top": 32,
+        "right": 828.0000228881836,
+        "bottom": 66,
+        "left": 739.6666870117188
+      }
+    },
+    {
+      "name": "7-zoom125",
+      "width": 1229,
+      "height": 720,
+      "voice": {
+        "x": 588.800048828125,
+        "y": 132,
+        "width": 285,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 873.800048828125,
+        "bottom": 452.0000305175781,
+        "left": 588.800048828125
+      },
+      "subtitle": {
+        "x": 889.800048828125,
+        "y": 132,
+        "width": 315.0000305175781,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 1204.8000793457031,
+        "bottom": 452.0000305175781,
+        "left": 889.800048828125
+      },
+      "preview": {
+        "x": 216.00001525878906,
+        "y": 132,
+        "width": 356.8000183105469,
+        "height": 320.0000305175781,
+        "top": 132,
+        "right": 572.8000335693359,
+        "bottom": 452.0000305175781,
+        "left": 216.00001525878906
+      },
+      "canvas": {
+        "x": 319.0166931152344,
+        "y": 199.11668395996094,
+        "width": 150.7583465576172,
+        "height": 150.7583465576172,
+        "top": 199.11668395996094,
+        "right": 469.77503967285156,
+        "bottom": 349.8750305175781,
+        "left": 319.0166931152344
+      },
+      "controls": {
+        "x": 319.00836181640625,
+        "y": 396.2666931152344,
+        "width": 150.77500915527344,
+        "height": 37.000003814697266,
+        "top": 396.2666931152344,
+        "right": 469.7833709716797,
+        "bottom": 433.26669692993164,
+        "left": 319.00836181640625
+      },
+      "timeline": {
+        "x": 216.00001525878906,
+        "y": 462.0000305175781,
+        "width": 988.800048828125,
+        "height": 234.00001525878906,
+        "top": 462.0000305175781,
+        "right": 1204.800064086914,
+        "bottom": 696.0000457763672,
+        "left": 216.00001525878906
+      },
+      "editor": {
+        "x": 192.00001525878906,
+        "y": 0,
+        "width": 1036.800048828125,
+        "height": 720.0000610351562,
+        "top": 0,
+        "right": 1228.800064086914,
+        "bottom": 720.0000610351562,
+        "left": 192.00001525878906
+      },
+      "fits": false,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 1104.800048828125,
+        "y": 42.000003814697266,
+        "width": 100.00000762939453,
+        "height": 34,
+        "top": 42.000003814697266,
+        "right": 1204.8000564575195,
+        "bottom": 76.00000381469727,
+        "left": 1104.800048828125
+      }
+    },
+    {
+      "name": "7-zoom150",
+      "width": 1024,
+      "height": 600,
+      "voice": {
+        "x": 506,
+        "y": 118,
+        "width": 235,
+        "height": 239,
+        "top": 118,
+        "right": 741,
+        "bottom": 357,
+        "left": 506
+      },
+      "subtitle": {
+        "x": 753,
+        "y": 118,
+        "width": 255,
+        "height": 239,
+        "top": 118,
+        "right": 1008,
+        "bottom": 357,
+        "left": 753
+      },
+      "preview": {
+        "x": 176,
+        "y": 118,
+        "width": 318,
+        "height": 239,
+        "top": 118,
+        "right": 494,
+        "bottom": 357,
+        "left": 176
+      },
+      "canvas": {
+        "x": 279.9166564941406,
+        "y": 164.9166717529297,
+        "width": 110.16666412353516,
+        "height": 110.16666412353516,
+        "top": 164.9166717529297,
+        "right": 390.0833206176758,
+        "bottom": 275.08333587646484,
+        "left": 279.9166564941406
+      },
+      "controls": {
+        "x": 279.90972900390625,
+        "y": 301,
+        "width": 110.18055725097656,
+        "height": 37,
+        "top": 301,
+        "right": 390.0902862548828,
+        "bottom": 338,
+        "left": 279.90972900390625
+      },
+      "timeline": {
+        "x": 176,
+        "y": 366,
+        "width": 832,
+        "height": 222,
+        "top": 366,
+        "right": 1008,
+        "bottom": 588,
+        "left": 176
+      },
+      "editor": {
+        "x": 160,
+        "y": 0,
+        "width": 864,
+        "height": 600,
+        "top": 0,
+        "right": 1024,
+        "bottom": 600,
+        "left": 160
+      },
+      "fits": false,
+      "overflow": false,
+      "nativeBars": [],
+      "next": {
+        "x": 908,
+        "y": 32,
+        "width": 100,
+        "height": 34,
+        "top": 32,
+        "right": 1008,
+        "bottom": 66,
+        "left": 908
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-queued.png",
+      "bytes": 516042,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-aspect-9-16.png",
+      "bytes": 512924,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-aspect-16-9.png",
+      "bytes": 482789,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-aspect-1-1.png",
+      "bytes": 496671,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-3-standard.png",
+      "bytes": 514840,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-3-minimum.png",
+      "bytes": 254781,
+      "width": 1260,
+      "height": 975
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-3-zoom125.png",
+      "bytes": 550465,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-3-zoom150.png",
+      "bytes": 572615,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-6-standard.png",
+      "bytes": 502915,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-6-minimum.png",
+      "bytes": 251267,
+      "width": 1260,
+      "height": 975
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-6-zoom125.png",
+      "bytes": 527441,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-6-zoom150.png",
+      "bytes": 583380,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-7-standard.png",
+      "bytes": 502283,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-7-minimum.png",
+      "bytes": 244505,
+      "width": 1260,
+      "height": 975
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-7-zoom125.png",
+      "bytes": 541131,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-7-zoom150.png",
+      "bytes": 566015,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-publish-stage2.png",
+      "bytes": 484153,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-cover-reselect.png",
+      "bytes": 354832,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-result.png",
+      "bytes": 544639,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-failure.png",
+      "bytes": 530024,
+      "width": 2304,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-failure.png",
+      "bytes": 1065609,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-failure.png",
+      "bytes": 816097,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-reopen-real-split.png",
+      "bytes": 490874,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-failure.png",
+      "bytes": 511081,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-future-1.png",
+      "bytes": 506995,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-failure.png",
+      "bytes": 504265,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-future-1.png",
+      "bytes": 506995,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-future-2.png",
+      "bytes": 513818,
+      "width": 2283,
+      "height": 1296
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-copy-cancel.png",
+      "bytes": 455055,
+      "width": 2283,
+      "height": 1296
+    }
+  ],
+  "limitations": [
+    "UI provider explicitly offline fixture; no actual acoustic listening in muted window."
+  ],
+  "dist": {
+    "html": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>短视频工作台</title>  <script type=\"module\" crossorigin src=\"./assets/index-BvSMDcqM.js\"></script>\n  <link rel=\"stylesheet\" crossorigin href=\"./assets/index-BJYjcKVR.css\">\n</head><body><div id=\"app\"></div></body></html>\n",
+    "assets": [
+      {
+        "name": "index-BvSMDcqM.js",
+        "sha256": "63e7989aedbdb8228f555dca362179fe2cf309606e33f2fa6832a92c78550f1a"
+      },
+      {
+        "name": "index-BJYjcKVR.css",
+        "sha256": "1963550115975e4685bc62bb87a65aa30b9b91459a04aaad23e3fb44ac22fc82"
+      }
+    ]
+  },
+  "narrationProgress": {
+    "events": [
+      {
+        "draftEpoch": 1,
+        "stageId": "52444c36-cd43-4f1e-8ee8-e69c9e95daee",
+        "speechRevision": 2,
+        "requestId": "2b85a5d3-3c7e-40af-8e82-6637d016cae4",
+        "key": "1d6e707efaaa63276bbd34315e0fb83336ab645c3ec2f4a7b47b672b52705ba3",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "83034fb8-2bc3-4c31-a25e-5acd39bd6e88",
+        "speechRevision": 2,
+        "requestId": "e2676c2e-4a62-4cb0-a50e-4ac53780c4ef",
+        "key": "4ea77552ec4086d195aac98d00705a0c19767371d209934a304271b9c09f2d2e",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "1189cf90-4139-43fc-9438-9532583c9e87",
+        "speechRevision": 2,
+        "requestId": "577df196-70d9-4074-982c-20b948b9bb29",
+        "key": "350a2298eb9156b1ad039bec1b261f1a147bd34419d09c613c76335a0c970298",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "52444c36-cd43-4f1e-8ee8-e69c9e95daee",
+        "speechRevision": 2,
+        "requestId": "2b85a5d3-3c7e-40af-8e82-6637d016cae4",
+        "key": "1d6e707efaaa63276bbd34315e0fb83336ab645c3ec2f4a7b47b672b52705ba3",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "83034fb8-2bc3-4c31-a25e-5acd39bd6e88",
+        "speechRevision": 2,
+        "requestId": "e2676c2e-4a62-4cb0-a50e-4ac53780c4ef",
+        "key": "4ea77552ec4086d195aac98d00705a0c19767371d209934a304271b9c09f2d2e",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "1189cf90-4139-43fc-9438-9532583c9e87",
+        "speechRevision": 2,
+        "requestId": "577df196-70d9-4074-982c-20b948b9bb29",
+        "key": "350a2298eb9156b1ad039bec1b261f1a147bd34419d09c613c76335a0c970298",
+        "status": "queued"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "52444c36-cd43-4f1e-8ee8-e69c9e95daee",
+        "speechRevision": 2,
+        "requestId": "2b85a5d3-3c7e-40af-8e82-6637d016cae4",
+        "key": "1d6e707efaaa63276bbd34315e0fb83336ab645c3ec2f4a7b47b672b52705ba3",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "52444c36-cd43-4f1e-8ee8-e69c9e95daee",
+        "speechRevision": 2,
+        "requestId": "2b85a5d3-3c7e-40af-8e82-6637d016cae4",
+        "key": "1d6e707efaaa63276bbd34315e0fb83336ab645c3ec2f4a7b47b672b52705ba3",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "83034fb8-2bc3-4c31-a25e-5acd39bd6e88",
+        "speechRevision": 2,
+        "requestId": "e2676c2e-4a62-4cb0-a50e-4ac53780c4ef",
+        "key": "4ea77552ec4086d195aac98d00705a0c19767371d209934a304271b9c09f2d2e",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "83034fb8-2bc3-4c31-a25e-5acd39bd6e88",
+        "speechRevision": 2,
+        "requestId": "e2676c2e-4a62-4cb0-a50e-4ac53780c4ef",
+        "key": "4ea77552ec4086d195aac98d00705a0c19767371d209934a304271b9c09f2d2e",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "1189cf90-4139-43fc-9438-9532583c9e87",
+        "speechRevision": 2,
+        "requestId": "577df196-70d9-4074-982c-20b948b9bb29",
+        "key": "350a2298eb9156b1ad039bec1b261f1a147bd34419d09c613c76335a0c970298",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "1189cf90-4139-43fc-9438-9532583c9e87",
+        "speechRevision": 2,
+        "requestId": "577df196-70d9-4074-982c-20b948b9bb29",
+        "key": "350a2298eb9156b1ad039bec1b261f1a147bd34419d09c613c76335a0c970298",
+        "status": "preparing"
+      },
+      {
+        "draftEpoch": 1,
+        "stageId": "1189cf90-4139-43fc-9438-9532583c9e87",
+        "speechRevision": 2,
+        "requestId": "577df196-70d9-4074-982c-20b948b9bb29",
+        "key": "350a2298eb9156b1ad039bec1b261f1a147bd34419d09c613c76335a0c970298",
+        "status": "preparing"
+      }
+    ],
+    "states": [
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "准备中",
+        "排队中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "准备中",
+        "排队中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ],
+      [
+        "1.30s",
+        "1.30s",
+        "准备中"
+      ]
+    ]
+  },
+  "preparingStatusObserved": true,
+  "generated": {
+    "id": "2026-12-02T07-35-19-015Z-84d4a1e9",
+    "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9",
+    "totalSamples": 187200,
+    "actualVideoFrames": 117,
+    "videoEnd": 3.9,
+    "tailSeconds": 0,
+    "decodedAacSamples": 187200,
+    "finalSha256": "81bcf2bf9f1001ed9ecdfcbc4449fa745577af9a0524202bc363b6954f6b0550",
+    "covers": [
+      {
+        "name": "小红书",
+        "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\小红书\\封面.jpg",
+        "bytes": 105375,
+        "sha256": "491bfe2edecf5b5d24341be686fd18f53fa1599dedc79aca9ff0616dc0b87cce"
+      },
+      {
+        "name": "抖音",
+        "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\抖音\\封面.jpg",
+        "bytes": 127341,
+        "sha256": "3ab49be342da217ac25ebd9b5a048efa9f6f0460ded0cff7c1aeb25f4ba03984"
+      },
+      {
+        "name": "视频号",
+        "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\平台素材\\视频号\\封面.jpg",
+        "bytes": 127341,
+        "sha256": "3ab49be342da217ac25ebd9b5a048efa9f6f0460ded0cff7c1aeb25f4ba03984"
+      }
+    ]
+  },
+  "previousRun": {
+    "pid": 43872,
+    "exit": {
+      "pid": 43872,
+      "code": 0,
+      "signal": null
+    },
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at main (D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\ui-stage5-independent.cjs:152:391)"
+  },
+  "realEvidence": {
+    "tasks": [
+      {
+        "id": "2026-12-02T07-11-35-061Z-ed95aee8",
+        "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8",
+        "totalSamples": 1037952,
+        "actualVideoFrames": 649,
+        "videoEnd": 21.633333,
+        "tailSeconds": 0.00933300000000159,
+        "decodedAacSamples": 1037952,
+        "finalSha256": "69b813363daf4b708a6c948a5a809584cf9c5c5077e3853cb870054764cda0ad",
+        "covers": [
+          {
+            "name": "小红书",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\小红书\\封面.jpg",
+            "bytes": 55565,
+            "sha256": "f20c860493f9c87735ad5eb8f7a45058e5e331a5050924493ab5f39deb4608e5"
+          },
+          {
+            "name": "抖音",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\抖音\\封面.jpg",
+            "bytes": 63725,
+            "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+          },
+          {
+            "name": "视频号",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-11-35-061Z-ed95aee8\\平台素材\\视频号\\封面.jpg",
+            "bytes": 63725,
+            "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+          }
+        ]
+      },
+      {
+        "id": "2026-12-02T07-12-16-766Z-dd5f6c29",
+        "folder": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29",
+        "totalSamples": 1140480,
+        "actualVideoFrames": 713,
+        "videoEnd": 23.766667,
+        "tailSeconds": 0.0066670000000002005,
+        "decodedAacSamples": 1140480,
+        "finalSha256": "e69725c708d99f086254a3ce800863803b333f26d75edf4e239798a455489c4c",
+        "covers": [
+          {
+            "name": "小红书",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\小红书\\封面.jpg",
+            "bytes": 55565,
+            "sha256": "f20c860493f9c87735ad5eb8f7a45058e5e331a5050924493ab5f39deb4608e5"
+          },
+          {
+            "name": "抖音",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\抖音\\封面.jpg",
+            "bytes": 63725,
+            "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+          },
+          {
+            "name": "视频号",
+            "path": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-real-task\\fba288e0-61e1-431f-9275-a48a12cba197\\archive\\2026-12-02T07-12-16-766Z-dd5f6c29\\平台素材\\视频号\\封面.jpg",
+            "bytes": 63725,
+            "sha256": "2cc7e37447348eda872982d32e9ffcc8945cde1181bdad525d033a46886f9ef0"
+          }
+        ]
+      }
+    ],
+    "onlyBChanged": true,
+    "additionalRealTtsFromProducer": 1,
+    "independentNetworkCalls": 0
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802",
+    "pid": 43084,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 5936,
+        "title": "短视频工作台",
+        "size": [
+          1522,
+          864
+        ],
+        "bounds": {
+          "x": 85,
+          "y": 59,
+          "width": 1537,
+          "height": 901
+        },
+        "contentBounds": {
+          "x": 93,
+          "y": 89,
+          "width": 1522,
+          "height": 864
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-write-8070896f-43d7-4836-9bbf-e2024c28c02f",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-thumbnails",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-thumbnails\\d23b48dd-a4a1-489e-8b68-d4074369c1b1.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-thumbnails\\c0e7b5e2ad9507fd72c3e94cd9feca2cd6c269570bea0c46141c9360022c7f19.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-locks",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-locks\\2026-12-02T00-00-00-001Z-a1a1a1a1",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\.studio-write-0fa7b2d0-4452-4f63-be34-c9b7da5c10a5",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读\\成片.mp4",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读\\小红书-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读\\抖音-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读\\视频号-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-future-1.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-locks\\2026-12-02T00-00-00-002Z-b2b2b2b2",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\.studio-write-5e1cec0a-d098-4a60-85a1-805e84518908",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读\\成片.mp4",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读\\小红书-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读\\抖音-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读\\视频号-封面.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-future-2.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\task-locks\\2026-12-02T07-45-15-388Z-59035d1f",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\app-data\\short-video-desktop\\studio-settings.json.lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-write-4f53586a-4162-4fef-b7c7-806eaec7c25a",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-stage-43604d24-e55b-4a8a-88d3-3f4e0fabc955",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-stage-43604d24-e55b-4a8a-88d3-3f4e0fabc955\\.studio-owner",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-stage-43604d24-e55b-4a8a-88d3-3f4e0fabc955\\原片",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\.studio-stage-43604d24-e55b-4a8a-88d3-3f4e0fabc955\\原片\\source-8e8dc856-0797-49ca-a141-486ee3f87abf.mp4",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\screenshots\\independent-copy-cancel.png"
+    ],
+    "outsideWrites": [],
+    "shell": [
+      {
+        "method": "openPath",
+        "args": [
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-1-1796197493097\\未知未来只读"
+        ]
+      },
+      {
+        "method": "openPath",
+        "args": [
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\exports\\future-2-1796197496044\\旧格式未来只读"
+        ]
+      }
+    ],
+    "dialogs": [
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": "选择成品导出目录"
+      },
+      {
+        "type": "open",
+        "title": ""
+      }
+    ],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-6d334575-6800-4814-beb3-0417f9938c79.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-02776f47-251a-4103-98ba-f4629b7bafaa.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-6d334575-6800-4814-beb3-0417f9938c79.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-02776f47-251a-4103-98ba-f4629b7bafaa.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\fixtures\\independent-copy-large.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\fixtures\\independent-copy-large.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-6d334575-6800-4814-beb3-0417f9938c79.mp4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\8b485b32-d6f5-41a4-bbf7-2118aaca9802\\documents\\短视频工作台\\任务\\2026-12-02T07-35-19-015Z-84d4a1e9\\原片\\source-02776f47-251a-4103-98ba-f4629b7bafaa.mp4"
+        ]
+      }
+    ]
+  },
+  "exit": {
+    "pid": 43084,
+    "code": 0,
+    "signal": null
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "passed": true,
+  "providerCalls": 1,
+  "results": [
+    {
+      "mode": "color",
+      "points": {
+        "outside": [
+          192,
+          192,
+          192
+        ],
+        "bottom": [
+          192,
+          192,
+          192
+        ],
+        "padding": [
+          75,
+          75,
+          75
+        ],
+        "corner": [
+          192,
+          192,
+          192
+        ]
+      },
+      "box": {
+        "left": 407.8125,
+        "top": 918.84375,
+        "width": 264.375,
+        "height": 90.84375,
+        "paddingX": 33.75,
+        "paddingY": 16.875,
+        "radius": 16.875,
+        "lineHeight": 57.09375,
+        "lines": [
+          "字幕测试。"
+        ]
+      },
+      "samples": 59376,
+      "frames": 38,
+      "tail": 0.029666666666666508,
+      "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\actual-media\\color\\pixel-check.png"
+    },
+    {
+      "mode": "image",
+      "points": {
+        "outside": [
+          192,
+          192,
+          192
+        ],
+        "bottom": [
+          192,
+          192,
+          192
+        ],
+        "padding": [
+          203,
+          148,
+          146
+        ],
+        "corner": [
+          192,
+          192,
+          192
+        ]
+      },
+      "box": {
+        "left": 407.8125,
+        "top": 918.84375,
+        "width": 264.375,
+        "height": 90.84375,
+        "paddingX": 33.75,
+        "paddingY": 16.875,
+        "radius": 16.875,
+        "lineHeight": 57.09375,
+        "lines": [
+          "字幕测试。"
+        ]
+      },
+      "samples": 59376,
+      "frames": 38,
+      "tail": 0.029666666666666508,
+      "frame": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48\\actual-media\\image\\pixel-check.png"
+    }
+  ],
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage5-mask\\c8809287-c39b-4afc-a929-e483f695ab48"
+}

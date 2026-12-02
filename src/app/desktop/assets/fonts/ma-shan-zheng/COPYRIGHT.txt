@@ -1,0 +1,5 @@
+Copyright 2018 The MaShanZheng Project Authors (https://github.com/googlefonts/mashanzheng)
+
+Source: https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/mashanzheng/MaShanZheng-Regular.ttf
+License: OFL-1.1 (see OFL.txt)
+Original unmodified font file; no subsetting, conversion or renaming.

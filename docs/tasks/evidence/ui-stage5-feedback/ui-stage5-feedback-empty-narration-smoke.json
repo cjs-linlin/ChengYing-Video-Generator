@@ -1,0 +1,485 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3",
+  "pid": 42508,
+  "role": "independent tester, no product implementation",
+  "checks": [
+    {
+      "name": "最终bundle六段最小窗口smoke"
+    },
+    {
+      "name": "P3未准备配音时不显示无意义的scrub/clock"
+    }
+  ],
+  "layouts": [
+    {
+      "label": "final-six-minimum",
+      "width": 840,
+      "height": 650,
+      "overflow": false,
+      "toolbar": {
+        "x": 172,
+        "y": 32,
+        "width": 656,
+        "height": 34,
+        "top": 32,
+        "right": 828,
+        "bottom": 66,
+        "left": 172
+      },
+      "workspace": {
+        "x": 172,
+        "y": 75,
+        "width": 656,
+        "height": 310,
+        "top": 75,
+        "right": 828,
+        "bottom": 385,
+        "left": 172
+      },
+      "timeline": {
+        "x": 172,
+        "y": 394,
+        "width": 656,
+        "height": 244,
+        "top": 394,
+        "right": 828,
+        "bottom": 638,
+        "left": 172
+      },
+      "voice": {
+        "x": 425,
+        "y": 75,
+        "width": 190,
+        "height": 310,
+        "top": 75,
+        "right": 615,
+        "bottom": 385,
+        "left": 425
+      },
+      "subtitle": {
+        "x": 623,
+        "y": 75,
+        "width": 205,
+        "height": 310,
+        "top": 75,
+        "right": 828,
+        "bottom": 385,
+        "left": 623
+      },
+      "canvas": {
+        "x": 228.96875,
+        "y": 96,
+        "width": 131.0625,
+        "height": 233,
+        "top": 96,
+        "right": 360.03125,
+        "bottom": 329,
+        "left": 228.96875
+      },
+      "controls": {
+        "x": 221.8541717529297,
+        "y": 329,
+        "width": 145.2916717529297,
+        "height": 37,
+        "top": 329,
+        "right": 367.1458435058594,
+        "bottom": 366,
+        "left": 221.8541717529297
+      },
+      "viewportFits": true,
+      "columns": [
+        {
+          "column": {
+            "x": 225.6666717529297,
+            "y": 441.66668701171875,
+            "width": 89.77083587646484,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 315.43750762939453,
+            "bottom": 628.3333587646484,
+            "left": 225.6666717529297
+          },
+          "rows": {
+            "x": 225.6666717529297,
+            "y": 469.66668701171875,
+            "width": 89.77083587646484,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 315.43750762939453,
+            "bottom": 628.3333587646484,
+            "left": 225.6666717529297
+          },
+          "cell": {
+            "x": 228.33334350585938,
+            "y": 560.4271240234375,
+            "width": 84.4375,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 312.7708435058594,
+            "bottom": 625.6562957763672,
+            "left": 228.33334350585938
+          },
+          "text": {
+            "x": 233,
+            "y": 566.09375,
+            "width": 75.10417175292969,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 308.1041717529297,
+            "bottom": 599.9895858764648,
+            "left": 233
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": false
+        },
+        {
+          "column": {
+            "x": 319.4375,
+            "y": 441.66668701171875,
+            "width": 89.78125,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 409.21875,
+            "bottom": 628.3333587646484,
+            "left": 319.4375
+          },
+          "rows": {
+            "x": 319.4375,
+            "y": 469.66668701171875,
+            "width": 89.78125,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 409.21875,
+            "bottom": 628.3333587646484,
+            "left": 319.4375
+          },
+          "cell": {
+            "x": 322.10418701171875,
+            "y": 560.4271240234375,
+            "width": 84.44792175292969,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 406.55210876464844,
+            "bottom": 625.6562957763672,
+            "left": 322.10418701171875
+          },
+          "text": {
+            "x": 326.7708435058594,
+            "y": 566.09375,
+            "width": 75.11458587646484,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 401.8854293823242,
+            "bottom": 599.9895858764648,
+            "left": 326.7708435058594
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": false
+        },
+        {
+          "column": {
+            "x": 413.21875,
+            "y": 441.66668701171875,
+            "width": 89.78125,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 503,
+            "bottom": 628.3333587646484,
+            "left": 413.21875
+          },
+          "rows": {
+            "x": 413.21875,
+            "y": 469.66668701171875,
+            "width": 89.78125,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 503,
+            "bottom": 628.3333587646484,
+            "left": 413.21875
+          },
+          "cell": {
+            "x": 415.88543701171875,
+            "y": 560.4271240234375,
+            "width": 84.44792175292969,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 500.33335876464844,
+            "bottom": 625.6562957763672,
+            "left": 415.88543701171875
+          },
+          "text": {
+            "x": 420.5520935058594,
+            "y": 566.09375,
+            "width": 75.11458587646484,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 495.6666793823242,
+            "bottom": 599.9895858764648,
+            "left": 420.5520935058594
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": false
+        },
+        {
+          "column": {
+            "x": 507,
+            "y": 441.66668701171875,
+            "width": 89.77083587646484,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 596.7708358764648,
+            "bottom": 628.3333587646484,
+            "left": 507
+          },
+          "rows": {
+            "x": 507,
+            "y": 469.66668701171875,
+            "width": 89.77083587646484,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 596.7708358764648,
+            "bottom": 628.3333587646484,
+            "left": 507
+          },
+          "cell": {
+            "x": 509.66668701171875,
+            "y": 560.4271240234375,
+            "width": 84.4375,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 594.1041870117188,
+            "bottom": 625.6562957763672,
+            "left": 509.66668701171875
+          },
+          "text": {
+            "x": 514.3333740234375,
+            "y": 566.09375,
+            "width": 75.10417175292969,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 589.4375457763672,
+            "bottom": 599.9895858764648,
+            "left": 514.3333740234375
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": false
+        },
+        {
+          "column": {
+            "x": 600.7708740234375,
+            "y": 441.66668701171875,
+            "width": 89.78125,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 690.5521240234375,
+            "bottom": 628.3333587646484,
+            "left": 600.7708740234375
+          },
+          "rows": {
+            "x": 600.7708740234375,
+            "y": 469.66668701171875,
+            "width": 89.78125,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 690.5521240234375,
+            "bottom": 628.3333587646484,
+            "left": 600.7708740234375
+          },
+          "cell": {
+            "x": 603.4375,
+            "y": 560.4271240234375,
+            "width": 84.44792175292969,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 687.8854217529297,
+            "bottom": 625.6562957763672,
+            "left": 603.4375
+          },
+          "text": {
+            "x": 608.1041870117188,
+            "y": 566.09375,
+            "width": 75.11458587646484,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 683.2187728881836,
+            "bottom": 599.9895858764648,
+            "left": 608.1041870117188
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": false
+        },
+        {
+          "column": {
+            "x": 694.5521240234375,
+            "y": 441.66668701171875,
+            "width": 89.78125,
+            "height": 186.6666717529297,
+            "top": 441.66668701171875,
+            "right": 784.3333740234375,
+            "bottom": 628.3333587646484,
+            "left": 694.5521240234375
+          },
+          "rows": {
+            "x": 694.5521240234375,
+            "y": 469.66668701171875,
+            "width": 89.78125,
+            "height": 158.6666717529297,
+            "top": 469.66668701171875,
+            "right": 784.3333740234375,
+            "bottom": 628.3333587646484,
+            "left": 694.5521240234375
+          },
+          "cell": {
+            "x": 697.21875,
+            "y": 560.4271240234375,
+            "width": 84.44792175292969,
+            "height": 65.22917175292969,
+            "top": 560.4271240234375,
+            "right": 781.6666717529297,
+            "bottom": 625.6562957763672,
+            "left": 697.21875
+          },
+          "text": {
+            "x": 701.8854370117188,
+            "y": 566.09375,
+            "width": 75.11458587646484,
+            "height": 33.895835876464844,
+            "top": 566.09375,
+            "right": 777.0000228881836,
+            "bottom": 599.9895858764648,
+            "left": 701.8854370117188
+          },
+          "lineHeight": 14,
+          "font": 10,
+          "overflow": false,
+          "clamp": "2",
+          "selected": true
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\screenshots\\feedback-final-six-minimum.png",
+      "bytes": 224461,
+      "width": 1260,
+      "height": 975
+    }
+  ],
+  "limitations": [
+    "SiliconFlow has no real user key. No paid synthesis or provider-network call is made. Narration uses the explicit offline harness provider; final rendering uses local production FFmpeg."
+  ],
+  "dist": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>短视频工作台</title>  <script type=\"module\" crossorigin src=\"./assets/index-Bl0vQUSq.js\"></script>\n  <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CLlKAwJ1.css\">\n</head><body><div id=\"app\"></div></body></html>\n",
+  "hashes": [
+    {
+      "name": "index-Bl0vQUSq.js",
+      "sha256": "77fe057b01fea8633a752d26276056a0b12683e62a59a02dfd653d9a00cbee79"
+    },
+    {
+      "name": "index-CLlKAwJ1.css",
+      "sha256": "c9836a6e6828552f12fd113cec92ae2fc10f3b3ffaf0274c5fe965fd5b31699d"
+    }
+  ],
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3",
+    "pid": 42508,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 23280,
+        "title": "短视频工作台",
+        "size": [
+          840,
+          650
+        ],
+        "bounds": {
+          "x": 203,
+          "y": 59,
+          "width": 855,
+          "height": 688
+        },
+        "contentBounds": {
+          "x": 211,
+          "y": 89,
+          "width": 840,
+          "height": 650
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\464d2e2c-f2d8-4517-833d-18f9b32804bc.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\95cf5cea-8e0e-48ff-a44d-36a2cf2e6083.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\31d8352c-af0b-4809-b19a-cb5bc1b4ad85.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\da1688b3-6c79-413c-88f2-0cb7f2599776.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\8fbbb0da-efa2-4b07-aea4-6cae841c9308.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\2eaa28be-7796-476a-a16f-1f3b9dc829d3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\8610e8de-7dd6-4818-9e69-4c8b4019b9c5.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\96a802ec-2698-4d11-b0eb-4908091e3be4.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\music\\826205a0-b0e4-46ce-a02f-74d6cedf1dc1.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\library-eb26c09e-3832-4b6b-9b69-362db564c1f3.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\screenshots\\feedback-final-six-minimum.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--probe",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\f9feb891-e083-43d0-ab34-5d2fa3aaefd3\\fixtures\\示例视频.mp4"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "exit": {
+    "pid": 42508,
+    "code": 0,
+    "signal": null
+  },
+  "logs": {
+    "stdout": "\r\n",
+    "stderr": ""
+  }
+}

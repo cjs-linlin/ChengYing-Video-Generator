@@ -1,4 +1,8 @@
 <script setup>
+import { DEFAULT_COVER_FONT, ensureBuiltinCoverFont } from './cover-fonts.mjs';
+import { subtitleBoxPreviewStyle, subtitleMaskPreviewStyle } from './subtitle-mask.mjs';
+import { coverMaskStyle, isImageCoverMask } from './cover-mask.mjs';
+import { ttsProfileFromVoice } from './tts-profile.mjs';
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { voiceLabel } from './voice-label.js';
 import { ElMessageBox } from 'element-plus';
@@ -11,32 +15,34 @@ import HomePagination from './home/HomePagination.vue';
 import StudioIcon from './StudioIcon.vue';
 import './library/library-theme.css';
 import TtsConnectionsDialog from './TtsConnectionsDialog.vue';
-const props=defineProps({voices:{type:Array,default:()=>[]},fonts:{type:Array,default:()=>[]},projectMusic:{type:Array,default:()=>[]},externalError:{type:String,default:''},coverTitle:{type:String,default:''},hasCoverVideo:Boolean,previewVideoUrl:{type:String,default:''},disabled:Boolean});
+import { feedbackRef, useToastFeedback } from './feedback/useToastFeedback.mjs';
+const props=defineProps({initialTab:{type:String,default:'template'},voices:{type:Array,default:()=>[]},fonts:{type:Array,default:()=>[]},projectMusic:{type:Array,default:()=>[]},externalError:{type:String,default:''},coverTitle:{type:String,default:''},hasCoverVideo:Boolean,previewVideoUrl:{type:String,default:''},disabled:Boolean});
 const emit=defineEmits(['changed','use','use-template','dirty']);
 const libraryMessages={confirm:(text,title,options)=>ElMessageBox.confirm(text,title,{...options,customClass:'library-floating'}),prompt:(text,title,options)=>ElMessageBox.prompt(text,title,{...options,customClass:'library-floating'})};
 const clone=value=>JSON.parse(JSON.stringify(value));
 const defaults={
  voice:{voice:'zh-CN-XiaoxiaoNeural',rate:1},
  subtitle:{enabled:true,font:'Microsoft YaHei',size:14,color:'white',position:'bottom',maskEnabled:true,maskMode:'color',maskColor:'#000000',maskOpacity:50,maskImageId:null},
- music:{enabled:false,sourcePath:null,volume:.1,speed:1},
- cover:{maskMode:'white',maskOpacity:50,maskImageId:null,ipImageId:null,logoPosition:'right',logoSize:22,titlePosition:'middle',titleAlign:'center',titleColor:'#161616',titleFont:'Microsoft YaHei',customFontId:null,titleSize:84,titleWeight:'normal',titleOutline:true,titleEffect:'plain'}
+ music:{enabled:false,sourcePath:null,volume:.15,speed:1,fadeOut:1.5,category:'通用'},
+ cover:{maskMode:'bottom-gradient',maskColor:'#000000',maskOpacity:50,maskImageId:null,ipImageId:null,logoPosition:'right',logoSize:22,titlePosition:'middle',titleAlign:'center',titleColor:'#FFFFFF',titleFont:DEFAULT_COVER_FONT,customFontId:null,titleSize:84,titleWeight:'bold',titleOutline:true,titleEffect:'plain'}
 };
 const newTemplate=()=>({...clone(defaults),videoAspect:'9:16'});
 const tabs=[{id:'template',label:'成套模板'},{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面'},{id:'images',label:'图片素材'}];
 const sections=[{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面样式'},{id:'aspect',label:'视频比例'}];
 const types={template:'成套模板',voice:'配音配置',subtitle:'字幕样式',music:'背景音乐',cover:'封面样式'};
-const type=ref('template'),section=ref('voice'),data=ref({configs:[],images:[],fonts:[],templates:[],defaultTemplateId:null,warnings:[]});
+const type=ref(tabs.some(tab=>tab.id===props.initialTab)?props.initialTab:'template'),section=ref('voice'),data=ref({configs:[],images:[],fonts:[],templates:[],defaultTemplateId:null,warnings:[]});
 const loading=ref(false),saving=ref(false),mutating=ref(false),assetBusy=ref(false),musicBusy=ref(false),editing=ref(false),editId=ref(null),editRevision=ref(null),name=ref('');
-const draft=reactive({}),templateSettings=reactive(newTemplate()),selectedPreset=ref(''),imageFilter=ref('all'),notice=ref(''),error=ref(''),previewWarning=ref(''),baseline=ref('');
+const draft=reactive({}),templateSettings=reactive(newTemplate()),selectedPreset=ref(''),imageFilter=ref('all'),notice = feedbackRef(''),error = feedbackRef(''),previewWarning = feedbackRef(''),baseline=ref('');
 const selectedMusic=ref(false),musicPreview=ref(''),voicePreview=ref(''),previewBusy=ref(false),voiceAudio=ref(null),musicAudio=ref(null),editorVersion=ref(0);
 const connections=ref([]),connectionsOpen=ref(false),connectionsWarning=ref('');let connectionListRequest=0;
 const coverPreviewPlatform=ref('xiaohongshu'),renderedCover=ref(''),coverRenderBusy=ref(false),coverRenderError=ref('');
 let disposed=false,voiceRequest=0,musicRequest=0,fontRequest=0,listRequest=0,coverRevision=0,coverTimer=null,coverRunning=false,previewFace=null;
 const isTemplate=computed(()=>type.value==='template');
+const musicFilter=ref('all');
 const activeSection=computed(()=>isTemplate.value?section.value:type.value);
 const activeDraft=computed(()=>isTemplate.value?templateSettings[section.value]||{}:draft);
 const locked=computed(()=>props.disabled||saving.value||mutating.value||assetBusy.value||musicBusy.value||connectionsOpen.value);
-const current=computed(()=>isTemplate.value?data.value.templates:data.value.configs.filter(item=>item.type===type.value));
+const current=computed(()=>isTemplate.value?data.value.templates:data.value.configs.filter(item=>item.type===type.value&&(type.value!=='music'||musicFilter.value==='all'||item.settings.category===musicFilter.value)));
 const presetOptions=computed(()=>data.value.configs.filter(item=>item.type===activeSection.value));
 const images=computed(()=>data.value.images.filter(item=>imageFilter.value==='all'||item.category===imageFilter.value));
 const currentPage=ref(1),listAudio=ref(null),listAudioUrl=ref(''),listAuditionBusy=ref(false),auditioningId=ref(''),imagePreview=ref(null);
@@ -44,21 +50,21 @@ let listAuditionRequest=0;
 const listItems=computed(()=>type.value==='images'?images.value:current.value);
 const pageCount=computed(()=>Math.max(1,Math.ceil(listItems.value.length/8)));
 const visibleItems=computed(()=>listItems.value.slice((currentPage.value-1)*8,currentPage.value*8));
-const gridRows=computed(()=>Math.min(2,Math.max(1,Math.ceil(visibleItems.value.length/4))));
 watch(pageCount,count=>{currentPage.value=Math.min(currentPage.value,count);},{flush:'sync'});
 watch([type,imageFilter],()=>{currentPage.value=1;});
+watch(musicFilter,()=>{currentPage.value=1;});
 watch([type,currentPage,imageFilter],invalidateListAudio);
 function invalidateListAudio(){listAuditionRequest++;listAuditionBusy.value=false;auditioningId.value='';listAudioUrl.value='';listAudio.value?.pause();}
-function selectItem(item){if(locked.value)return;if(type.value==='images'){if(!item.missing)imagePreview.value=item;}else if(isTemplate.value)useTemplate(item);else if(!item.unavailableReason&&!item.missingAssets?.length)emit('use',item);}
+function selectItem(item){if(locked.value)return;if(type.value==='images'){if(!item.missing)imagePreview.value=item;}else if(isTemplate.value)edit(item);else if(!item.unavailableReason&&!item.missingAssets?.length)emit('use',item);}
 function listUnavailable(item){return type.value==='images'?item.missing:isTemplate.value?templateUnavailable(item):!!(item.unavailableReason||item.missingAssets?.length);}
 function listStatus(item){return type.value==='images'?(item.missing?'文件缺失':''):isTemplate.value?(templateUnavailable(item)?templateIssue(item):''):item.unavailableReason|| (item.missingAssets?.length?'素材缺失':'');}
 function listSummary(item){return type.value==='images'?(item.category==='ip'?'IP 图片':'背景图'):isTemplate.value?bundleSummary(item):cardSummary(item);}
-function listAuditionDisabled(item,kind){const settings=isTemplate.value?item.settings?.[kind]:item.settings;return locked.value||listUnavailable(item)||(kind==='voice'?settings?.provider==='connection':!settings?.enabled||!item.previewUrl);}
+function listAuditionDisabled(item,kind){const settings=isTemplate.value?item.settings?.[kind]:item.settings;return locked.value||listUnavailable(item)||(kind==='voice'?settings?.provider==='connection'&&!connections.value.some(connection=>connection.id===settings.connectionId&&connection.implemented&&connection.hasKey):!settings?.enabled||!item.previewUrl);}
 async function auditionListItem(item,kind){
  if(listAuditionDisabled(item,kind))return;invalidateListAudio();stopAudio();const request=++listAuditionRequest;listAuditionBusy.value=true;auditioningId.value=item.id;error.value='';
  const settings=isTemplate.value?item.settings[kind]:item.settings;
  const valid=()=>!disposed&&!editing.value&&request===listAuditionRequest;
- try{let url=item.previewUrl;if(kind==='voice'){const result=await window.studio.previewVoice(settings.voice,settings.rate);if(!valid())return;if(result.error)throw new Error(result.error);url=result.url;}if(!url)throw new Error('试听文件不可用');listAudioUrl.value=url;await nextTick();if(!valid())return;listAudio.value.volume=kind==='music'?Math.max(0,Math.min(1,settings.volume)):1;listAudio.value.playbackRate=kind==='music'?settings.speed:1;listAudio.value.preservesPitch=true;await listAudio.value.play();}
+ try{let url=item.previewUrl;if(kind==='voice'){const result=await window.studio.previewVoice(settings.voice,settings.rate,ttsProfileFromVoice(settings));if(!valid())return;if(result.error)throw new Error(result.error);url=result.url;}if(!url)throw new Error('试听文件不可用');listAudioUrl.value=url;await nextTick();if(!valid())return;listAudio.value.volume=kind==='music'?Math.max(0,Math.min(1,settings.volume)):1;listAudio.value.playbackRate=kind==='music'?settings.speed:1;listAudio.value.preservesPitch=true;await listAudio.value.play();}
  catch(e){if(valid()){error.value='试听失败：'+e.message;auditioningId.value='';}}
  finally{if(valid())listAuditionBusy.value=false;}
 }
@@ -67,8 +73,8 @@ const ipImages=computed(()=>data.value.images.filter(item=>item.category==='ip')
 const cover=computed(()=>isTemplate.value?templateSettings.cover:type.value==='cover'?draft:defaults.cover);
 const subtitle=computed(()=>isTemplate.value?templateSettings.subtitle:type.value==='subtitle'?draft:defaults.subtitle);
 const voice=computed(()=>isTemplate.value?templateSettings.voice:draft);
-const voiceUnavailable=computed(()=>voice.value?.provider==='connection');
-function voiceName(settings){return settings?.provider==='connection' ? (connections.value.find(item=>item.id===settings.connectionId)?.name||'第三方连接')+' · 未接入' : voiceLabel(props.voices.find(item=>item.id===settings?.voice)||settings?.voice);}
+const voiceUnavailable=computed(()=>voice.value?.provider==='connection'&&!connections.value.some(item=>item.id===voice.value.connectionId&&item.implemented&&item.hasKey));
+function voiceName(settings){return settings?.provider==='connection' ? (connections.value.find(item=>item.id===settings.connectionId)?.name||'第三方连接')+' · 硅基流动' : voiceLabel(props.voices.find(item=>item.id===settings?.voice)||settings?.voice);}
 const music=computed(()=>isTemplate.value?templateSettings.music:draft);
 const videoAspect=computed(()=>isTemplate.value?templateSettings.videoAspect:'9:16');
 const hasCoverPreview=computed(()=>editing.value&&(type.value==='cover'||(isTemplate.value&&activeSection.value==='cover')));
@@ -123,7 +129,7 @@ function fillFromPreset(id){
 }
 function normalizedSettings(){
  const settings=clone(isTemplate.value?templateSettings:draft),coverSettings=isTemplate.value?settings.cover:type.value==='cover'?settings:null,subtitleSettings=isTemplate.value?settings.subtitle:type.value==='subtitle'?settings:null,musicSettings=isTemplate.value?settings.music:type.value==='music'?settings:null;
- if(coverSettings){if(coverSettings.maskMode!=='custom')coverSettings.maskImageId=null;coverSettings.ipImageId||=null;if(coverSettings.titleFont!=='custom')coverSettings.customFontId=null;}
+ if(coverSettings){if(!isImageCoverMask(coverSettings.maskMode))coverSettings.maskImageId=null;coverSettings.ipImageId||=null;if(coverSettings.titleFont!=='custom')coverSettings.customFontId=null;}
  if(subtitleSettings&&subtitleSettings.maskMode!=='image')subtitleSettings.maskImageId=null;
  if(musicSettings&&selectedMusic.value)musicSettings.sourcePath='selected';return settings;
 }
@@ -161,7 +167,7 @@ function cardSummary(item){
  if(item.type==='voice')return voiceName(settings)+' · '+settings.rate+' 倍';
  if(item.type==='subtitle')return(settings.enabled?'字幕开启':'字幕关闭')+' · '+settings.size+' 号 · '+(settings.color==='yellow'?'黄色':'白色');
  if(item.type==='music')return settings.enabled?(settings.sourcePath?.split(/[\\/]/).pop()||'音乐')+' · '+settings.speed+' 倍':'不使用背景音乐';
- return '标题'+({top:'上方',middle:'居中',bottom:'下方'})[settings.titlePosition]+' · '+(settings.maskMode==='custom'?'图片蒙版':'纯白蒙版');
+ return '标题'+({top:'上方',middle:'居中',bottom:'下方'})[settings.titlePosition]+' · '+({none:'无蒙版','bottom-gradient':'底部渐变',vignette:'四周暗角',color:'纯色',image:'图片蒙版',custom:'图片蒙版',white:'纯白蒙版'}[settings.maskMode]||'底部渐变');
 }
 function cardStyle(item){if(item.type==='subtitle')return{color:item.settings.color==='yellow'?'#f2d365':'#fff',fontFamily:item.settings.font};if(item.type==='cover')return{color:item.settings.titleColor,fontWeight:item.settings.titleWeight,background:'var(--v12-surface-secondary)'};return{};}
 function bundleSummary(item){const settings=item.settings||{};return voiceName(settings.voice)+' · '+(settings.music?.enabled?'含背景音乐':'无背景音乐')+' · '+(settings.videoAspect||'9:16');}
@@ -173,7 +179,7 @@ async function importImage(category){
 }
 async function uploadFor(category){
  const version=editorVersion.value,target=activeSection.value,result=await importImage(category);if(!alive(version)||target!==activeSection.value||!result?.id)return;
- if(category==='ip')activeDraft.value.ipImageId=result.id;else{activeDraft.value.maskMode=target==='subtitle'?'image':'custom';activeDraft.value.maskImageId=result.id;}
+ if(category==='ip')activeDraft.value.ipImageId=result.id;else{activeDraft.value.maskMode='image';activeDraft.value.maskImageId=result.id;}
 }
 async function renameImage(item){
  if(locked.value)return;mutating.value=true;error.value='';
@@ -196,9 +202,9 @@ async function pickMusic(track){
  catch(e){if(alive(version)&&request===musicRequest)error.value=e.message;}finally{if(!disposed&&version===editorVersion.value&&request===musicRequest)musicBusy.value=false;}
 }
 async function previewVoice(){
- if(voiceUnavailable.value){previewWarning.value='第三方配音服务尚未接入，当前不能试听。';return;}
+ if(voiceUnavailable.value){previewWarning.value='请先在服务连接中配置硅基流动 API Key。';return;}
  if(locked.value||previewBusy.value)return;stopAudio();const version=editorVersion.value,request=++voiceRequest,settings={voice:voice.value.voice,rate:voice.value.rate};previewBusy.value=true;previewWarning.value='';voicePreview.value='';
- try{const result=await window.studio.previewVoice(settings.voice,settings.rate);if(!alive(version)||request!==voiceRequest)return;if(result.error)throw new Error(result.error);voicePreview.value=result.url;await nextTick();if(!alive(version)||request!==voiceRequest)return;await voiceAudio.value?.play();if(!alive(version)||request!==voiceRequest)return;}
+ try{const result=await window.studio.previewVoice(settings.voice,settings.rate,ttsProfileFromVoice(settings));if(!alive(version)||request!==voiceRequest)return;if(result.error)throw new Error(result.error);voicePreview.value=result.url;await nextTick();if(!alive(version)||request!==voiceRequest)return;await voiceAudio.value?.play();if(!alive(version)||request!==voiceRequest)return;}
  catch(e){if(alive(version)&&request===voiceRequest)previewWarning.value=e.message||'配音试听暂不可用。';}finally{if(!disposed&&version===editorVersion.value&&request===voiceRequest)previewBusy.value=false;}
 }
 async function syncMusic(){
@@ -217,10 +223,10 @@ const sampleTitleStyle=computed(()=>{
  const shadow={plain:'none',shadow:'2px 2px 2px #0009',stereo:'3px 3px #1e2326',double:'-2px 0 #00b7ca, 2px 0 #ef4a6a',gradient:'none'};
  return{top:({top:'20%',middle:'50%',bottom:'70%'})[settings.titlePosition],textAlign:settings.titleAlign,color,fontFamily:settings.titleFont==='custom'?'LibraryPreviewFont-'+settings.customFontId:settings.titleFont,fontSize:(settings.titleSize/1080*100)+'cqw',fontWeight:settings.titleWeight,WebkitTextStroke:settings.titleOutline?'0.4px '+(rgb.reduce((a,b)=>a+b,0)<384?'#fff':'#000'):'0',textShadow:shadow[settings.titleEffect],backgroundImage:settings.titleEffect==='gradient'?'linear-gradient(90deg,'+color+','+light+')':'none',WebkitBackgroundClip:settings.titleEffect==='gradient'?'text':'border-box',WebkitTextFillColor:settings.titleEffect==='gradient'?'transparent':color};
 });
-const subtitleBottom=computed(()=>(({low:12,bottom:25,raised:45,higher:65})[subtitle.value.position]/384*100)+'%');
-const subtitleBandStyle=computed(()=>({height:((subtitle.value.size*2.2+8)/384*100)+'%',bottom:subtitleBottom.value,opacity:subtitle.value.maskOpacity/100,backgroundColor:subtitle.value.maskMode==='color'?subtitle.value.maskColor:'transparent',backgroundImage:subtitle.value.maskMode==='image'&&subtitle.value.maskImageId?'url("'+(data.value.images.find(item=>item.id===subtitle.value.maskImageId)?.url||'')+'")':'none'}));
+const subtitleTextStyle=computed(()=>subtitleBoxPreviewStyle({size:subtitle.value.size,position:subtitle.value.position,font:subtitle.value.font,color:subtitle.value.color}));
+const subtitleBandStyle=computed(()=>subtitleMaskPreviewStyle({size:subtitle.value.size,position:subtitle.value.position,mode:subtitle.value.maskMode,color:subtitle.value.maskColor,opacity:subtitle.value.maskOpacity,imageUrl:data.value.images.find(item=>item.id===subtitle.value.maskImageId)?.url,enabled:subtitle.value.maskEnabled}));
 watch(()=>[cover.value.titleFont,cover.value.customFontId,editorVersion.value,editing.value],async([font,id])=>{
- const request=++fontRequest,version=editorVersion.value;if(!editing.value||font!=='custom'||!id)return;
+ const request=++fontRequest,version=editorVersion.value;if(!editing.value)return;if(font!=='custom'){try{await ensureBuiltinCoverFont(font);}catch(e){if(alive(version))previewWarning.value=e.message;}return;}if(!id)return;
  try{const result=await window.studio.libraryPreviewFont(id);if(!alive(version)||request!==fontRequest)return;if(result.error)throw new Error(result.error);const face=new FontFace('LibraryPreviewFont-'+id,new Uint8Array(result.bytes));await face.load();if(!alive(version)||request!==fontRequest)return;if(previewFace)document.fonts.delete(previewFace);document.fonts.add(face);previewFace=face;}
  catch(e){if(alive(version)&&request===fontRequest)previewWarning.value='字体预览不可用：'+e.message;}
 });
@@ -229,38 +235,38 @@ function queueCoverPreview(){
 }
 async function renderCoverPreview(){
  if(coverRunning||disposed||!hasCoverPreview.value||!props.hasCoverVideo)return;coverRunning=true;const revision=coverRevision,version=editorVersion.value,settings=clone(cover.value);
- if(settings.maskMode!=='custom')settings.maskImageId=null;settings.ipImageId||=null;if(settings.titleFont!=='custom')settings.customFontId=null;
+ if(!isImageCoverMask(settings.maskMode))settings.maskImageId=null;settings.ipImageId||=null;if(settings.titleFont!=='custom')settings.customFontId=null;
  try{const result=await window.studio.libraryCoverPreview({settings,title:props.coverTitle,platform:coverPreviewPlatform.value});if(!alive(version)||revision!==coverRevision)return;if(result.error)coverRenderError.value=result.error;else renderedCover.value=result.url;}
  catch(e){if(alive(version)&&revision===coverRevision)coverRenderError.value='封面预览失败：'+e.message;}
  finally{coverRunning=false;if(disposed)return;if(revision!==coverRevision&&hasCoverPreview.value&&props.hasCoverVideo){clearTimeout(coverTimer);coverTimer=setTimeout(renderCoverPreview,50);}else coverRenderBusy.value=false;}
 }
 watch(()=>[editing.value,type.value,editorVersion.value,JSON.stringify(cover.value),props.coverTitle,props.hasCoverVideo,coverPreviewPlatform.value],queueCoverPreview);
 onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionListRequest++;coverRevision++;clearTimeout(coverTimer);if(previewFace)document.fonts.delete(previewFace);emit('dirty',false);});
+useToastFeedback(error, { type: 'error' });
+useToastFeedback(notice, { type: 'success' });
+useToastFeedback(() => data.value.warnings.join('；'), { events: [data], type: 'warning' });
+useToastFeedback(() => connectionsWarning.value ? '服务连接暂不可用：'+connectionsWarning.value : '', { type: 'warning', enabled: () => type.value==='voice' || isTemplate.value && activeSection.value==='voice' });
+useToastFeedback(previewWarning, { type: 'warning', enabled: editing });
 </script>
 
 <template>
   <div class="library" :class="{'library-editing':editing}" :aria-busy="loading">
     <header class="library-heading">
-      <div class="library-title"><button v-if="editing" type="button" class="library-back" :disabled="locked" @click="cancelEdit"><StudioIcon name="arrowleft" :size="18"/>返回</button><h1>{{ editing ? '编辑'+types[type] : '素材库' }}</h1><span v-if="!editing" class="library-count">{{ listItems.length }}</span></div>
-      <div v-if="editing" class="heading-actions"><el-button :disabled="locked" @click="cancelEdit">取消</el-button><el-button v-if="isTemplate && editedTemplate" :disabled="locked || dirty || (data.defaultTemplateId!==editId && templateUnavailable(editedTemplate))" @click="setDefault(editedTemplate)">{{ data.defaultTemplateId===editId ? '取消默认' : '设为默认' }}</el-button><el-button :disabled="locked || !editId" @click="save(true)">另存为{{ isTemplate ? '新模板' : '新配置' }}</el-button><el-button type="primary" :disabled="locked" :loading="saving" @click="save(false)">保存{{ isTemplate ? '模板' : '配置' }}</el-button></div>
+      <div class="library-title"><button v-if="editing" type="button" class="library-back" aria-label="返回素材库" :disabled="locked" @click="cancelEdit"><StudioIcon name="arrowleft" :size="18"/></button><h1>{{ editing ? '编辑'+types[type] : '素材库' }}</h1><span v-if="!editing" class="library-count">{{ listItems.length }}</span></div>
+      <div v-if="editing" class="heading-actions"><el-button v-if="error && isTemplate && editId" class="reload-template" :disabled="locked" @click="reloadTemplate">重新读取已保存模板</el-button><el-button :disabled="locked" @click="cancelEdit">取消</el-button><el-button v-if="isTemplate && editedTemplate" :disabled="locked || dirty || (data.defaultTemplateId!==editId && templateUnavailable(editedTemplate))" @click="setDefault(editedTemplate)">{{ data.defaultTemplateId===editId ? '取消默认' : '设为默认' }}</el-button><el-button :disabled="locked || !editId" @click="save(true)">另存为{{ isTemplate ? '新模板' : '新配置' }}</el-button><el-button type="primary" :disabled="locked" :loading="saving" @click="save(false)">保存{{ isTemplate ? '模板' : '配置' }}</el-button></div>
       <div v-else class="heading-actions"><HomeIconButton icon="refresh" label="刷新素材库" :disabled="locked || loading" @click="refresh"/><template v-if="type==='images'"><el-button :disabled="locked" @click="importImage('background')">上传背景图</el-button><el-button type="primary" :disabled="locked" @click="importImage('ip')"><StudioIcon name="plus" :size="18"/>上传 IP 图片</el-button></template><el-button v-else type="primary" :disabled="locked || loading" @click="edit()"><StudioIcon name="plus" :size="18"/>新建{{ types[type] }}</el-button></div>
     </header>
-    <div v-if="error || props.externalError || notice || data.warnings.length || connectionsWarning" class="library-feedback">
-      <el-alert v-if="error" :title="error" type="error" closable @close="error=''"/><el-alert v-if="props.externalError" :title="props.externalError" type="error" :closable="false"/>
-      <el-button v-if="error && editing && isTemplate && editId" class="reload-template" :disabled="locked" @click="reloadTemplate">重新读取已保存模板</el-button>
-      <el-alert v-if="notice" :title="notice" type="success" closable @close="notice=''"/><el-alert v-for="warning in data.warnings" :key="warning" :title="warning" type="warning" :closable="false"/>
-      <el-alert v-if="connectionsWarning && (type==='voice' || (isTemplate && activeSection==='voice'))" :title="'服务连接暂不可用：'+connectionsWarning" type="warning" :closable="false"/>
-    </div>
     <template v-if="!editing">
       <nav class="library-tabs" aria-label="素材分类"><button v-for="tab in tabs" :key="tab.id" type="button" :disabled="locked" :class="{active:type===tab.id}" :aria-pressed="type===tab.id" @click="switchType(tab.id)">{{ tab.label }}</button></nav>
+      <nav v-if="type==='music'" class="image-filters" aria-label="音乐分类"><button v-for="filter in ['all','科技感','口播讲解','动感节奏']" :key="filter" type="button" :class="{active:musicFilter===filter}" :aria-pressed="musicFilter===filter" @click="musicFilter=filter">{{ filter==='all'?'全部':filter }}</button></nav>
       <nav v-if="type==='images'" class="image-filters" aria-label="图片分类"><button v-for="filter in [{id:'all',label:'全部'},{id:'background',label:'背景图'},{id:'ip',label:'IP 图片'}]" :key="filter.id" type="button" :disabled="locked" :class="{active:imageFilter===filter.id}" :aria-pressed="imageFilter===filter.id" @click="imageFilter=filter.id">{{ filter.label }}</button></nav>
       <div v-if="loading" class="library-empty" role="status"><StudioIcon name="refresh" :size="32"/><strong>正在读取素材库…</strong></div>
       <div v-else-if="!listItems.length" class="library-empty"><StudioIcon :name="type==='images'?'image':'library'" :size="36"/><strong>{{ error ? '素材库暂不可用' : '还没有'+(type==='images'?'图片素材':types[type]) }}</strong></div>
-      <div v-else class="library-grid" role="list" :style="{'--library-grid-rows':gridRows}">
+      <div v-else class="library-grid" role="list">
         <LibraryCard :class="{'template-card':isTemplate}" v-for="item in visibleItems" :key="item.id" :data-item-id="item.id" :data-template-id="isTemplate?item.id:undefined" :title="item.name" :summary="listSummary(item)" :status="listStatus(item)" :unavailable="listUnavailable(item)">
-          <template #title><button type="button" class="card-select-title" :disabled="locked || listUnavailable(item)" :aria-label="(type==='images'?'预览图片：':'选用：')+item.name" @click="selectItem(item)">{{ item.name }}</button></template>
+          <template #title><button type="button" class="card-select-title" :disabled="locked || (!isTemplate && listUnavailable(item))" :aria-label="(type==='images'?'预览图片：':isTemplate?'编辑模板：':'选用：')+item.name" @click="selectItem(item)">{{ item.name }}</button></template>
           <template #preview>
-            <button type="button" class="card-select-preview" :class="['preview-'+type]" :style="cardStyle(item)" :disabled="locked || listUnavailable(item)" :aria-label="(type==='images'?'查看图片：':'套用配置：')+item.name" @click="selectItem(item)">
+            <button type="button" class="card-select-preview" :class="['preview-'+type]" :style="cardStyle(item)" :disabled="locked || (!isTemplate && listUnavailable(item))" :aria-label="(type==='images'?'查看图片：':isTemplate?'编辑模板：':'套用配置：')+item.name" @click="selectItem(item)">
               <template v-if="type==='images'"><img v-if="!item.missing" :src="item.url" :alt="item.name"/><StudioIcon v-else name="image" :size="32"/></template>
               <template v-else-if="type==='subtitle'"><span class="card-subtitle" :style="{background:item.settings.maskEnabled?'#202124aa':'transparent'}">这里是字幕预览</span></template>
               <template v-else-if="type==='cover'"><span class="card-cover-title" :style="{color:item.settings.titleColor,fontWeight:item.settings.titleWeight}">封面标题</span></template>
@@ -295,16 +301,19 @@ onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionLi
         </div>
       </div>
       <div class="live-sample" :class="{'bundle-preview':isTemplate}">
-        <el-alert v-if="previewWarning" :title="previewWarning" type="warning" :closable="false"/>
         <div class="live-heading"><strong>{{ activeSection==='voice'?'配音试听':activeSection==='music'?'音乐试听':'实时预览' }}</strong><span v-if="!['voice','music'].includes(activeSection)" class="preview-aspect">{{ activeSection==='cover' && coverPreviewPlatform==='xiaohongshu'?'3:4':videoAspect }}</span></div>
         <div v-if="(isTemplate && ['subtitle','aspect'].includes(activeSection)) || type==='subtitle'" class="preview-block visual-preview">
-          <div class="live-phone frame-preview" :style="{aspectRatio:videoAspect.replace(':',' / ')}"><video v-if="props.previewVideoUrl" :src="props.previewVideoUrl" muted preload="metadata" @loadedmetadata="positionPreviewFrame"/><div v-else class="frame-placeholder"><StudioIcon name="video" :size="48"/><span>样式示意</span></div><div v-if="subtitle.enabled && subtitle.maskEnabled" class="sample-band" :style="subtitleBandStyle"></div><span v-if="subtitle.enabled" class="sample-subtitle" :style="{color:subtitle.color==='yellow'?'#ffff00':'#fff',fontFamily:subtitle.font,fontSize:Math.max(10,subtitle.size*.8)+'px',bottom:subtitleBottom}">这里是字幕预览</span></div>
+          <div class="preview-canvas-area" :style="{'--preview-ratio':videoAspect.split(':').map(Number).reduce((width,height)=>width/height)}">
+          <div class="live-phone frame-preview" :style="{aspectRatio:videoAspect.replace(':',' / '),containerType:'size'}"><video v-if="props.previewVideoUrl" :src="props.previewVideoUrl" muted preload="metadata" @loadedmetadata="positionPreviewFrame"/><div v-else class="frame-placeholder"><StudioIcon name="video" :size="48"/><span>样式示意</span></div><span v-if="subtitle.enabled" class="sample-subtitle" :style="subtitleTextStyle"><span v-if="subtitle.maskEnabled" class="sample-band" :style="subtitleBandStyle" aria-hidden="true"></span>这里是字幕预览</span></div>
+          </div>
         </div>
         <div v-if="(isTemplate && activeSection==='cover') || type==='cover'" class="preview-block visual-preview">
           <div class="preview-platform"><button v-for="option in [{id:'xiaohongshu',name:'小红书 3:4'},{id:'douyin',name:'抖音 9:16'},{id:'shipinhao',name:'视频号 9:16'}]" :key="option.id" type="button" :disabled="locked" :class="{active:coverPreviewPlatform===option.id}" :aria-pressed="coverPreviewPlatform===option.id" @click="coverPreviewPlatform=option.id">{{ option.name }}</button></div>
+          <div class="preview-canvas-area" :style="{'--preview-ratio':coverPreviewPlatform==='xiaohongshu'?3/4:9/16}">
           <div class="live-phone" :style="{aspectRatio:coverPreviewPlatform==='xiaohongshu'?'3 / 4':'9 / 16'}">
             <template v-if="props.hasCoverVideo"><img v-if="renderedCover" class="rendered-cover" :src="renderedCover" alt="按当前配置生成的封面预览"/><div v-else class="render-status" role="status">{{ coverRenderBusy ? '正在生成封面预览…' : coverRenderError || '预览不可用' }}</div></template>
-            <template v-else><img v-if="cover.maskMode==='custom' && cover.maskImageId" class="sample-mask" :src="data.images.find(item=>item.id===cover.maskImageId)?.url" :style="{opacity:cover.maskOpacity/100}" alt=""/><div v-else class="sample-mask" :style="{background:'#fff',opacity:cover.maskOpacity/100}"></div><div class="sample-title" :style="sampleTitleStyle">{{ props.coverTitle || '封面标题预览' }}</div><img v-if="cover.ipImageId" class="sample-ip" :src="data.images.find(item=>item.id===cover.ipImageId)?.url" :style="{width:cover.logoSize+'%',left:cover.logoPosition==='left'?'5%':cover.logoPosition==='center'?'50%':'auto',right:cover.logoPosition==='right'?'5%':'auto',transform:cover.logoPosition==='center'?'translateX(-50%)':'none'}" alt=""/></template>
+            <template v-else><img v-if="isImageCoverMask(cover.maskMode) && cover.maskImageId" class="sample-mask" :src="data.images.find(item=>item.id===cover.maskImageId)?.url" :style="{opacity:cover.maskOpacity/100}" alt=""/><div v-else class="sample-mask" :style="coverMaskStyle(cover)"></div><div class="sample-title" :style="sampleTitleStyle">{{ props.coverTitle || '封面标题预览' }}</div><img v-if="cover.ipImageId" class="sample-ip" :src="data.images.find(item=>item.id===cover.ipImageId)?.url" :style="{width:cover.logoSize+'%',left:cover.logoPosition==='left'?'5%':cover.logoPosition==='center'?'50%':'auto',right:cover.logoPosition==='right'?'5%':'auto',transform:cover.logoPosition==='center'?'translateX(-50%)':'none'}" alt=""/></template>
+          </div>
           </div>
         </div>
         <div v-if="(isTemplate && activeSection==='voice') || type==='voice'" class="preview-block sound-block">
@@ -326,11 +335,18 @@ onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionLi
 .library{display:flex;flex-direction:column;gap:16px;flex:1;width:100%;height:100%;min-height:0;padding:24px;color:var(--v12-text-primary);font-size:14px}
 .library-heading{display:flex;flex:none;align-items:center;justify-content:space-between;gap:16px;min-height:64px;margin:0;padding:0;border:0;background:transparent}.library-title,.heading-actions{display:flex;align-items:center;gap:12px;min-width:0}.library-title h1{margin:0;font-size:26px;line-height:1.3;font-weight:700;letter-spacing:-.02em}.library-count{display:grid;place-items:center;min-width:27px;height:24px;padding:0 8px;border-radius:12px;background:var(--v12-primary-soft);font-size:12px}.library-back{display:flex;align-items:center;gap:6px;flex:none;padding:6px 0;border:0;background:transparent;color:var(--v12-text-secondary);font:inherit;cursor:pointer}.heading-actions{flex:none;gap:10px}.heading-actions .el-button+.el-button{margin:0}.library-feedback{flex:none;max-height:100px;overflow:auto}.library-feedback:empty{display:none}
 .library-tabs,.image-filters,.template-sections,.preview-platform{display:flex;flex:none;gap:4px;padding:4px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-button);background:var(--v12-surface-secondary)}.library-tabs button,.image-filters button,.template-sections button,.preview-platform button{flex:1;min-width:0;min-height:40px;padding:8px 12px;border:0;border-radius:var(--v12-radius-button);background:transparent;color:var(--v12-text-secondary);font:inherit;white-space:nowrap;cursor:pointer}.library-tabs .active,.image-filters .active,.template-sections .active,.preview-platform .active{background:var(--v12-primary-light);color:var(--v12-text-primary);font-weight:600}.image-filters{align-self:flex-start}.image-filters button{min-height:28px;padding:4px 14px}
-.library-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(var(--library-grid-rows),minmax(210px,1fr));gap:16px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}.library-empty{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:20px;min-height:180px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-regular);backdrop-filter:blur(24px)}.library-empty svg{color:var(--v12-text-secondary)}
+.library-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(210px,1fr));align-content:start;gap:16px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}.library-empty{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:20px;min-height:180px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-regular);backdrop-filter:blur(24px)}.library-empty svg{color:var(--v12-text-secondary)}
 .card-select-preview{display:flex;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;min-height:0;padding:16px;border:0;background:var(--v12-surface-secondary);color:var(--v12-text-primary);cursor:pointer}.card-select-preview:disabled{cursor:default}.card-select-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.card-select-title{overflow:hidden;display:block;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}.card-select-title:disabled{color:var(--v12-text-secondary);cursor:default}.sample-wave{display:flex;align-items:center;justify-content:center;gap:3px;width:55%;height:64px;color:var(--v12-neutral-track)}.sample-wave i{flex:1;max-width:4px;min-width:2px;border-radius:3px;background:currentColor}.card-subtitle{padding:8px;color:inherit;font-size:18px}.preview-subtitle{background:linear-gradient(155deg,#a9bac4,#647781)}.preview-cover{background:linear-gradient(150deg,#e5eaf0,#c1c9d2)}.card-cover-title{font-size:26px}.aspect-mark{position:absolute;left:10px;top:10px;padding:3px 8px;border-radius:8px;background:var(--v12-glass-enhanced);color:var(--v12-text-secondary);font-size:11px}.default-toggle{position:absolute;right:8px;top:8px;background:var(--v12-glass-enhanced)}.default-mark{background:var(--v12-primary);color:var(--v12-text-primary)}.list-audio{display:flex;align-items:center;gap:12px;flex:none;min-height:40px}.list-audio>span{overflow:hidden;max-width:30%;text-overflow:ellipsis;white-space:nowrap}.list-audio audio{height:32px;max-width:60%}
 .editor.has-preview{display:flex;align-items:stretch;gap:24px;flex:1;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:transparent}.editor-fields,.live-sample{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;margin:0;padding:24px;border:1px solid var(--v12-border);border-radius:var(--v12-radius-card);background:var(--v12-glass-regular);backdrop-filter:blur(24px);box-shadow:0 8px 24px var(--v12-shadow-medium-color)}.editor-fields{flex:1.08;overflow:hidden}.editor-form-scroll{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 2px}.live-sample{gap:20px;overflow:hidden}.live-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.live-heading strong{font-size:20px}.preview-aspect{padding:4px 10px;border-radius:8px;background:var(--v12-primary-soft);font-size:12px}.template-sections{width:100%;padding:3px}.template-sections button{font-size:12px;padding:8px 4px;min-height:34px}.preview-block{display:flex;flex:1;flex-direction:column;align-items:center;min-width:0;min-height:0}.visual-preview{justify-content:center;gap:16px}.live-phone{position:relative;isolation:isolate;container-type:inline-size;flex:none;max-width:100%;width:auto;height:100%;max-height:640px;overflow:hidden;border-radius:var(--v12-radius-card);background:linear-gradient(160deg,#879fae,#526b7d 55%,#2b434c);box-shadow:0 8px 24px var(--v12-shadow-medium-color)}.live-phone video,.rendered-cover{width:100%;height:100%;object-fit:cover}.frame-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#ffffffa6}.frame-placeholder span{font-size:14px}.sample-band{position:absolute;left:0;right:0;background-size:cover;background-position:center}.sample-subtitle{position:absolute;left:4%;right:4%;text-align:center;white-space:nowrap}.sample-mask{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sample-title{position:absolute;left:4%;right:4%;transform:translateY(-50%);overflow-wrap:anywhere;line-height:1.2;white-space:pre-wrap}.sample-ip{position:absolute;bottom:3%;height:auto;max-height:26%;object-fit:contain}.preview-platform{width:100%}.preview-platform button{font-size:12px;padding:6px 4px;min-height:30px}.render-status{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--v12-text-primary);font-size:13px;text-align:center}
 .sound-block{justify-content:center;gap:24px}.sound-illustration{display:flex;align-items:center;justify-content:center;gap:24px;flex:1;width:100%;min-height:100px;max-height:340px;background:var(--v12-surface-secondary);border-radius:var(--v12-radius-card)}.sound-illustration .sample-wave{height:100px}.sound-title{font-size:18px;text-align:center}.sample-script{max-width:360px;margin:0;text-align:center;color:var(--v12-text-secondary);line-height:1.8}.sound-preview{display:flex;align-items:center;flex-direction:column;gap:14px;width:100%;margin-top:auto}.sound-preview .el-button{min-width:160px}.sound-preview audio{width:100%;height:44px}.preview-unavailable{color:var(--v12-warning-text);font-size:13px}
 button:focus-visible{outline:2px solid var(--v12-info);outline-offset:2px}button:disabled{cursor:default}.image-preview-dialog img{display:block;max-width:100%;max-height:70dvh;margin:auto;object-fit:contain}
-@media(max-width:1100px){.library{padding:16px;gap:12px}.library-heading{min-height:48px}.library-title h1{font-size:22px}.heading-actions{gap:6px}.heading-actions .el-button{padding-inline:10px}.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(224px,1fr)}.editor.has-preview{gap:12px}.editor-fields,.live-sample{padding:16px}.library-tabs button{padding-inline:4px;font-size:12px}.sample-wave{gap:2px}.live-heading strong{font-size:17px}}
-@media(max-width:940px){.library-editing .library-heading{flex-wrap:wrap}.library-editing .heading-actions{margin-left:auto}.editor-fields{flex:1.35}.live-sample{flex:.8}.template-sections{flex-wrap:wrap}.template-sections button{flex:1 0 28%}.sound-illustration .sample-wave{display:none}.sample-script{font-size:12px}.preview-platform{flex-wrap:wrap}.preview-platform button{flex:1 0 40%}}
+@media(max-width:1100px){.library{padding:16px;gap:12px}.library-heading{min-height:48px}.library-title h1{font-size:22px}.heading-actions{gap:6px}.heading-actions .el-button{padding-inline:10px}.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(224px,1fr));grid-auto-rows:minmax(224px,1fr);align-content:start}.editor.has-preview{gap:12px}.editor-fields,.live-sample{padding:16px}.library-tabs button{padding-inline:4px;font-size:12px}.sample-wave{gap:2px}.live-heading strong{font-size:17px}}
+/* Reserve heading and tabs before sizing the canvas. A 100%-high child would
+   otherwise overflow its flex parent and push the centered tabs into the title. */
+.visual-preview{justify-content:flex-start}
+.live-heading{min-height:28px;line-height:1.4}
+.preview-canvas-area{display:grid;place-items:center;flex:1;min-width:0;min-height:0;width:100%;container-type:size;overflow:hidden}
+.preview-canvas-area>.live-phone{width:min(100cqw,calc(min(100cqh,640px) * var(--preview-ratio)));height:min(100cqh,640px,calc(100cqw / var(--preview-ratio)));max-width:100%;max-height:100%;min-height:0}
+.sample-ip{aspect-ratio:1;height:auto;max-height:none;object-fit:cover;border:.75cqw solid #fff;border-radius:50%}
+@media(max-width:940px){.library-editing .library-heading{flex-wrap:wrap}.library-editing .heading-actions{margin-left:auto}.editor-fields{flex:1.35}.live-sample{flex:.8}.template-sections{flex-wrap:wrap}.template-sections button{flex:1 0 28%}.sound-illustration .sample-wave{display:none}.sample-script{font-size:12px}.preview-platform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.preview-platform button{white-space:normal;font-size:11px;padding:6px 2px;line-height:1.35}}
 </style>

@@ -5,6 +5,8 @@ const { pathToFileURL } = require('node:url');
 const { hashFile, copyVerified } = require('./core/asset-integrity.cjs');
 const { normalizeVoiceSettings } = require('./core/tts-selection.cjs');
 const { presets } = require('./builtin-presets.cjs');
+const { DEFAULT_COVER_FONT, COVER_FONT_IDS } = require('./cover-fonts.cjs');
+const { DEFAULT_COVER_MASK_MODE, DEFAULT_COVER_MASK_COLOR, COVER_MASK_MODES, isImageCoverMask } = require('./core/cover-mask.cjs');
 
 const TYPES = ['voice', 'subtitle', 'music', 'cover'];
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -12,9 +14,14 @@ const imageRefs = settings => [settings.maskImageId, settings.ipImageId, ...(set
 const defaults = {
   voice: { voice: 'zh-CN-XiaoxiaoNeural', rate: 1 },
   subtitle: { enabled: true, font: 'Microsoft YaHei', size: 14, color: 'white', position: 'bottom', maskEnabled: true, maskMode: 'color', maskColor: '#000000', maskOpacity: 50, maskImageId: null },
-  music: { enabled: false, sourcePath: null, volume: 0.1, speed: 1 },
-  cover: { maskMode: 'white', maskOpacity: 50, maskImageId: null, ipImageId: null, logoPosition: 'right', logoSize: 22, titlePosition: 'middle', titleAlign: 'center', titleColor: '#161616', titleFont: 'Microsoft YaHei', customFontId: null, titleSize: 84, titleWeight: 'normal', titleOutline: true, titleEffect: 'plain' }
+  music: { enabled: false, sourcePath: null, volume: 0.15, speed: 1, fadeOut: 1.5, category: '通用' },
+  cover: { maskMode: DEFAULT_COVER_MASK_MODE, maskColor: DEFAULT_COVER_MASK_COLOR, maskOpacity: 50, maskImageId: null, ipImageId: null, logoPosition: 'right', logoSize: 22, titlePosition: 'middle', titleAlign: 'center', titleColor: '#FFFFFF', titleFont: DEFAULT_COVER_FONT, customFontId: null, titleSize: 84, titleWeight: 'bold', titleOutline: true, titleEffect: 'plain' }
 };
+const contrastCoverPresets = [
+  { id:'d570580a-1d57-4bea-bdb2-a31f110a0001', builtinKey:'cover-contrast-v1-white', name:'白字黑描边 · 高反差标题', settings:{maskOpacity:0,titleColor:'#FFFFFF',titleWeight:'bold',titleOutline:true,titleSize:104} },
+  { id:'d570580a-1d57-4bea-bdb2-a31f110a0002', builtinKey:'cover-contrast-v1-yellow', name:'醒目黄字 · 黑描边标题', settings:{maskOpacity:0,titleColor:'#FFE45C',titleWeight:'bold',titleOutline:true,titleSize:104} },
+  { id:'d570580a-1d57-4bea-bdb2-a31f110a0003', builtinKey:'cover-contrast-v1-large', name:'简约居中 · 大字标题', settings:{maskOpacity:0,titleColor:'#FFFFFF',titleWeight:'bold',titleOutline:true,titleSize:124,titleAlign:'center',titlePosition:'middle'} },
+];
 const roles = ['logo', 'mask', 'font', 'music', 'subtitleMask'];
 const hashPattern = /^[a-f0-9]{64}$/;
 const audioExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg'];
@@ -123,8 +130,8 @@ function createLibrary(root) {
     const color = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     let valid = false;
     if (type === 'subtitle') valid = typeof settings.enabled === 'boolean' && one(settings.font, ['Microsoft YaHei', 'SimHei', 'SimSun']) && one(settings.size, [12,14,17,20,24,28,32]) && one(settings.color, ['white', 'yellow']) && one(settings.position, ['low','bottom','raised','higher']) && typeof settings.maskEnabled === 'boolean' && one(settings.maskMode, ['color','image']) && color(settings.maskColor) && num(settings.maskOpacity, 0, 100) && (settings.maskImageId === null || ID.test(settings.maskImageId)) && (!settings.maskEnabled || settings.maskMode !== 'image' || !!settings.maskImageId);
-    if (type === 'music') valid = typeof settings.enabled === 'boolean' && (settings.sourcePath === null || (typeof settings.sourcePath === 'string' && path.isAbsolute(settings.sourcePath) && settings.sourcePath.length <= 1024 && !settings.sourcePath.includes('\0'))) && (!settings.enabled || !!settings.sourcePath) && num(settings.volume, 0, .5) && num(settings.speed, .5, 4);
-    if (type === 'cover') valid = one(settings.maskMode, ['white','custom']) && num(settings.maskOpacity, 0, 100) && (settings.maskImageId === null || ID.test(settings.maskImageId)) && (settings.ipImageId === null || ID.test(settings.ipImageId)) && (settings.maskMode !== 'custom' || !!settings.maskImageId) && one(settings.logoPosition, ['left','center','right']) && Number.isInteger(settings.logoSize) && num(settings.logoSize, 5, 50) && one(settings.titlePosition, ['top','middle','bottom']) && one(settings.titleAlign, ['left','center','right']) && color(settings.titleColor) && one(settings.titleFont, ['Microsoft YaHei','SimHei','SimSun','KaiTi','FangSong','LiSu','YouYuan','STCaiyun','STHupo','STLiti','STXinwei','STXingkai','custom']) && (settings.customFontId === null || data.fonts.some(x => x.id === settings.customFontId && !x.deleted)) && (settings.titleFont !== 'custom' || !!settings.customFontId) && Number.isInteger(settings.titleSize) && num(settings.titleSize, 48, 240) && one(settings.titleWeight, ['normal','bold']) && typeof settings.titleOutline === 'boolean' && one(settings.titleEffect, ['plain','shadow','stereo','double','gradient']);
+    if (type === 'music') valid = typeof settings.enabled === 'boolean' && (settings.sourcePath === null || (typeof settings.sourcePath === 'string' && path.isAbsolute(settings.sourcePath) && settings.sourcePath.length <= 1024 && !settings.sourcePath.includes('\0'))) && (!settings.enabled || !!settings.sourcePath) && num(settings.volume, 0, .5) && num(settings.speed, .5, 4) && num(settings.fadeOut, 0, 5) && ['通用','科技感','口播讲解','动感节奏'].includes(settings.category);
+    if (type === 'cover') valid = one(settings.maskMode, COVER_MASK_MODES) && color(settings.maskColor) && num(settings.maskOpacity, 0, 100) && (settings.maskImageId === null || ID.test(settings.maskImageId)) && (settings.ipImageId === null || ID.test(settings.ipImageId)) && (!isImageCoverMask(settings.maskMode) || !!settings.maskImageId) && one(settings.logoPosition, ['left','center','right']) && Number.isInteger(settings.logoSize) && num(settings.logoSize, 5, 50) && one(settings.titlePosition, ['top','middle','bottom']) && one(settings.titleAlign, ['left','center','right']) && color(settings.titleColor) && one(settings.titleFont, COVER_FONT_IDS) && (settings.customFontId === null || data.fonts.some(x => x.id === settings.customFontId && !x.deleted)) && (settings.titleFont !== 'custom' || !!settings.customFontId) && Number.isInteger(settings.titleSize) && num(settings.titleSize, 48, 240) && one(settings.titleWeight, ['normal','bold']) && typeof settings.titleOutline === 'boolean' && one(settings.titleEffect, ['plain','shadow','stereo','double','gradient']);
     if (!valid) throw new Error('配置参数无效，请检查设置。');
     return JSON.parse(serialized);
   }
@@ -184,7 +191,7 @@ function createLibrary(root) {
     } else if (expected && expected.music !== null) throw fail('ASSET_UNAVAILABLE', '成套模板背景音乐引用与 hash 不一致。');
     // Every non-null reference was checked above, even when its switch is off.
     const active = { ...all };
-    if (settings.cover.maskMode !== 'custom') active.mask = null;
+    if (!isImageCoverMask(settings.cover.maskMode)) active.mask = null;
     if (settings.cover.titleFont !== 'custom') active.font = null;
     if (!settings.music.enabled) active.music = null;
     if (!settings.subtitle.enabled || !settings.subtitle.maskEnabled || settings.subtitle.maskMode !== 'image') active.subtitleMask = null;
@@ -193,7 +200,9 @@ function createLibrary(root) {
   async function resolveItem(data, item) {
     if (!plain(item) || !Number.isSafeInteger(item.revision) || item.revision < 1 || typeof item.name !== 'string' || !ID.test(item.id || '')) throw fail('INVALID_TEMPLATE', '成套模板记录无效。');
     validateHashShape(item.assetHashes);
-    if (TYPES.some(type => !plain(item.settings?.[type]) || Object.keys(defaults[type]).some(key => !Object.hasOwn(item.settings[type], key)))) throw fail('INVALID_TEMPLATE', '成套模板五项快照不完整，请编辑后重新保存。');
+    // maskColor was added after v2 snapshots shipped. Its absence is compatible;
+    // reading an old snapshot must not mutate its settings or stored revision.
+    if (TYPES.some(type => !plain(item.settings?.[type]) || Object.keys(defaults[type]).some(key => !(type === 'cover' && key === 'maskColor') && !Object.hasOwn(item.settings[type], key)))) throw fail('INVALID_TEMPLATE', '成套模板五项快照不完整，请编辑后重新保存。');
     let settings;
     try { settings = validateTemplateSettings(item.settings, data); }
     catch (error) { if (/引用|图片|字体/.test(error.message)) throw fail('ASSET_UNAVAILABLE', error.message); throw error; }
@@ -261,10 +270,10 @@ function createLibrary(root) {
   async function ensureBuiltinPresets() {
     return serial(async () => {
       const data = await read();
-      if (data.migrations.builtinPresetsV1) return;
+      if (data.migrations.builtinPresetsV1 && data.migrations.builtinContrastCoverV1 && data.migrations.builtinMusicV2) return;
       const copied = [], now = new Date().toISOString();
       try {
-        for (const preset of presets) {
+        for (const preset of data.migrations.builtinPresetsV1 ? [] : presets) {
           // Respect existing names, including configurations the user deleted.
           if (data.configs.some(x => x.type === preset.type && x.name.normalize('NFKC').toLocaleLowerCase() === preset.name.normalize('NFKC').toLocaleLowerCase())) continue;
           const settings = { ...preset.settings };
@@ -278,7 +287,30 @@ function createLibrary(root) {
           }
           data.configs.push({ id: randomUUID(), type: preset.type, name: preset.name, settings: validateConfig(preset.type, settings, data), created: now, updated: now });
         }
-        data.migrations.builtinPresetsV1 = { completed: now };
+        if (!data.migrations.builtinContrastCoverV1) {
+          for (const preset of contrastCoverPresets) {
+            // Include deleted records in this check so a user's deletion stays effective.
+            if (data.configs.some(item => item.id === preset.id || item.type === 'cover' && item.name.normalize('NFKC').toLocaleLowerCase() === preset.name.normalize('NFKC').toLocaleLowerCase())) continue;
+            data.configs.push({id:preset.id,builtinKey:preset.builtinKey,type:'cover',name:preset.name,settings:validateConfig('cover',preset.settings,data),created:now,updated:now});
+          }
+          data.migrations.builtinContrastCoverV1 = { completed:now };
+        }
+        if (!data.migrations.builtinMusicV2) {
+          const manifest = require('./assets/music/manifest-v2.json');
+          for (const [index, track] of manifest.tracks.entries()) {
+            const id = `cce00000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
+            if (data.configs.some(item => item.id === id || item.type === 'music' && item.name === track.name)) continue;
+            const source = path.join(__dirname, 'assets/music', track.file);
+            if (path.basename(track.file) !== track.file || hashBytes(await fs.readFile(source)) !== track.sha256) throw new Error('内置音乐校验失败。');
+            const musicDir = path.join(dir, 'music'); await fs.mkdir(musicDir, { recursive: true });
+            const target = path.join(musicDir, `${randomUUID()}.wav`);
+            await fs.copyFile(source, target, require('node:fs').constants.COPYFILE_EXCL); copied.push(target);
+            const settings = validateConfig('music', { enabled:true, sourcePath:target, volume:.15, speed:1, fadeOut:1.5, category:track.category }, data);
+            data.configs.push({id,type:'music',name:track.name,builtinKey:'music-v2-'+track.file,settings,created:now,updated:now});
+          }
+          data.migrations.builtinMusicV2 = { completed:now };
+        }
+        if (!data.migrations.builtinPresetsV1) data.migrations.builtinPresetsV1 = { completed: now };
         await write(data);
       } catch (error) {
         await Promise.all(copied.map(file => fs.rm(file, { force: true }).catch(() => {})));

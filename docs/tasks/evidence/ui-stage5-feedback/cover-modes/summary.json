@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "javascript": {
+    "failed": 0,
+    "command": "node --test tests/cover-mask-modes.test.cjs tests/material-library.test.cjs tests/template-library.test.cjs tests/cover-stage3.test.cjs tests/template-resolver.test.cjs tests/task-service.test.cjs tests/stage5-task.test.cjs",
+    "total": 58
+  },
+  "python": {
+    "realBackendCliModes": [
+      "none",
+      "bottom-gradient",
+      "vignette",
+      "color",
+      "image"
+    ],
+    "dimensions": [
+      1080,
+      1440
+    ],
+    "failed": 0,
+    "command": "runtime.local python -B -m unittest test_cover_mask_modes test_platform_assets test_builtin_cover_fonts test_stage3_cover_sources",
+    "total": 23
+  },
+  "legacy": {
+    "snapshotWithoutColor": "read without disk mutation",
+    "custom": "retained image alias",
+    "white": "retained"
+  },
+  "source": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\cover-mask-modes\\1035f8db-2429-48a3-8b3f-10d5692db72a"
+}

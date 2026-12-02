@@ -16,8 +16,8 @@ test('真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片
   execFileSync(spec.command, ['-B', '-c', 'from PIL import Image;import sys;Image.new("RGB",(64,96),(240,20,20)).save(sys.argv[1])', png], { windowsHide: true, env: spec.env });
   const handlers = new Map(), selections = [], opened = [];
   const electron = {
-    app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, whenReady: () => Promise.resolve(), on() {}, quit() {} },
-    BrowserWindow: class { loadFile() {} }, ipcMain: { handle: (key, fn) => handlers.set(key, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: { openPath: async value => { opened.push(value); return ''; } },
+    app: { isPackaged: false, getPath: key => dirs[key], setPath: (key, value) => { dirs[key] = value; }, setAppUserModelId() {}, whenReady: () => Promise.resolve(), on() {}, quit() {} },
+    Menu: { setApplicationMenu() {} }, BrowserWindow: class { loadFile() {} on() {} removeMenu() {} setMenuBarVisibility() {} }, ipcMain: { handle: (key, fn) => handlers.set(key, fn) }, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: { openPath: async value => { opened.push(value); return ''; } },
     dialog: { showOpenDialog: async () => { const value = selections.shift(); return value ? { canceled: false, filePaths: [value] } : { canceled: true, filePaths: [] }; } },
     // Native decode is covered by the actual Electron UI run; this harness passes a known valid PNG.
     nativeImage: { createFromPath: value => ({ isEmpty: () => false, getSize: () => ({ width: 64, height: 96 }), toPNG: () => readFileSync(value) }) }

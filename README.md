@@ -1,5 +1,11 @@
 # 短视频工具
 
+## 当前实施接续（2026-12-02）
+
+阶段5底层配音与尾差已获用户认可；当前在 feat/ui-stage5-production 处理8项体验反馈及随后4项追加：字体、封面/BGM素材、中文音色/音调、硅基流动。代码、独立审查及12项隔离桌面验证均已通过，最终窗口保持打开，待用户复核；交付见 docs/tasks/ui-stage5-feedback-delivery.md。保持main=6314424，不提交、合并、推送或覆盖正式安装包，阶段6–7未启动。人工验收目录保持用户当前状态：两条样例经用户确认删除后不恢复，首页现9项，其余任务与原素材记录校验不变；上轮基础交付见 docs/tasks/ui-stage5-delivery.md。
+
+以下较早状态保留为沿革，遇到阶段5待确认/未启动的历史文字，以本条最新授权与实施记录为准。
+
 固定项目简称：短视频。
 
 ## 项目简介
@@ -8,7 +14,7 @@
 
 ## 当前阶段
 
-2026-12-02 阶段3已用户验收，并以77ca717本地提交、快进合并main，合并后git status --porcelain为空。已从该干净检查点新建feat/ui-stage4-archive-settings。阶段4已获用户验收，用户明确授权在feat/ui-stage4-archive-settings提交并合并main；核心/桌面验证、独立审查及独立操作测试通过。复制失败/取消清理未完成归档且首页不留坏任务，旧任务不搬迁，删除仅回收归档内副本。本检查点记录于提交前；实际合并结果及阶段5接续另记，不推送。 见[阶段4设计与接续](docs/tasks/ui-stage4-brief.md)、[阶段3交付](docs/tasks/ui-stage3-delivery.md)、[正式计划](docs/development-plan.md)。
+2026-12-02 阶段3已用户验收，并以77ca717本地提交、快进合并main，合并后git status --porcelain为空。已从该干净检查点新建feat/ui-stage4-archive-settings。阶段4已验收，以6314424本地提交并快进合并main，合并后工作区干净。已建立feat/ui-stage5-multistage，当前只补阶段5关键编辑态轻量预览，待用户确认后才做业务；阶段6–7未启动，不推送。当前接续见docs/tasks/ui-stage5-brief.md。 见[阶段4设计与接续](docs/tasks/ui-stage4-brief.md)、[阶段3交付](docs/tasks/ui-stage3-delivery.md)、[正式计划](docs/development-plan.md)。
 
 打开开发版默认进入任务首页；素材库统一六类列表、八项分页和单列配置编辑，点击配置预览/标题可选用，模板星标可设默认。设置页已接通任务归档根、默认导出目录和历史位置；准备素材后点击“下一步（封面与发布）”并生成，原片经异步复制、校验后进入任务归档。复制有字节反馈，可取消；删除只回收归档内副本。更换归档根仅影响新任务，历史任务继续按旧位置查看和操作。多阶段制作、CLI/Skill/自动推送暂缓。历史核心阶段1检查点`56806ae`及模板/配音依赖已纳入当前主分支；原目录`D:\VScode\02项目\短视频工具`保留。
 
@@ -45,6 +51,6 @@ Codex 侧边栏原项目条目仍指向历史目录。磁盘归类已完成；�
 
 <!-- 2026-12-02 当前验收更新 -->
 
-桌面阶段1、2均已验收并合并main。阶段3已用户验收，并以77ca717本地提交、快进合并main，合并后git status --porcelain为空。已从该干净检查点新建feat/ui-stage4-archive-settings。阶段4已获用户验收，用户明确授权在feat/ui-stage4-archive-settings提交并合并main；核心/桌面验证、独立审查及独立操作测试通过。复制失败/取消清理未完成归档且首页不留坏任务，旧任务不搬迁，删除仅回收归档内副本。本检查点记录于提交前；实际合并结果及阶段5接续另记，不推送。
+桌面阶段1、2均已验收并合并main。阶段3已用户验收，并以77ca717本地提交、快进合并main，合并后git status --porcelain为空。已从该干净检查点新建feat/ui-stage4-archive-settings。阶段4已验收，以6314424本地提交并快进合并main，合并后工作区干净。已建立feat/ui-stage5-multistage，当前只补阶段5关键编辑态轻量预览，待用户确认后才做业务；阶段6–7未启动，不推送。当前接续见docs/tasks/ui-stage5-brief.md。
 
-阶段4当前交付见 [实际截图、归档树与验证](docs/tasks/ui-stage4-delivery.md)，待用户验收，未启动后续阶段。
+阶段4交付已验收并合并。阶段5先评审 [关键编辑态预览](design/ui-stage5-preview.html)，当前仅设计模拟，业务实施和真实Edge验证在确认后进行。

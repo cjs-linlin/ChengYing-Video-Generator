@@ -3,9 +3,10 @@ import { computed, ref, useId, watch } from 'vue';
 import StudioIcon from '../StudioIcon.vue';
 import MediaPreview from '../cover/MediaPreview.vue';
 import { taskStatus } from '../home/task-presentation.mjs';
+import { useToastFeedback } from '../feedback/useToastFeedback.mjs';
 
 const props = defineProps({ task: Object, busy: Boolean, error: String, exporting: Boolean });
-const emit = defineEmits(['back', 'open-folder', 'export', 'activate']);
+const emit = defineEmits(['back', 'open-folder', 'export', 'activate', 'edit-cover']);
 
 const platforms = [
   { id: 'xiaohongshu', name: '小红书' },
@@ -29,8 +30,9 @@ const title = computed(() => {
 const result = computed(() => props.task?.result || {});
 const status = computed(() => taskStatus(props.task?.status, props.task?.kind));
 const notice = computed(() => props.task?.kind === 'future' ? '此任务来自较新版本，当前只读，可查看和导出已有产物。' : props.task?.warning || '');
-const canExport = computed(() => !!props.task?.capabilities?.export && !props.exporting);
-const canActivate = computed(() => props.task?.kind !== 'future' && !!props.task?.capabilities?.edit);
+useToastFeedback(notice, { type: 'warning' });
+const canExport = computed(() => !props.task?.loading && !!props.task?.capabilities?.export && !props.exporting);
+const canActivate = computed(() => !props.task?.loading && props.task?.kind !== 'future' && !!props.task?.capabilities?.edit);
 const coverSpec = computed(() => activePlatform.value === 'xiaohongshu' ? '3:4（竖版） · 1080 × 1440' : '9:16（竖版） · 1080 × 1920');
 function aspectRatio(width, height) {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return '待解析';
@@ -87,22 +89,22 @@ function exportTask(kind, platform) {
   <section class="stage3-page stage3-read-only" aria-label="任务预览">
     <header class="stage3-toolbar">
       <div class="stage3-toolbar-title">
-        <button type="button" class="stage3-button back" @click="$emit('back')"><StudioIcon name="arrowleft" :size="18"/>返回</button>
+        <button type="button" class="stage3-button back" aria-label="返回上一页" @click="$emit('back')"><StudioIcon name="arrowleft" :size="18"/></button>
         <h1 :title="title">{{ title }}</h1>
+        <span v-if="task?.kind==='future'" class="stage3-pill">只读</span>
+        <span v-else-if="!result.video && status" class="stage3-pill" :class="{error:status.tone==='error'}">{{ status.text }}</span>
       </div>
       <div v-if="task" class="stage3-actions">
+        <slot name="actions"/>
         <button v-if="task.capabilities?.openFolder" type="button" class="stage3-button icon" aria-label="打开归档目录" title="打开归档目录" @click="$emit('open-folder', task.id)"><StudioIcon name="folder" :size="18"/></button>
         <button v-if="canActivate" type="button" class="stage3-button" :disabled="busy || exporting" @click="$emit('activate', task.id)"><StudioIcon name="edit" :size="18"/>{{ result.video ? '继续编辑' : '继续制作' }}</button>
         <button v-if="task.capabilities?.export && (result.video || hasCovers)" type="button" class="stage3-button primary" :disabled="exporting" @click="exportTask(result.video ? 'bundle' : 'covers')"><StudioIcon name="download" :size="18"/>{{ exporting ? '正在导出…' : result.video ? (hasCovers ? '导出视频与封面' : '导出视频') : '导出全部封面' }}</button>
       </div>
     </header>
     <slot name="feedback"/>
-    <p v-if="error" class="stage3-feedback error read-only-feedback" role="alert">{{ error }}</p>
-    <p v-if="notice" class="stage3-feedback read-only-feedback" role="status">{{ notice }}</p>
-    <p v-else-if="task && !result.video && status" class="stage3-feedback read-only-feedback" :class="{ error: status.tone === 'error' }" role="status">{{ status.text }}</p>
 
     <div v-if="task" class="stage3-workspace">
-      <MediaPreview :src="result.video" title="视频预览" :tag="result.video ? '成片' : undefined" :metrics="metrics" :missing="result.video ? '视频暂不可用' : '暂无成片'" @metadata="readMetadata"/>
+      <MediaPreview :src="result.video" title="视频预览" :tag="result.video ? '成片' : undefined" :metrics="metrics" :missing="task.loading ? '正在读取任务…' : result.video ? '视频暂不可用' : '暂无成片'" @metadata="readMetadata"/>
       <section class="stage3-panel stage3-result-covers" aria-label="平台封面">
         <div class="stage3-panel-heading"><h2><StudioIcon name="image"/>平台封面</h2></div>
         <template v-if="currentPlatform">
@@ -115,6 +117,7 @@ function exportTask(kind, platform) {
           </div>
           <div class="stage3-cover-meta"><span>{{ currentPlatform.name }}封面</span><span>{{ coverSpec }}</span></div>
           <div v-if="task.capabilities?.export" class="stage3-footer centered">
+            <button v-if="canActivate" type="button" class="stage3-button primary" :disabled="busy || exporting" @click="$emit('edit-cover', { taskId: task.id, platform: activePlatform })"><StudioIcon name="edit" :size="18"/>编辑封面</button>
             <button type="button" class="stage3-button" :disabled="!canExport || !coverUrl" @click="exportTask('cover', activePlatform)"><StudioIcon name="download" :size="18"/>导出当前封面</button>
           </div>
         </template>

@@ -4,12 +4,14 @@ import StudioIcon from '../StudioIcon.vue';
 import HomeIconButton from './HomeIconButton.vue';
 import HomePagination from './HomePagination.vue';
 import { taskDate, taskStatus } from './task-presentation.mjs';
+import { useToastFeedback } from '../feedback/useToastFeedback.mjs';
 const props = defineProps({
   tasks: { type: Array, default: () => [] }, total: Number, currentPage: Number, pageCount: Number,
   loading: Boolean, disabled: Boolean, processing: Boolean, activeTaskId: String,
   error: String, warning: String, deletingId: String,
 });
-defineEmits(['refresh', 'create', 'open', 'delete', 'page', 'thumbnail-error', 'open-folder']);
+const emit = defineEmits(['refresh', 'create', 'open', 'delete', 'page', 'thumbnail-error', 'open-folder']);
+useToastFeedback(() => props.warning, { type: 'warning' });
 const rows = computed(() => Math.min(2, Math.max(1, Math.ceil(props.tasks.length / 4))));
 const cards = computed(() => props.tasks.map(task => ({ task, state: taskStatus(task.status, task.kind) })));
 const createDisabled = computed(() => props.disabled || props.processing || !!props.deletingId);
@@ -32,8 +34,6 @@ function actionDisabled(task, capability) {
       </div>
     </header>
     <slot name="feedback"/>
-    <div v-if="error" class="task-home-error" role="alert"><StudioIcon name="info" :size="18"/><span>{{ error }}</span><button type="button" :disabled="loading || disabled" @click="$emit('refresh')">重试</button></div>
-    <div v-if="warning" class="task-home-warning" role="status"><StudioIcon name="info" :size="18"/><span>{{ warning }}</span></div>
     <div v-if="loading && !total" class="task-home-empty" role="status"><span class="home-empty-icon"><StudioIcon name="refresh" :size="32"/></span><h2>正在读取任务…</h2></div>
     <div v-else-if="!total && !error" class="task-home-empty"><span class="home-empty-icon"><StudioIcon name="video" :size="32"/></span><h2>还没有任务</h2><button type="button" class="home-primary-button" :disabled="createDisabled" @click="$emit('create')"><StudioIcon name="plus" :size="18"/>新增视频</button></div>
     <div v-else-if="!total" class="task-home-empty"><span class="home-empty-icon"><StudioIcon name="tasks" :size="32"/></span><h2>任务暂时无法读取</h2></div>

@@ -3,6 +3,8 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { validId } = require('../task-safety.cjs');
 const { ordinaryDirectory, samePath } = require('./workspace-settings.cjs');
+const { normalizeProject, UUID } = require('./project-model.cjs');
+const { buildTimeline } = require('./timeline-plan.cjs');
 
 const fail = (message, code) => Object.assign(new Error(message), { code });
 const plain = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -61,7 +63,8 @@ function createTaskRepository({ settings, userDataDir, io = fs }) {
       if (!plain(data) || data.id !== id) throw new Error('任务记录与编号不匹配。');
       const versions = ['schemaVersion', 'version'].filter(k => Object.hasOwn(data, k)).map(k => data[k]);
       if (versions.some(v => !Number.isSafeInteger(v) || v < 1)) throw new Error('任务记录版本无效。');
-      if (versions.some(v => v > 1)) return make('future', { id, name: typeof data.name === 'string' ? data.name : id, created: typeof data.created === 'string' ? data.created : '', status: statuses.includes(data.status) ? data.status : 'unknown' }, Math.max(...versions), '此任务由较新版本创建，可查看已有产物。');
+      const futureVersion = data.version > 1 || data.schemaVersion > (found[0] === 'meta.json' ? 2 : 1);
+      if (futureVersion || data.schemaVersion === 2 && plain(data.project) && data.project.version !== 1) return make('future', { id, name: typeof data.name === 'string' ? data.name : id, created: typeof data.created === 'string' ? data.created : '', status: statuses.includes(data.status) ? data.status : 'unknown' }, Math.max(...versions), '此任务由较新版本创建，可查看已有产物。');
       if (!(statuses.includes(data.status) || found[0] === 'task.json' && data.status === 'interrupted') || data.settings !== undefined && !plain(data.settings) ||
           ['name', 'created'].some(key => data[key] !== undefined && typeof data[key] !== 'string')) throw new Error('无法识别任务状态或配置。');
       if (found[0] === 'task.json' && !versions.length) {
@@ -69,9 +72,32 @@ function createTaskRepository({ settings, userDataDir, io = fs }) {
         if (['inputVideo', 'inputMusic'].some(key => data[key] != null && typeof data[key] !== 'string')) throw new Error('旧任务素材引用无效。');
         return make('legacy', data);
       }
-      if (found[0] !== 'meta.json' || data.format !== 'studio-task' || data.schemaVersion !== 1 || !plain(data.settings) || !plain(data.assets) || !plain(data.source)) throw new Error('任务记录格式无效。');
-      const sourceParts = fileParts(data.source.relative);
-      if (sourceParts.length !== 2 || sourceParts[0] !== '原片' || typeof data.source.name !== 'string' || !Number.isSafeInteger(data.source.size) || data.source.size < 0 || !/^[0-9a-f]{64}$/.test(data.source.sha256)) throw new Error('归档原片记录无效。');
+      if (found[0] !== 'meta.json' || data.format !== 'studio-task' || ![1,2].includes(data.schemaVersion) || !plain(data.settings) || !plain(data.assets)) throw new Error('任务记录格式无效。');
+      const sourceRows = data.schemaVersion === 1 ? [data.source] : data.sources;
+      if (!Array.isArray(sourceRows) || !sourceRows.length || sourceRows.length > 100) throw new Error('归档原片记录无效。');
+      const sourceIds = new Set();
+      for (const source of sourceRows) {
+        if (!plain(source)) throw new Error('归档原片记录无效。');
+        const parts=fileParts(source.relative);
+        if(parts.length!==2||parts[0]!=='原片'||typeof source.name!=='string'||!Number.isSafeInteger(source.size)||source.size<0||!/^[0-9a-f]{64}$/.test(source.sha256))throw new Error('归档原片记录无效。');
+        if(data.schemaVersion===2){if(!UUID.test(source.id)||sourceIds.has(source.id)||!new RegExp('^source-'+source.id+'\\.[a-z0-9]{1,10}$','i').test(parts[1]))throw new Error('原片编号无效。');sourceIds.add(source.id);}
+      }
+      if(data.schemaVersion===2){
+        const project=normalizeProject(data.project);
+        if(project.stages.some(stage=>!sourceIds.has(stage.source.token)))throw new Error('阶段原片引用无效。');
+        if(!Array.isArray(data.narration)||data.narration.length!==project.stages.length)throw new Error('阶段配音记录缺失。');
+        const narrations={};
+        for(const audio of data.narration){
+          if(!plain(audio)||!project.stages.some(s=>s.id===audio.stageId)||narrations[audio.stageId]||!/^[a-f0-9]{64}$/.test(audio.key)||audio.sampleRate!==48000||!Number.isSafeInteger(audio.sampleCount)||audio.sampleCount<1)throw new Error('阶段配音记录无效。');
+          for(const [role,ext]of Object.entries({raw:'mp3',pcm:'wav',events:'json',manifest:'json'})){
+            const ref=audio[role+'Relative'];fileParts(ref);
+            if(ref!==`任务素材/voice-${audio.stageId}.${role}.${ext}`||!/^[a-f0-9]{64}$/.test(audio.hashes?.[role]))throw new Error('阶段配音引用无效。');
+          }
+          narrations[audio.stageId]={key:audio.key,sampleRate:48000,sampleCount:audio.sampleCount,cues:[]};
+        }
+        const timeline=buildTimeline({project,narrations}),saved=data.timeline;
+        if(saved?.version!==1||saved.sampleRate!==48000||saved.fps!==30||saved.totalSamples!==timeline.totalSamples||saved.totalFrames!==timeline.totalFrames||!Array.isArray(saved.stages)||saved.stages.length!==timeline.stages.length||saved.stages.some((s,i)=>['id','key','sampleCount','startSample','endSample','startFrame','endFrame','speed'].some(key=>s[key]!==timeline.stages[i][key])))throw new Error('阶段时间线记录无效。');
+      }
       for (const ref of Object.values(data.assets).filter(x => x !== null)) {
         const parts = fileParts(ref);
         if (parts.length !== 2 || parts[0] !== '任务素材') throw new Error('归档素材记录无效。');
@@ -80,7 +106,8 @@ function createTaskRepository({ settings, userDataDir, io = fs }) {
         if (!ref) return null;
         try { return await safeFile({ id, root, folder }, ref); } catch (err) { if (err.code === 'ENOENT') return null; throw err; }
       };
-      return make('current', { ...data, inputVideo: await resolveOptional(data.source.relative), inputMusic: await resolveOptional(data.assets.music) }, 1);
+      const inputVideos=data.schemaVersion===2?Object.fromEntries(await Promise.all(data.sources.map(async source=>[source.id,await resolveOptional(source.relative)]))):null;
+      return make('current', { ...data, inputVideo: data.schemaVersion===2?inputVideos[data.project.stages[0].source.token]:await resolveOptional(data.source.relative), ...(inputVideos?{inputVideos}:{}), inputMusic: await resolveOptional(data.assets.music) }, data.schemaVersion);
     } catch (error) { return make('corrupt', {}, null, '任务记录异常：' + error.message); }
   }
   function merge(a, b) {
@@ -156,7 +183,7 @@ function createTaskRepository({ settings, userDataDir, io = fs }) {
     const entry = await locate(id);
     if (entry.kind !== 'current') throw fail(entry.warning || '只可更新当前版本任务记录。', 'TASK_READ_ONLY');
     if (!held.has(id)) throw fail('缺少任务写入锁。', 'TASK_LOCK_REQUIRED');
-    const { inputVideo, inputMusic, ...record } = entry.data;
+    const { inputVideo, inputVideos, inputMusic, ...record } = entry.data;
     for (const key of Object.keys(patch)) {
       if (!['status', 'error', 'report', 'coverWarnings', 'coverCancelled', 'artifacts'].includes(key)) throw new Error('任务状态字段无效。');
       record[key] = patch[key];

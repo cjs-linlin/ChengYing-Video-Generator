@@ -1,0 +1,419 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5",
+  "built": [
+    {
+      "file": "dist/index.html",
+      "sha256": "e5bae2dc019e65f5ff24240bc27d4dc38be959a22720ab27c22438882048cce9"
+    },
+    {
+      "file": "dist/assets/index-CznBgV5L.js",
+      "sha256": "95714903e8af88d94a0be8d5cbdcfcdcf271ed8dda7278c27813589b615ce0ff"
+    },
+    {
+      "file": "dist/assets/index-BbylA2y-.css",
+      "sha256": "82e398928b9b9537dfe3cb3ee3bf179c8c9b9e1c454a79079287e74bdd29b928"
+    }
+  ],
+  "checks": [
+    {
+      "name": "eye fast path 0",
+      "detail": {
+        "firstPaint": 621.9000000000233,
+        "ipc": {
+          "channel": "inspect-task",
+          "milliseconds": 50.572999999999865,
+          "bytes": 2002,
+          "hasBinary": false,
+          "hasDataUrl": false
+        },
+        "video": {
+          "src": "studio-media://local/08a42625-239e-4a94-9f01-710ab22b35c8",
+          "preload": "metadata"
+        }
+      }
+    },
+    {
+      "name": "eye fast path 1",
+      "detail": {
+        "firstPaint": 759.4000000000233,
+        "ipc": {
+          "channel": "inspect-task",
+          "milliseconds": 31.180100000000493,
+          "bytes": 2005,
+          "hasBinary": false,
+          "hasDataUrl": false
+        },
+        "video": {
+          "src": "studio-media://local/a31f2c24-9401-474f-8e5d-fd1cd40b4836",
+          "preload": "metadata"
+        }
+      }
+    },
+    {
+      "name": "eye fast path 2",
+      "detail": {
+        "firstPaint": 754.4000000000233,
+        "ipc": {
+          "channel": "inspect-task",
+          "milliseconds": 10.595499999999447,
+          "bytes": 2001,
+          "hasBinary": false,
+          "hasDataUrl": false
+        },
+        "video": {
+          "src": "studio-media://local/f919c534-67f5-4304-8193-833ae48515f3",
+          "preload": "metadata"
+        }
+      }
+    },
+    {
+      "name": "menu removed and own Windows icon",
+      "detail": {
+        "menuRemoved": true,
+        "windows": [
+          {
+            "visible": false,
+            "audioMuted": true,
+            "menuVisible": false,
+            "nativeHandle": "7e0a010000000000",
+            "rendererPid": 4044,
+            "title": "短视频工作台",
+            "size": [
+              1284,
+              861
+            ],
+            "bounds": {
+              "x": 630,
+              "y": 246,
+              "width": 1300,
+              "height": 900
+            },
+            "contentBounds": {
+              "x": 638,
+              "y": 277,
+              "width": 1284,
+              "height": 861
+            },
+            "zoom": 1
+          }
+        ],
+        "options": [
+          {
+            "icon": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\desktop\\assets\\icons\\video-studio.ico",
+            "autoHideMenuBar": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "cover dropdown options are above opacity slider",
+      "detail": {
+        "z": "5000",
+        "body": true,
+        "parent": "el-popper-container-5128",
+        "options": [
+          {
+            "text": "无蒙版",
+            "rect": {
+              "x": 392,
+              "y": 315,
+              "width": 324,
+              "height": 34,
+              "top": 315,
+              "right": 716,
+              "bottom": 349,
+              "left": 392
+            },
+            "hit": "el-select-dropdown__item",
+            "unobscured": true
+          },
+          {
+            "text": "底部深色渐变（推荐）",
+            "rect": {
+              "x": 392,
+              "y": 349,
+              "width": 324,
+              "height": 34,
+              "top": 349,
+              "right": 716,
+              "bottom": 383,
+              "left": 392
+            },
+            "hit": "el-select-dropdown__item is-selected is-hovering",
+            "unobscured": true
+          },
+          {
+            "text": "居中 / 四周暗角",
+            "rect": {
+              "x": 392,
+              "y": 383,
+              "width": 324,
+              "height": 34,
+              "top": 383,
+              "right": 716,
+              "bottom": 417,
+              "left": 392
+            },
+            "hit": "el-select-dropdown__item",
+            "unobscured": true
+          },
+          {
+            "text": "全屏纯色",
+            "rect": {
+              "x": 392,
+              "y": 417,
+              "width": 324,
+              "height": 34,
+              "top": 417,
+              "right": 716,
+              "bottom": 451,
+              "left": 392
+            },
+            "hit": "el-select-dropdown__item",
+            "unobscured": true
+          },
+          {
+            "text": "背景图片",
+            "rect": {
+              "x": 392,
+              "y": 451,
+              "width": 324,
+              "height": 34,
+              "top": 451,
+              "right": 716,
+              "bottom": 485,
+              "left": 392
+            },
+            "hit": "el-select-dropdown__item",
+            "unobscured": true
+          }
+        ]
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\fast-task-preview.png",
+      "bytes": 248548,
+      "width": 1284,
+      "height": 861
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\cover-mask-menu.png",
+      "bytes": 264612,
+      "width": 1284,
+      "height": 861
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\cover-mask-preview.png",
+      "bytes": 261660,
+      "width": 1284,
+      "height": 861
+    }
+  ],
+  "overlay": {
+    "z": "5000",
+    "body": true,
+    "parent": "el-popper-container-5128",
+    "options": [
+      {
+        "text": "无蒙版",
+        "rect": {
+          "x": 392,
+          "y": 315,
+          "width": 324,
+          "height": 34,
+          "top": 315,
+          "right": 716,
+          "bottom": 349,
+          "left": 392
+        },
+        "hit": "el-select-dropdown__item",
+        "unobscured": true
+      },
+      {
+        "text": "底部深色渐变（推荐）",
+        "rect": {
+          "x": 392,
+          "y": 349,
+          "width": 324,
+          "height": 34,
+          "top": 349,
+          "right": 716,
+          "bottom": 383,
+          "left": 392
+        },
+        "hit": "el-select-dropdown__item is-selected is-hovering",
+        "unobscured": true
+      },
+      {
+        "text": "居中 / 四周暗角",
+        "rect": {
+          "x": 392,
+          "y": 383,
+          "width": 324,
+          "height": 34,
+          "top": 383,
+          "right": 716,
+          "bottom": 417,
+          "left": 392
+        },
+        "hit": "el-select-dropdown__item",
+        "unobscured": true
+      },
+      {
+        "text": "全屏纯色",
+        "rect": {
+          "x": 392,
+          "y": 417,
+          "width": 324,
+          "height": 34,
+          "top": 417,
+          "right": 716,
+          "bottom": 451,
+          "left": 392
+        },
+        "hit": "el-select-dropdown__item",
+        "unobscured": true
+      },
+      {
+        "text": "背景图片",
+        "rect": {
+          "x": 392,
+          "y": 451,
+          "width": 324,
+          "height": 34,
+          "top": 451,
+          "right": 716,
+          "bottom": 485,
+          "left": 392
+        },
+        "hit": "el-select-dropdown__item",
+        "unobscured": true
+      }
+    ]
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5",
+    "pid": 19092,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\logs"
+    },
+    "menuRemoved": true,
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "menuVisible": false,
+        "nativeHandle": "7e0a010000000000",
+        "rendererPid": 4044,
+        "title": "短视频工作台",
+        "size": [
+          1284,
+          861
+        ],
+        "bounds": {
+          "x": 630,
+          "y": 246,
+          "width": 1300,
+          "height": 900
+        },
+        "contentBounds": {
+          "x": 638,
+          "y": 277,
+          "width": 1284,
+          "height": 861
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\981bc059-0cd4-4207-8f4c-ce37f1dafeb3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\022a67e2-ea40-4ffc-87ef-0abd500fedaa.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\22b03c0d-4a0e-4032-aeaf-26c370c6c24b.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\62eec38b-8ca6-4baa-b5d5-f8b7dec6153d.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\482886f4-0c81-4865-a8f2-ffb08cf008cb.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\6b38d8ca-9dfe-4825-837a-7f5583e8f0c3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\6b28e221-b349-4a92-81ad-a919219ba564.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\1a9a7202-f14f-4a0d-9e8d-eb3e4f5d3e00.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\music\\fa760a16-8d1e-4087-8aec-860ab7087bd3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\library-9d900cee-0280-49f0-a096-ff213eeb3da7.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\4d66d6bb-77fa-4ccf-84bc-0c1d9727e97a.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\0a2d56778bae20a9e0ea72b7cd0fec68804f07d23b68ecf2b69b5b807f5d43cf.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\9d378c73-189f-4e89-be27-30dbaa9881b3.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\2f38fd676f1abf992d156c173be02f07d60042a833779602df9ac588fb012b18.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\bb5656c5-a732-4e17-b198-9c9c1704ac88.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\task-thumbnails\\3f6233fcb959584596cd3c640a64942c65d6e0a6468d5be29ca81725e4ae73c3.jpg",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\fast-task-preview.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\tts-connections",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\app-data\\short-video-desktop\\tts-connections\\.connections-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\cover-mask-menu.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\b9b9e656-c6ca-439e-aa7f-37447437dde5\\screenshots\\cover-mask-preview.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ],
+    "toolCalls": [
+      "ffmpeg",
+      "ffmpeg",
+      "ffmpeg"
+    ],
+    "taskIpc": [
+      {
+        "channel": "inspect-task",
+        "milliseconds": 50.572999999999865,
+        "bytes": 2002,
+        "hasBinary": false,
+        "hasDataUrl": false
+      },
+      {
+        "channel": "inspect-task",
+        "milliseconds": 31.180100000000493,
+        "bytes": 2005,
+        "hasBinary": false,
+        "hasDataUrl": false
+      },
+      {
+        "channel": "inspect-task",
+        "milliseconds": 10.595499999999447,
+        "bytes": 2001,
+        "hasBinary": false,
+        "hasDataUrl": false
+      }
+    ],
+    "windowOptions": [
+      {
+        "icon": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\desktop\\assets\\icons\\video-studio.ico",
+        "autoHideMenuBar": true
+      }
+    ]
+  },
+  "exit": {
+    "pid": 19092,
+    "code": 0,
+    "signal": null
+  }
+}

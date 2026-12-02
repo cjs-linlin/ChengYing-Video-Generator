@@ -1,0 +1,158 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e",
+  "pid": 11244,
+  "role": "independent tester, no product implementation",
+  "checks": [
+    {
+      "name": "最终bundle音色浮层实际覆盖slider且最小连接弹窗无遮挡"
+    }
+  ],
+  "layouts": [],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\screenshots\\feedback-final-voice-overlay.png",
+      "bytes": 354902,
+      "width": 1950,
+      "height": 1350
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\screenshots\\feedback-connection-clean-minimum.png",
+      "bytes": 135420,
+      "width": 1260,
+      "height": 975
+    }
+  ],
+  "limitations": [
+    "SiliconFlow has no real user key. No paid synthesis or provider-network call is made. Narration uses the explicit offline harness provider; final rendering uses local production FFmpeg."
+  ],
+  "dist": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>短视频工作台</title>  <script type=\"module\" crossorigin src=\"./assets/index-DlEiFLpa.js\"></script>\n  <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CLlKAwJ1.css\">\n</head><body><div id=\"app\"></div></body></html>\n",
+  "hashes": [
+    {
+      "name": "index-DlEiFLpa.js",
+      "sha256": "e166816e47d734ae1aa7ea69da03ed2ec697e7c17c29f9b7e22b9f495bd3645d"
+    },
+    {
+      "name": "index-CLlKAwJ1.css",
+      "sha256": "c9836a6e6828552f12fd113cec92ae2fc10f3b3ffaf0274c5fe965fd5b31699d"
+    }
+  ],
+  "voiceOverlay": {
+    "dropdown": {
+      "x": 734.6666870117188,
+      "y": 204.6666717529297,
+      "width": 191.33334350585938,
+      "height": 275.3333435058594,
+      "top": 204.6666717529297,
+      "right": 926.0000305175781,
+      "bottom": 480.00001525878906,
+      "left": 734.6666870117188
+    },
+    "slider": {
+      "x": 678.6666870117188,
+      "y": 379.3333435058594,
+      "width": 247.6666717529297,
+      "height": 4,
+      "top": 379.3333435058594,
+      "right": 926.3333587646484,
+      "bottom": 383.3333435058594,
+      "left": 678.6666870117188
+    },
+    "z": "5000",
+    "hit": [
+      "el-select-dropdown__item",
+      "el-scrollbar__view el-select-dropdown__list",
+      "el-select-dropdown__wrap el-scrollbar__wrap el-scrollbar__wrap--hidden-default",
+      "el-scrollbar",
+      "el-select-dropdown stage5-floating library-floating",
+      "el-popper is-pure is-light el-tooltip el-select__popper stage5-floating library-floating"
+    ]
+  },
+  "step": "select .connection-picker .el-select 隔离SiliconFlow",
+  "dialog": {
+    "rect": {
+      "x": 102.33333587646484,
+      "y": 97.5,
+      "width": 620,
+      "height": 527.3333740234375,
+      "top": 97.5,
+      "right": 722.3333358764648,
+      "bottom": 624.8333740234375,
+      "left": 102.33333587646484
+    },
+    "w": 840,
+    "h": 650,
+    "poppers": 0
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e",
+    "pid": 11244,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\logs"
+    },
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "rendererPid": 43360,
+        "title": "短视频工作台",
+        "size": [
+          840,
+          650
+        ],
+        "bounds": {
+          "x": 203,
+          "y": 59,
+          "width": 855,
+          "height": 688
+        },
+        "contentBounds": {
+          "x": 211,
+          "y": 89,
+          "width": 840,
+          "height": 650
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop\\tts-connections",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop\\tts-connections\\.connections-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\app-data\\short-video-desktop\\task-thumbnails",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\screenshots\\feedback-final-voice-overlay.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\13a2eb2d-560a-4f68-a575-7e9bc2b8fc9e\\screenshots\\feedback-connection-clean-minimum.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "exit": {
+    "pid": 11244,
+    "code": 0,
+    "signal": null
+  },
+  "logs": {
+    "stdout": "\r\n",
+    "stderr": ""
+  }
+}

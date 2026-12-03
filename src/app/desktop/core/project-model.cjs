@@ -5,8 +5,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const projectError = (message, stageId, code = 'INVALID_PROJECT') => Object.assign(new Error(message), { code, ...(stageId ? { stageId } : {}) });
 const normalizeText = value => typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '';
+const TRANSITION_MODES = Object.freeze(['none', 'fade', 'slideleft', 'slideup', 'zoomin', 'wipeleft']);
+function normalizeTransition(value, stageId) {
+  if (value === undefined) return { mode: 'none', durationSeconds: .5 };
+  if (!plain(value) || Object.keys(value).some(key => !['mode','durationSeconds'].includes(key))
+    || !TRANSITION_MODES.includes(value.mode) || !Number.isFinite(value.durationSeconds)
+    || value.durationSeconds < .1 || value.durationSeconds > 2) throw projectError('本段转场设置无效。', stageId);
+  return { mode: value.mode, durationSeconds: value.durationSeconds };
+}
 function normalizeProject(input, { allowIncomplete = false, sources } = {}) {
-  if (!plain(input) || input.version !== 1) throw projectError('工程版本暂不支持，只能查看已有成片。', null, 'PROJECT_FUTURE');
+  if (!plain(input) || ![1,2].includes(input.version)) throw projectError('工程版本暂不支持，只能查看已有成片。', null, 'PROJECT_FUTURE');
   if (typeof input.showTags !== 'boolean' || !['left','center','right'].includes(input.tagPosition) || !Array.isArray(input.stages) || !input.stages.length || input.stages.length > 100) throw projectError('工程阶段或标签配置无效。');
   let length = 0; const ids = new Set();
   const stages = input.stages.map(stage => {
@@ -25,10 +33,16 @@ function normalizeProject(input, { allowIncomplete = false, sources } = {}) {
         if (!actual || !Number.isFinite(actual.duration) || actual.duration <= 0 || source.outSeconds > actual.duration + 1e-6) throw projectError('本段视频区间越界或原片不可用。', id);
       }
     } else if (!allowIncomplete) throw projectError('请选择本段视频。', id);
-    return { id, label: stage.label, text: stage.text, source, ...(Object.hasOwn(stage, 'transition') ? { transition: JSON.parse(JSON.stringify(stage.transition)) } : {}) };
+    return { id, label: stage.label, text: stage.text, source, ...(input.version === 2 ? { transition: normalizeTransition(stage.transition, id) } : Object.hasOwn(stage, 'transition') ? { transition: JSON.parse(JSON.stringify(stage.transition)) } : {}) };
   });
   if (length > 30000) throw projectError('全部阶段口播合计不能超过30000字。');
-  return { version: 1, showTags: input.showTags, tagPosition: input.tagPosition, stages };
+  if (input.version === 2) stages.at(-1).transition.mode = 'none';
+  return { version: input.version, showTags: input.showTags, tagPosition: input.tagPosition, stages };
+}
+function upgradeProject(input, options) {
+  const project = normalizeProject(input, options);
+  if (project.version === 2) return project;
+  return normalizeProject({ ...project, version: 2, stages: project.stages.map(stage => ({ ...stage, transition: { mode: 'none', durationSeconds: .5 } })) }, options);
 }
 function roundEven(value) {
   const low = Math.floor(value), fraction = value - low;
@@ -56,8 +70,9 @@ function splitStage(input, { stageId, playbackSample, artifact, newId = randomUU
   const seconds = stage.source.inSeconds + point.sample / artifact.sampleCount * (stage.source.outSeconds-stage.source.inSeconds);
   const left = { ...stage, text:text.slice(0,point.charIndex), source:{...stage.source,outSeconds:seconds} };
   const right = { ...stage, id:newId.toLowerCase(), text:text.slice(point.charIndex), source:{...stage.source,inSeconds:seconds} };
-  if (Object.hasOwn(left, 'transition')) left.transition = 'none';
+  if (project.version === 2) left.transition = { mode:'none', durationSeconds:.5 };
+  else if (Object.hasOwn(left, 'transition')) left.transition = 'none';
   project.stages.splice(index, 1, left, right);
   return normalizeProject(project, { allowIncomplete:true });
 }
-module.exports = { normalizeProject, normalizeText, canonicalNarrationRequest, narrationKey, requestKey, splitStage, projectError, UUID };
+module.exports = { normalizeProject, upgradeProject, normalizeTransition, TRANSITION_MODES, normalizeText, canonicalNarrationRequest, narrationKey, requestKey, splitStage, projectError, UUID };

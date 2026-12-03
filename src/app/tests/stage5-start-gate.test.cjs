@@ -37,13 +37,14 @@ function productionHandler(context) {
   return context.handler;
 }
 
-test('SiliconFlow连接异步校验完成后重查门禁，并发启动只制作一次且保留首任务', async () => {
+test('SiliconFlow连接异步校验完成后重查门禁，并发启动只制作一次且保留首任务', {timeout:10000}, async () => {
   const connections = [], work = deferred(), started = deferred();
-  let runs = 0;
+  let runs = 0, retiredPreviews=0;
   const context = {
     AbortController, randomUUID, normalizeSelection, requireImplemented,
     ttsConnections: { resolve: () => { const pending = deferred(); connections.push(pending); return pending.promise; } },
     stageSession: { sync() {}, resolveSources: () => ({}), cancelAll() {}, resolveNarrations: async () => ({}) },
+    previewService: {retire:async()=>{retiredPreviews++;}},
     normalizeProject: value => value,
     workspaceSettings: { read: async () => ({ archiveRoot: 'fake-owned-root' }) },
     resolveCoverAuthorization: async () => ({}),
@@ -64,9 +65,10 @@ test('SiliconFlow连接异步校验完成后重查门禁，并发启动只制作
   try {
     assert.ok(connections.length >= 1, 'first request waits for connection resolution');
     connections[0].resolve({ revision: 1 });
-    await started.promise;
+    await Promise.race([started.promise,first.then(result=>{throw new Error('首次制作未启动：'+JSON.stringify(result));})]);
     const firstJobId = context.readState().jobId;
     assert.equal(runs, 1);
+    assert.equal(retiredPreviews,1,'正式制作先退出旧预览，重复启动不再次退出');
     assert.equal(context.readState().running, true);
     // A future implementation may reserve the gate before awaiting the store.
     // Both early refusal and a post-await recheck must preserve this invariant.

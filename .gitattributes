@@ -1,0 +1,2 @@
+# Font provenance is verified byte-for-byte against upstream SHA-256 digests.
+src/app/desktop/assets/fonts/**/*.txt -text

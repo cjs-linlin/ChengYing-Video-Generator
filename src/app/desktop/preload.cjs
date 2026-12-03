@@ -39,6 +39,9 @@ contextBridge.exposeInMainWorld('studio', {
   prepareStageNarration: request => ipcRenderer.invoke('prepare-stage-narration', request),
   cancelStageNarration: request => ipcRenderer.invoke('cancel-stage-narration', request),
   stageTimeline: request => ipcRenderer.invoke('stage-timeline', request),
+  prepareAudioPreview: request => ipcRenderer.invoke('prepare-audio-preview', request),
+  prepareBoundaryPreview: request => ipcRenderer.invoke('prepare-boundary-preview', request),
+  cancelPreview: request => ipcRenderer.invoke('cancel-preview', request),
   splitStage: request => ipcRenderer.invoke('split-stage', request),
   setDraftDirty: request => ipcRenderer.invoke('set-draft-dirty', request),
   selectCoverImage: () => ipcRenderer.invoke('select-cover-image'),
@@ -85,4 +88,5 @@ contextBridge.exposeInMainWorld('studio', {
   onProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('progress', listener); return () => ipcRenderer.removeListener('progress', listener); },
   onArchiveProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('archive-progress', listener); return () => ipcRenderer.removeListener('archive-progress', listener); },
   onNarrationProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('narration-progress', listener); return () => ipcRenderer.removeListener('narration-progress', listener); },
+  onPreviewProgress: fn => { const listener = (_event, value) => fn(value); ipcRenderer.on('preview-progress', listener); return () => ipcRenderer.removeListener('preview-progress', listener); },
 });

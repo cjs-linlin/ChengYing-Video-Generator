@@ -1,0 +1,257 @@
+{
+  "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff",
+  "checks": [
+    "空白任务无视频/标签/口播也可播放固定示例，不写轨道",
+    "修改轨道文案不改变示例；加入音乐/两路50%与25%增益真实生效，示例缓存不重TTS",
+    "独听音乐0新增TTS，音调变更只合成新示例，所有示例文本固定",
+    "本段试听仍合成实际口播，原文保留且与示例缓存隔离",
+    "取消在途示例无迟到播放，清理未完成合成目录"
+  ],
+  "screenshots": [
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-blank.png",
+      "bytes": 194260,
+      "width": 1284,
+      "height": 861
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-music-mix.png",
+      "bytes": 198500,
+      "width": 1284,
+      "height": 861
+    },
+    {
+      "file": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-minimum.png",
+      "bytes": 122826,
+      "width": 840,
+      "height": 650
+    }
+  ],
+  "mixed": {
+    "version": 2,
+    "sample_rate": 48000,
+    "total_samples": 62400,
+    "sample_count": 62400,
+    "global_start_sample": 0,
+    "duration_basis": "project",
+    "mix_version": 1,
+    "mix_sample_count": 62400,
+    "mix_sha256": "e76138d5005ca004f071c253bdc5752b91ff1e02299e73c0ebdfe1208e524a25",
+    "peak": 0.08233642578125,
+    "voice_volume": 0.5,
+    "bgm_volume": 0.25,
+    "bgm_speed": 1,
+    "bgm_fade_out_seconds": 1.3
+  },
+  "audit": {
+    "root": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff",
+    "pid": 17920,
+    "paths": {
+      "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data",
+      "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\documents",
+      "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\temp",
+      "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop",
+      "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\chromium",
+      "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\crashes",
+      "logs": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\logs"
+    },
+    "menuRemoved": true,
+    "windows": [
+      {
+        "visible": false,
+        "audioMuted": true,
+        "menuVisible": false,
+        "nativeHandle": "e610050000000000",
+        "rendererPid": 26956,
+        "title": "短视频工作台",
+        "size": [
+          840,
+          650
+        ],
+        "bounds": {
+          "x": 630,
+          "y": 246,
+          "width": 856,
+          "height": 689
+        },
+        "contentBounds": {
+          "x": 638,
+          "y": 277,
+          "width": 840,
+          "height": 650
+        },
+        "zoom": 1
+      }
+    ],
+    "writes": [
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\.library-lock",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\582c19a3-2e8f-4009-9b7b-e9f63e305285.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\0de687f6-7ff2-40c9-9371-e4453660cb49.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\5eb823e7-89b6-4270-94ab-60088d4e63a3.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\0a38d3ab-cc4c-4b28-91d6-23e286617000.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\13be9d7c-d532-40c6-91b2-2fcb28a003b2.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\631c1502-d27c-43a0-b34f-cd83979eb36c.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\0229bd77-fb39-49be-b75d-d00ecee0d315.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\4cae546d-1457-4d1f-a6d7-0a863f37ef96.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\music\\f5f187bb-63cc-4d57-b0e4-38fee04a82b8.wav",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\library-2de549e9-9652-40c7-8c23-acaf9ffab9dd.tmp",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\material-library\\library.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-f9b9150d-c7a3-4ed1-bc45-70e4217561b4",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.commit-0413c3a03c907c1563b4f3870d4c5b1126e0bb702beccaff26a2d6352437bdde",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\0413c3a03c907c1563b4f3870d4c5b1126e0bb702beccaff26a2d6352437bdde",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15\\plan.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15\\output\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15\\output",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\f1c61ae61644a7e76948157db5702ba624bfad5f6d957f8d5d4d310a2fc05158",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\f1c61ae61644a7e76948157db5702ba624bfad5f6d957f8d5d4d310a2fc05158\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-blank.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2\\plan.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2\\output\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2\\output",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\a9cecf6ee204ca58e8e8d722500d8142a2150589156308439a2a6a9fee750233",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\a9cecf6ee204ca58e8e8d722500d8142a2150589156308439a2a6a9fee750233\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f\\plan.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f\\output\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f\\output",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\30138e063f83936188203b77a0e03ce1d74020e4efd2f448a742947ed53c8c9e",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\30138e063f83936188203b77a0e03ce1d74020e4efd2f448a742947ed53c8c9e\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-music-mix.png",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44\\plan.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44\\output\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44\\output",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\cc2d4e7a86d028c08ad738f553a4c606df00a0b652ea55835285791bd63da684",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\cc2d4e7a86d028c08ad738f553a4c606df00a0b652ea55835285791bd63da684\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-a4a0ec83-8a88-4c1d-9825-d1b95be5d6e8",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.commit-27eaf201819f6e48f534655879d96fa8e734314d0092aae7e4e06caf5dd788de",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\27eaf201819f6e48f534655879d96fa8e734314d0092aae7e4e06caf5dd788de",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc\\plan.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc\\output\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc\\output",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\05414de112408f83d19f9ca116136ab25d18ec9397c43d78d618f5ef9f0072ae",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\05414de112408f83d19f9ca116136ab25d18ec9397c43d78d618f5ef9f0072ae\\manifest.json",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-1a2226c5-9222-44cc-918b-6cf84db74c71",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.commit-8514efe6bb06c45779f0320dab0e3188544a22fde2b2625346bba35d09654881",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\8514efe6bb06c45779f0320dab0e3188544a22fde2b2625346bba35d09654881",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-bb5c2133-dc03-44fa-bb50-e94436a46275",
+      "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\screenshots\\sample-minimum.png"
+    ],
+    "outsideWrites": [],
+    "shell": [],
+    "dialogs": [
+      {
+        "type": "open",
+        "title": ""
+      }
+    ],
+    "blockedNetwork": [],
+    "skippedLegacyMusicReads": 1,
+    "errors": [],
+    "backendCalls": [
+      {
+        "kind": "voice",
+        "args": [
+          "list"
+        ]
+      },
+      {
+        "kind": "narration",
+        "args": [
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-f9b9150d-c7a3-4ed1-bc45-70e4217561b4"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--audio-plan",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15\\plan.json",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-f043c0ce-1bae-443d-9815-215495deaa15\\output"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--audio-plan",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2\\plan.json",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-26572f66-ec62-4baa-9ded-3dd6bd4d77d2\\output"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--audio-plan",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f\\plan.json",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-5810de43-f910-48dd-97e4-8ad525e1aa1f\\output"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--audio-plan",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44\\plan.json",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-1b6ce6b1-dda7-4248-b492-1c106b918a44\\output"
+        ]
+      },
+      {
+        "kind": "narration",
+        "args": [
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-a4a0ec83-8a88-4c1d-9825-d1b95be5d6e8"
+        ]
+      },
+      {
+        "kind": "stage-media",
+        "args": [
+          "--audio-plan",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc\\plan.json",
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\preview-cache\\.prepare-b32a46a0-e630-4521-b35d-ec24c4998bfc\\output"
+        ]
+      },
+      {
+        "kind": "narration",
+        "args": [
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-1a2226c5-9222-44cc-918b-6cf84db74c71"
+        ]
+      },
+      {
+        "kind": "narration",
+        "args": [
+          "--output",
+          "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\stage2\\ui\\210a47b4-e88a-4803-b493-315c7b58b1ff\\app-data\\short-video-desktop\\narration-cache\\.prepare-bb5c2133-dc03-44fa-bb50-e94436a46275"
+        ]
+      }
+    ],
+    "toolCalls": [
+      "ffprobe"
+    ],
+    "taskIpc": [],
+    "windowOptions": [
+      {
+        "icon": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\desktop\\assets\\icons\\video-studio.ico",
+        "autoHideMenuBar": true
+      }
+    ]
+  },
+  "passed": true,
+  "exit": {
+    "pid": 17920,
+    "code": 0,
+    "signal": null
+  }
+}

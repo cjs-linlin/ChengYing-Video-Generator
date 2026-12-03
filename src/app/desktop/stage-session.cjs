@@ -5,10 +5,12 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { normalizeProject, narrationKey, canonicalNarrationRequest } = require('./core/project-model.cjs');
+const { normalizeProject, upgradeProject, narrationKey, canonicalNarrationRequest, requestKey } = require('./core/project-model.cjs');
 const { validateArtifact } = require('./core/narration-service.cjs');
 const { hashFile } = require('./core/asset-integrity.cjs');
 const { buildTimeline } = require('./core/timeline-plan.cjs');
+const { productionSettings } = require('./core/output-spec.cjs');
+const SETTINGS = ['voice','rate','tts','voiceVolume','music','volume','musicSpeed','musicFadeOut','videoAspect','outputResolution','outputFps','subtitle','subtitleMask','subtitleMaskStyle','subtitleFont','subtitleSize','subtitleColor','subtitlePosition'];
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fail = (message, code = 'INVALID_STAGE_REQUEST') => Object.assign(new Error(message), { code });
@@ -17,6 +19,16 @@ const clone = value => JSON.parse(JSON.stringify(value));
 function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = mediaUrl, revokeUrl, getEpoch, send }) {
   const sources = new Map(), requests = new Map(), adopted = new Map(), audioUrls = new Map();
   let current = null;
+  function draftContent(request, owner) {
+    const project = normalizeProject(request.project, {allowIncomplete:true,sources:sourceMap(owner)});
+    const settings = productionSettings(Object.fromEntries(SETTINGS.filter(key=>request[key]!==undefined).map(key=>[key,request[key]])));
+    const previewRevision = request.previewRevision ?? 1;
+    if (!Number.isSafeInteger(previewRevision) || previewRevision < 1) throw fail('预览修订编号无效。');
+    return {project,settings,previewRevision,signature:requestKey({project,settings,previewRevision})};
+  }
+  function sameSnapshot(snapshot) {
+    return Boolean(current && current.owner===snapshot.owner && getEpoch()===snapshot.draftEpoch && current.signature===snapshot.signature);
+  }
   const identity = request => ({ draftEpoch: request.draftEpoch, stageId: request.stageId,
     speechRevision: request.speechRevision, requestId: request.requestId });
   function checkEpoch(epoch) {
@@ -82,9 +94,9 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
   }
   function sync(request, owner) {
     checkEpoch(request?.draftEpoch);
-    const project = normalizeProject(request.project, { allowIncomplete: true, sources: sourceMap(owner) });
+    const content = draftContent(request,owner), {project,settings} = content;
     const config = { voice: request.voice, rate: request.rate, tts: request.tts };
-    current = { owner, epoch: getEpoch(), project: clone(project), config };
+    current = { ...content, owner, epoch: getEpoch(), draftEpoch:getEpoch(), project: clone(project), settings:clone(settings), config };
     for (const [id, item] of requests) {
       if (!stillCurrent(item)) { item.controller.abort(); requests.delete(id); }
     }
@@ -142,7 +154,7 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
       } catch { warnings.push(`原片“${source.name || '未命名'}”不可用，请重新选择。`); }
     }
     if (data.project) {
-      project = normalizeProject(data.project, { allowIncomplete: true });
+      project = upgradeProject(data.project, { allowIncomplete: true });
       project.stages = project.stages.map(stage => ({ ...stage,
         source: stage.source && remap[stage.source.token] ? { ...stage.source, token: remap[stage.source.token] } : null }));
       for (const row of data.narration || []) {
@@ -157,8 +169,8 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
       }
     } else {
       const descriptor = Object.values(restored)[0];
-      project = { version: 1, showTags: false, tagPosition: 'left', stages: [{ id: randomUUID(), label: '', text: script,
-        source: descriptor ? { token: descriptor.token, inSeconds: 0, outSeconds: descriptor.duration } : null }] };
+      project = upgradeProject({ version: 1, showTags: false, tagPosition: 'left', stages: [{ id: randomUUID(), label: '', text: script,
+        source: descriptor ? { token: descriptor.token, inSeconds: 0, outSeconds: descriptor.duration } : null }] },{allowIncomplete:true});
     }
     return { project, sources: restored, narrationArtifacts, remap, warnings };
   }
@@ -167,8 +179,45 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
     const snapshot = current;
     const resolved = await resolveNarrations(snapshot.project, snapshot.config, owner);
     checkEpoch(request.draftEpoch);
+    if (!sameSnapshot(snapshot)) throw fail('当前稿件已改变，请重新获取时间线。','STALE_DRAFT');
     if (snapshot.project.stages.some(row => !row.source || !resolved[row.id])) return { timeline: null };
-    return { timeline: buildTimeline({ project: snapshot.project, narrations: resolved }) };
+    return { timeline: buildTimeline({ project: snapshot.project, narrations: resolved, fps:snapshot.project.version===2?snapshot.settings.outputFps:30 }) };
+  }
+  async function previewSnapshot(request,owner) {
+    checkEpoch(request?.draftEpoch);
+    const content = draftContent(request,owner);
+    const state = current;
+    if (!state || state.owner!==owner || state.signature!==content.signature) throw fail('预览内容已改变，请先同步当前稿件。','STALE_PREVIEW');
+    const stamp = {owner,draftEpoch:getEpoch(),signature:state.signature};
+    const isCurrent = ()=>sameSnapshot(stamp);
+    const narrations={}, keys=state.project.stages.map(stage=>keyForStage(stage,state.config)).filter(Boolean);
+    let release=narration.hold?.(keys)||(()=>{}), complete=true;
+    try {
+      for (const stage of state.project.stages) {
+        const artifact=keyForStage(stage,state.config)?await resolveArtifact({...state.config,text:stage.text},owner):null;
+        if (!artifact) {
+          complete=false;
+          if (request.mode!=='music') throw Object.assign(fail('本段配音尚未准备或已失效。','NARRATION_NOT_READY'),{stageId:stage.id});
+        } else narrations[stage.id]=artifact;
+        if (!isCurrent()) throw fail('当前稿件已改变，已忽略旧预览。','STALE_PREVIEW');
+      }
+      const boundary = request.leftStageId !== undefined;
+      let sources={},timeline=null;
+      if (boundary) {
+        sources=resolveSources(state.project,owner);
+        for (const source of Object.values(sources)) {
+          const stat=await fs.lstat(source.file);
+          if (!stat.isFile()||stat.isSymbolicLink()) throw fail('预览原片不可用。','ASSET_UNAVAILABLE');
+          source.sha256=await hashFile(source.file);
+        }
+      }
+      if (complete && state.project.stages.every(stage=>stage.source)) timeline=buildTimeline({project:state.project,narrations,fps:state.project.version===2?state.settings.outputFps:30});
+      if (boundary && (!timeline || timeline.version!==2)) throw fail('边界预览需要完整的当前阶段工程。','INVALID_PREVIEW');
+      if (!isCurrent()) throw fail('当前稿件已改变，已忽略旧预览。','STALE_PREVIEW');
+      return {...stamp,previewRevision:state.previewRevision,project:clone(state.project),settings:clone(state.settings),sources,narrations:complete?narrations:{},timeline,
+        assets:{musicPath:null,subtitleMaskPath:null},assetHashes:{music:null,subtitleMask:null},
+        snapshotKey:requestKey({project:state.project,settings:state.settings,narrations:Object.entries(narrations).map(([id,a])=>({id,key:a.key,hashes:a.hashes,sampleCount:a.sampleCount})),sources}),isCurrent,release};
+    } catch(error) {release();throw error;}
   }
   function cancelAll() {
     for (const item of requests.values()) item.controller.abort();
@@ -181,7 +230,7 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
     for (const url of audioUrls.values()) revokeUrl?.(url);
     audioUrls.clear();
   }
-  return { authorize, adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll, timeline, resolveNarrations, restore, retire };
+  return { authorize, adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll, timeline, resolveNarrations, restore, retire,previewSnapshot,sameSnapshot };
 }
 
 module.exports = { createStageSession };

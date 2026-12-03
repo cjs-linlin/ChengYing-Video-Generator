@@ -7,7 +7,9 @@ const { ref, computed, watch, nextTick, effectScope } = require('vue');
 const { templateDefaults } = require('../desktop/material-library.cjs');
 const { useTaskList } = require('../src/home/useTaskList.mjs');
 const { useStageDraft } = require('../src/stages/useStageDraft.mjs');
-const { newProject, cloneProject, projectError: stageProjectError } = require('../src/stages/stage-model.mjs');
+const { newProject, cloneProject, upgradeProject, projectError: stageProjectError } = require('../src/stages/stage-model.mjs');
+const { useProductionPreview } = require('../src/stages/useProductionPreview.mjs');
+const { OUTPUT_RESOLUTIONS, OUTPUT_FRAME_RATES, outputDimensions }=require('../src/stages/output-spec.mjs');
 
 // Execute the actual setup code: these probes exercise delayed requests rather
 // than reimplementing its state transitions. The hidden Electron suite covers DOM.
@@ -19,7 +21,7 @@ function app(studio, options = {}) {
   const mounted = [], unmounted = [], faces = [], scope = effectScope();
   const context = vm.createContext({
     console, Map, Uint8Array, ref, computed, watch, nextTick, useTaskList,
-    useStageDraft, newProject, cloneProject, stageProjectError, crypto: require('node:crypto'),
+    useStageDraft, newProject, cloneProject, upgradeProject, useProductionPreview, OUTPUT_RESOLUTIONS, OUTPUT_FRAME_RATES, outputDimensions, stageProjectError, crypto: require('node:crypto'),
     DEFAULT_COVER_FONT: require('../desktop/cover-fonts.cjs').DEFAULT_COVER_FONT,
     ensureBuiltinCoverFont: async () => {},
     ...require('../src/cover-mask.mjs'),
@@ -35,7 +37,7 @@ function app(studio, options = {}) {
     document: { fonts: { add: face => faces.push(face), delete() {} } },
     FontFace: options.FontFace,
   });
-  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,coverSnapshot,coverSettings,applyCoverStyle,ttsProfile,initializingDraft,configApplying,voice,rate,titleFont,customFont,previewFontFamily,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests};', context));
+  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={stageRequest,musicSpeed,voiceVolume,outputResolution,outputFps,applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,coverSnapshot,coverSettings,applyCoverStyle,ttsProfile,initializingDraft,configApplying,voice,rate,titleFont,customFont,previewFontFamily,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests};', context));
   context.state.initializingDraft.value = false;
   return { a: context.state, mounted, faces, close: () => { unmounted.forEach(fn => fn());scope.stop(); } };
 }
@@ -228,4 +230,12 @@ test('打开旧封面时缺省黑色与明确黑色等价，不制造未保存�
  const row={cover_text:'旧封面',frame_seconds:0,mask_mode:'white',mask_opacity:50,logo_position:'right',logo_size:22,title_position:'middle',title_color:'#161616',title_align:'center',title_font:'Microsoft YaHei',title_size:84,title_weight:'normal',title_outline:true,title_effect:'plain'};
  a.applyCoverStyle(row);assert.equal(a.coverSnapshot(row),a.coverSnapshot(a.coverSettings(row)));assert.equal(Object.hasOwn(row,'mask_color'),false);
  assert.notEqual(a.coverSnapshot({...row,mask_color:'#336699'}),a.coverSnapshot(a.coverSettings(row)));
+});
+
+
+test('制作请求以普通对象穿过Electron克隆边界，真实后期设置完整保留',t=>{
+ const {a,close}=app({});t.after(close);
+ a.ttsProfile.value={provider:'edge',pitch:2};a.musicSpeed.value=1.5;a.voiceVolume.value=.5;a.outputResolution.value='1440p';a.outputFps.value=60;
+ const request=structuredClone(a.stageRequest());
+ assert.deepEqual(request.tts,{provider:'edge',pitch:2});assert.equal(request.musicSpeed,1.5);assert.equal(request.voiceVolume,.5);assert.equal(request.outputResolution,'1440p');assert.equal(request.outputFps,60);
 });

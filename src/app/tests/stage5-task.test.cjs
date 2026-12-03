@@ -24,7 +24,8 @@ async function fixture(t,{denseCues=false}={}){
     if(spec.kind==='stage-media'){
       const plan=JSON.parse(await fs.readFile(spec.args[1],'utf8')),out=spec.args[3];await fs.mkdir(out);await fs.writeFile(path.join(out,'final.mp4'),'controlled-video');await fs.writeFile(path.join(out,'render-plan.json'),JSON.stringify(plan));
       assert.ok(plan.stages.every(s=>s.source.path.includes('原片')&&s.narration.pcmPath.includes('任务素材')));
-      const report={version:1,output_seconds:plan.totalFrames/30,voice_seconds:plan.totalSamples/48000,total_samples:plan.totalSamples,total_frames:plan.totalFrames,video_frame_count:plan.totalFrames,tail_error_seconds:plan.totalFrames/30-plan.totalSamples/48000,stages:plan.stages.map(s=>({id:s.id,key:s.narration.key,sample_count:s.narration.sampleCount,start_sample:s.startSample,end_sample:s.endSample,speed:s.speed,start_frame:s.startFrame,end_frame:s.endFrame}))};await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report));return JSON.stringify(report);
+      const first=await fs.readFile(plan.stages[0].narration.pcmPath),mixed=Buffer.alloc(44+plan.totalSamples*2);first.copy(mixed,0,0,44);mixed.writeUInt32LE(mixed.length-8,4);mixed.writeUInt32LE(plan.totalSamples*2,40);await fs.writeFile(path.join(out,'mix.wav'),mixed);
+      const report={version:2,sample_rate:48000,width:plan.width,height:plan.height,fps:plan.fps,r_frame_rate:`${plan.fps}/1`,avg_frame_rate:`${plan.fps}/1`,time_base:'1/15360',mix_version:1,mix_sample_count:plan.totalSamples,mix_sha256:digest(mixed),voice_volume:plan.settings.voiceVolume,bgm_volume:0,bgm_speed:null,bgm_fade_out_seconds:null,output_seconds:plan.totalFrames/plan.fps,voice_seconds:plan.totalSamples/48000,total_samples:plan.totalSamples,total_frames:plan.totalFrames,video_frame_count:plan.totalFrames,audio_presented_end_seconds:plan.totalSamples/48000,audio_decoded_sample_count:plan.totalSamples,video_end_seconds:plan.totalFrames/plan.fps,pcm_end_seconds:plan.totalSamples/48000,subtitle_end_sample:plan.totalSamples,tail_error_seconds:plan.totalFrames/plan.fps-plan.totalSamples/48000,transitions:plan.transitions,stages:plan.stages.map(s=>({id:s.id,key:s.narration.key,sample_count:s.narration.sampleCount,start_sample:s.startSample,end_sample:s.endSample,source_in_seconds:s.source.inSeconds,source_out_seconds:s.source.outSeconds,speed:s.speed,start_frame:s.startFrame,end_frame:s.endFrame}))};await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report));return JSON.stringify(report);
     }
     throw Error('unexpected '+spec.kind);
   };
@@ -38,7 +39,7 @@ async function fixture(t,{denseCues=false}={}){
 test('三段任务重新探测源，归档12个真实语音文件和全部原片且正式渲染不重TTS',async t=>{
   const f=await fixture(t);f.request.name='  独立项目名称  ';const result=await f.service.runTask(f.request),entry=await f.repository.locate(result.id);
   assert.equal(entry.data.name,'独立项目名称');assert.equal(entry.data.settings.coverTitle,'');
-  assert.equal(entry.kind,'current');assert.equal(entry.schemaVersion,2);assert.equal(entry.data.sources.length,3);assert.equal(entry.data.narration.length,3);assert.equal(entry.data.settings.musicSpeed,1.5);
+  assert.equal(entry.kind,'current');assert.equal(entry.schemaVersion,3);assert.equal(entry.data.sources.length,3);assert.equal(entry.data.narration.length,3);assert.equal(entry.data.settings.musicSpeed,1.5);
   assert.equal(f.calls.filter(x=>x==='narration').length,3);assert.equal(f.calls.filter(x=>x==='stage-media').length,4);
   assert.equal(result.report.stages.length,3);assert.equal(result.report.total_samples,144003);
   for(const audio of entry.data.narration)for(const role of ['raw','pcm','events','manifest'])assert.ok(await f.repository.safeFile(entry,audio[role+'Relative']));
@@ -50,10 +51,10 @@ test('三段任务重新探测源，归档12个真实语音文件和全部原片
   await f.service.runTask(f.request);assert.equal(f.calls.filter(x=>x==='narration').length,3,'已归档实际PCM在缓存移除后继续复用');
   const file=path.join(result.folder,'meta.json'),meta=JSON.parse(await fs.readFile(file,'utf8'));meta.project.version=99;await fs.writeFile(file,JSON.stringify(meta));const before=await fs.readFile(file);assert.equal((await f.repository.locate(result.id)).kind,'future');await assert.rejects(f.repository.updateCurrent(result.id,{status:'failed'}));assert.deepEqual(await fs.readFile(file),before);
 });
-test('提交时取消保留可见schema2任务与独立语音，未启动渲染',async t=>{
+test('提交时取消保留可见schema3任务与独立语音，未启动渲染',async t=>{
   const f=await fixture(t),controller=new AbortController();let id;
   await assert.rejects(f.service.runTask(f.request,{signal:controller.signal,onArchiveProgress:event=>{id=event.taskId;if(event.phase==='committing')controller.abort();}}),{name:'AbortError'});
-  const entry=await f.repository.locate(id);assert.equal(entry.data.status,'cancelled');assert.equal(entry.schemaVersion,2);
+  const entry=await f.repository.locate(id);assert.equal(entry.data.status,'cancelled');assert.equal(entry.schemaVersion,3);
   assert.equal(f.calls.filter(x=>x==='stage-media').length,3);assert.equal(entry.data.narration.length,3);
 });
 test('可信探测拒绝伪造时长和封面错源，源/外部文件保持原样',async t=>{
@@ -113,8 +114,17 @@ test('30000字密集句界只归档阶段时间线事实，元数据小于2MiB�
   t.diagnostic(JSON.stringify({metadataBytes,cueCount:15000,limitBytes:2*1024*1024}));
   const entry=await f.repository.locate(result.id);
   assert.equal(entry.kind,'current');assert.equal(entry.data.status,'completed');
-  assert.deepEqual(Object.keys(entry.data.timeline).sort(),['version','sampleRate','fps','totalSamples','totalFrames','stages'].sort());
+  assert.deepEqual(Object.keys(entry.data.timeline).sort(),['version','sampleRate','fps','totalSamples','totalFrames','stages','transitions'].sort());
   const events=JSON.parse(await fs.readFile(await f.repository.safeFile(entry,entry.data.narration[0].eventsRelative),'utf8'));
   assert.equal(events.cues.length,15000);
   assert.equal(result.timeline.cues.length,15000);
+});
+test('schema2旧30fps按原规则可读且字节不变，schema3严格区分future和corrupt',async t=>{
+  const f=await fixture(t),result=await f.service.runTask(f.request),entry=await f.repository.locate(result.id),file=path.join(result.folder,'meta.json'),modern=JSON.parse(await fs.readFile(file,'utf8'));
+  const old=structuredClone(modern);old.schemaVersion=2;old.project.version=1;old.project.stages[0].transition={historical:'unchanged'};old.timeline.version=1;delete old.timeline.transitions;old.report.version=1;
+  const bytes=Buffer.from(JSON.stringify(old,null,2)+'\n');await fs.writeFile(file,bytes);assert.equal((await f.repository.locate(result.id)).kind,'current');assert.deepEqual(await fs.readFile(file),bytes);
+  for(const target of ['project','timeline','report']){const future=structuredClone(modern);future[target].version=99;await fs.writeFile(file,JSON.stringify(future));const saved=await fs.readFile(file),found=await f.repository.locate(result.id);assert.equal(found.kind,'future');assert.equal(found.capabilities.delete,false);await assert.rejects(f.repository.updateCurrent(result.id,{status:'failed'}));assert.deepEqual(await fs.readFile(file),saved);}
+  for(const version of [-1,'3',null]){const bad=structuredClone(modern);bad.timeline.version=version;await fs.writeFile(file,JSON.stringify(bad));assert.equal((await f.repository.locate(result.id)).kind,'corrupt');}
+  const wrong=structuredClone(modern);wrong.timeline.transitions[0].startFrame++;await fs.writeFile(file,JSON.stringify(wrong));assert.equal((await f.repository.locate(result.id)).kind,'corrupt');
+  const mismatch=structuredClone(old);mismatch.project.version=2;await fs.writeFile(file,JSON.stringify(mismatch));assert.equal((await f.repository.locate(result.id)).kind,'corrupt');
 });

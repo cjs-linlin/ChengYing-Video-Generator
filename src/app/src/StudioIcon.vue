@@ -72,6 +72,7 @@ defineProps({
     </g>
     <path v-else-if="name === 'chevron'" d="m7 9.5 5 5 5-5" />
     <path v-else-if="name === 'play'" d="M7 4.6c0-.9 1-1.5 1.8-1l12 7.3a1.3 1.3 0 0 1 0 2.2l-12 7.3c-.8.5-1.8-.1-1.8-1Z" fill="currentColor" stroke="none" />
+    <g v-else-if="name === 'pause'" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></g>
     <g v-else-if="name === 'sparkles'">
       <path d="m11 3 2.3 6.7L20 12l-6.7 2.3L11 21l-2.3-6.7L2 12l6.7-2.3L11 3ZM20 2v5M17.5 4.5h5M21 17v4M19 19h4" />
     </g>

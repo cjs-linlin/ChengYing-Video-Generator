@@ -1,0 +1,26 @@
+{
+  "windowActivated": false,
+  "title": "短视频工作台｜阶段6最终验收",
+  "nativeMenuAbsent": true,
+  "icons": [
+    {
+      "width": 16,
+      "file": "native-icon-0.png",
+      "height": 16,
+      "kind": 0
+    },
+    {
+      "width": 32,
+      "file": "native-icon-1.png",
+      "height": 32,
+      "kind": 1
+    }
+  ],
+  "hwnd": 200070,
+  "pid": 19312,
+  "readOnlyMessages": [
+    "WM_GETICON small",
+    "WM_GETICON big",
+    "GetMenu"
+  ]
+}

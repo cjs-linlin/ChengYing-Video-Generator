@@ -15,8 +15,10 @@ import { DEFAULT_COVER_FONT, ensureBuiltinCoverFont } from './cover-fonts.mjs';
 import { coverMaskOptions, coverMaskStyle, isImageCoverMask } from './cover-mask.mjs';
 import { ttsProfileFromVoice } from './tts-profile.mjs';
 import StageEditor from './stages/StageEditor.vue';
+import { useProductionPreview } from './stages/useProductionPreview.mjs';
+import { OUTPUT_RESOLUTIONS, OUTPUT_FRAME_RATES, outputDimensions } from './stages/output-spec.mjs';
 import { useStageDraft } from './stages/useStageDraft.mjs';
-import { newProject, cloneProject, projectError as stageProjectError } from './stages/stage-model.mjs';
+import { newProject, cloneProject, upgradeProject, projectError as stageProjectError } from './stages/stage-model.mjs';
 import 'virtual:studio-v12-tokens.css';
 import './desktop-home.css';
 import { voiceLabel } from './voice-label.js';
@@ -25,7 +27,8 @@ import StudioIcon from './StudioIcon.vue';
 import { ElMessageBox } from 'element-plus';
 import { VideoCamera, List, Collection, UploadFilled, VideoPlay, ArrowRight, ArrowLeft, Delete, Refresh, Picture, MagicStick } from '@element-plus/icons-vue';
 const script = ref(''), video = ref(null), music = ref(null), volume = ref(0.15), voice = ref('zh-CN-XiaoxiaoNeural'), rate = ref(1), subtitle = ref(true);
-const musicFadeOut = ref(1.5);
+const musicFadeOut = ref(1.5), voiceVolume = ref(1), outputResolution = ref('1080p'), outputFps = ref(30), productionRevision = ref(1);
+const productionTimeline = ref(null);
 const ttsProfile = ref({ provider: 'edge' });
 const stageDraft = useStageDraft(newProject());
 const stageProject = computed({ get: () => stageDraft.project.value, set: value => stageDraft.commit(value) });
@@ -47,7 +50,7 @@ const stageSettings = computed({
     subtitle: subtitle.value, subtitleFont: subtitleFont.value, subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value,
     subtitlePosition: subtitlePosition.value, subtitleMask: subtitleMask.value,
     subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode: subtitleMaskMode.value, color: subtitleMaskColor.value, opacity: subtitleMaskOpacity.value, imageUrl: subtitleMaskImage.value?.url },
-    music: !!music.value, volume: volume.value }),
+    music: !!music.value, volume: volume.value, musicSpeed:musicSpeed.value, voiceVolume: voiceVolume.value, outputResolution: outputResolution.value, outputFps: outputFps.value, musicFadeOut: musicFadeOut.value }),
   set: value => {
     if (draftLocked.value) return;
     voice.value = value.voice; rate.value = value.rate; ttsProfile.value = value.tts;
@@ -57,10 +60,12 @@ const stageSettings = computed({
     if (value.subtitleMaskStyle) { subtitleLegacyMask.value = false; subtitleMaskMode.value = value.subtitleMaskStyle.mode;
       subtitleMaskColor.value = value.subtitleMaskStyle.color; subtitleMaskOpacity.value = value.subtitleMaskStyle.opacity; }
     volume.value = value.volume ?? volume.value;
+    voiceVolume.value = value.voiceVolume ?? voiceVolume.value; musicFadeOut.value = value.musicFadeOut ?? musicFadeOut.value;
+    outputResolution.value = value.outputResolution ?? outputResolution.value; outputFps.value = value.outputFps ?? outputFps.value;
   },
 });
 const narrationFingerprint = stage => JSON.stringify([stage.text.replace(/\r\n/g, '\n').trim(), voice.value, rate.value, ttsProfile.value]);
-const stageRequest = () => ({ draftEpoch: draftEpoch.value, project: cloneProject(stageProject.value), voice: voice.value, rate: rate.value, tts: { ...ttsProfile.value } });
+const stageRequest = () => ({ draftEpoch: draftEpoch.value, previewRevision: productionRevision.value, project: cloneProject(stageProject.value), ...stageSettings.value, tts:{...ttsProfile.value}, subtitleMaskStyle: subtitleLegacyMask.value ? null : {mode:subtitleMaskMode.value,color:subtitleMaskColor.value,opacity:subtitleMaskOpacity.value}, musicSpeed:musicSpeed.value, musicFadeOut:musicFadeOut.value });
 async function syncStages() {
   if (!window.studio.syncStageDraft || initializingDraft.value || stageRestore || processing.value) return;
   const response = await window.studio.syncStageDraft(stageRequest());
@@ -68,7 +73,7 @@ async function syncStages() {
 }
 function resetStageState(project = newProject(), sources = {}, narrations = {}) {
   stageRestore = true;
-  stageDraft.reset(project); stageSources.value = sources; stageNarrations.value = narrations;
+  stageDraft.reset(upgradeProject(project)); productionTimeline.value = null; stageSources.value = sources; stageNarrations.value = narrations;
   stageFingerprints.clear();
   for (const stage of project.stages) {
     stageFingerprints.set(stage.id, narrationFingerprint(stage));
@@ -526,7 +531,7 @@ function commitTemplateResponse(response, fresh = false) {
   chosenConfigs.value = { voice:'', subtitle:'', music:'', cover:'' }; templatePicker.value = '';
   templateNotice.value = [response.templateRef ? `已套用“${response.templateRef.name}” · r${response.templateRef.revision}，五项制作配置已同步。` : '', response.warning].filter(Boolean).join(' ');
   if (a.font) void installPreviewFont(a.font, false, true);
-  if (fresh) resetStageState();
+  if (fresh) { voiceVolume.value=1;outputResolution.value='1080p';outputFps.value=30;resetStageState(); }
 }
 async function applyTemplate(request) {
   if (draftLocked.value || !request) return;
@@ -796,6 +801,7 @@ async function loadTask(id) {
   coverTitle.value = typeof s.coverTitle === 'string' ? s.coverTitle : ''; selectedPlatforms.value = legacyPlatforms ? [] : s.platforms.filter(id => platformOptions.some(x => x.id === id));
   resultPlatforms.value = [...selectedPlatforms.value];
   voice.value = s.voice || 'zh-CN-XiaoxiaoNeural'; rate.value = s.rate ?? 1; subtitle.value = s.subtitle ?? true;
+  voiceVolume.value = s.voiceVolume ?? 1; outputResolution.value = s.outputResolution || '1080p'; outputFps.value = s.outputFps || 30;
   volume.value = s.volume ?? .15; musicSpeed.value = s.musicSpeed ?? 1; musicFadeOut.value = s.musicFadeOut ?? 1.5;
   subtitleFont.value = s.subtitleFont || 'Microsoft YaHei'; subtitleSize.value = s.subtitleSize ?? 14;
   subtitleColor.value = s.subtitleColor || 'white'; subtitlePosition.value = ['low', 'bottom', 'raised', 'higher'].includes(s.subtitlePosition) ? s.subtitlePosition : 'bottom'; subtitleMask.value = s.subtitleMask ?? true;
@@ -958,6 +964,7 @@ function dismissArchiveFeedback() {
   archiveProgress.value = null; archiveError.value = '';
 }
 async function generate() {
+  productionPreview.stop();
   if (draftLocked.value) return;
   error.value = ''; warning.value = ''; platformNotice.value = '';
   const missingStage = stageProject.value.stages.findIndex(stage => !stage.source || !stage.text.trim() || stageProject.value.showTags && !stage.label.trim());
@@ -974,7 +981,7 @@ async function generate() {
       project: cloneProject(stageProject.value), draftEpoch: draftEpoch.value,
       name: projectName.value === '未命名视频项目' ? undefined : projectName.value,
       script: script.value, voice: voice.value, rate: rate.value, tts: { ...ttsProfile.value }, subtitle: subtitle.value,
-      music: !!music.value, volume: volume.value, musicSpeed: musicSpeed.value, musicFadeOut: musicFadeOut.value, subtitleFont: subtitleFont.value,
+      music: !!music.value, volume: volume.value, voiceVolume:voiceVolume.value, outputResolution:outputResolution.value, outputFps:outputFps.value, musicSpeed: musicSpeed.value, musicFadeOut: musicFadeOut.value, subtitleFont: subtitleFont.value,
       subtitleSize: subtitleSize.value, subtitleColor: subtitleColor.value, subtitlePosition: subtitlePosition.value,
       subtitleMask: subtitleMask.value, subtitleMaskStyle: subtitleLegacyMask.value ? null : { mode:subtitleMaskMode.value, color:subtitleMaskColor.value, opacity:subtitleMaskOpacity.value },
       videoAspect: videoAspect.value, coverTitle: coverTitle.value.trim(), coverStyle: coverSettings({}), platforms: [...selectedPlatforms.value],coverSource:JSON.parse(JSON.stringify({...coverSource.value,...(coverSource.value.kind==='image'&&coverImage.value?.token?{image_token:coverImage.value.token}:{})})),exportScript:exportScript.value
@@ -1030,6 +1037,7 @@ const finishedSpeed = computed(() => {
   const speed = result.value?.report?.speed;
   return Number.isFinite(speed) && speed > 0 ? `${speed.toFixed(2)} 倍` : '未知';
 });
+const finishedFps = computed(() => { const fps=result.value?.report?.fps;return Number.isFinite(fps)&&fps>0?`${fps} fps`:'未知'; });
 const finishedResolution = computed(() => {
   const width = result.value?.report?.width || finishedVideoMetadata.value.width;
   const height = result.value?.report?.height || finishedVideoMetadata.value.height;
@@ -1044,7 +1052,7 @@ const resultFeedback = computed(() => {
   if(page.value==='cover-edit')notice=notice.replace('原片不可用，仍可从成片选帧。','').trim();
   return [notice, platformNotice.value].filter(Boolean).join('；');
 });
-const stage3Metrics=computed(()=>page.value==='publish'?[{icon:'timer',label:'时长',value:sourceDurationLabel.value},{icon:'aspect',label:'尺寸',value:sourceSize.value.width?`${sourceSize.value.width} × ${sourceSize.value.height}`:'待解析'},{icon:'speed',label:'播放速度',value:'1.00×'}]:[{icon:'timer',label:'时长',value:finishedDuration.value},{icon:'aspect',label:'比例',value:finishedAspect.value},{icon:'speed',label:'画面倍率',value:finishedSpeed.value},{icon:'hd',label:'分辨率',value:finishedResolution.value}]);
+const stage3Metrics=computed(()=>page.value==='publish'?[{icon:'timer',label:'时长',value:sourceDurationLabel.value},{icon:'aspect',label:'尺寸',value:sourceSize.value.width?`${sourceSize.value.width} × ${sourceSize.value.height}`:'待解析'},{icon:'speed',label:'播放速度',value:'1.00×'}]:[{icon:'timer',label:'时长',value:finishedDuration.value},{icon:'aspect',label:'比例',value:finishedAspect.value},{icon:'speed',label:'帧率',value:finishedFps.value},{icon:'hd',label:'分辨率',value:finishedResolution.value}]);
 async function playFinishedFullscreen() {
   const player = finishedPlayer.value;
   if (!player) return;
@@ -1056,6 +1064,22 @@ async function playFinishedFullscreen() {
   }
 }
 
+const productionPreview = useProductionPreview({
+  api:()=>window.studio, revision:productionRevision, getRequest:stageRequest,
+  getSignature:()=>JSON.stringify([stageProject.value,stageSettings.value,music.value?.url,musicSpeed.value,musicFadeOut.value,draftEpoch.value,subtitleMaskImage.value?.url]),
+  getSampleSignature:()=>JSON.stringify([voice.value,rate.value,ttsProfile.value,voiceVolume.value,!!music.value,music.value?.url,volume.value,musicSpeed.value,musicFadeOut.value,draftEpoch.value]),
+  prepare:()=>prepareStageNarration({all:true}), isBusy:()=>draftLocked.value, enabled:()=>page.value==='create',
+});
+async function requestProductionPreview(kind,options) { stageEditor.value?.stopPlayback?.();await productionPreview.request(kind,options); }
+async function selectStageMusic(id) { if(id==='__none__'){music.value=null;chosenConfigs.value.music='';return;} const item=libraryConfigs.value.find(row=>row.id===id&&row.type==='music');if(item)await applyLibraryConfig(item,false); }
+let productionTimelineRequest=0;
+watch(()=>JSON.stringify([stageProject.value,stageSettings.value,stageNarrations.value,draftEpoch.value]),async()=>{
+  const current=++productionTimelineRequest;
+  productionTimeline.value=null;
+  if(initializingDraft.value||processing.value||!window.studio.stageTimeline||stageProject.value.stages.some(stage=>!stage.source||stageNarrations.value[stage.id]?.status!=='ready'))return;
+  try{const req=stageRequest();await window.studio.syncStageDraft(req);const value=await window.studio.stageTimeline(req);if(current===productionTimelineRequest&&!value.error)productionTimeline.value=value.timeline||null;}catch{}
+},{flush:'post'});
+useToastFeedback(()=>productionPreview.state.value.error||'',{type:'error'});
 const stageConfigurationSignature = computed(() => JSON.stringify([stageSettings.value, musicSpeed.value, musicFadeOut.value, projectName.value,
   coverTitle.value, selectedPlatforms.value, coverSettings({})]));
 const stageIsDirty = computed(() => stageDraft.dirty.value || stageProject.value.stages.some(stage => stage.source || stage.text.trim() || stage.label.trim())
@@ -1121,7 +1145,11 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
     </MediaPreview>
     <section v-if="page==='publish'" class="stage3-panel stage3-publish-settings" aria-label="发布设置">
       <div class="stage3-form-scroll">
-        <div class="stage3-group"><h2>视频参数</h2><ConfigRow label="视频比例" target="stage3-aspect"><el-select :teleported="true" popper-class="stage3-floating" id="stage3-aspect" v-model="videoAspect" :disabled="draftLocked"><el-option v-for="a in ['9:16','16:9','4:3','1:1','3:4']" :key="a" :label="a" :value="a"/></el-select></ConfigRow></div>
+        <div class="stage3-group"><h2>视频参数</h2>
+          <ConfigRow label="视频比例" target="stage3-aspect"><el-select :teleported="true" popper-class="stage3-floating" id="stage3-aspect" v-model="videoAspect" :disabled="draftLocked"><el-option v-for="a in ['9:16','16:9','4:3','1:1','3:4']" :key="a" :label="a" :value="a"/></el-select></ConfigRow>
+          <ConfigRow label="分辨率" target="stage6-resolution"><el-select :teleported="true" popper-class="stage3-floating" id="stage6-resolution" v-model="outputResolution" :disabled="draftLocked"><el-option v-for="item in OUTPUT_RESOLUTIONS" :key="item.value" :label="item.label" :value="item.value"/></el-select></ConfigRow>
+          <ConfigRow label="帧率" target="stage6-fps"><el-select :teleported="true" popper-class="stage3-floating" id="stage6-fps" v-model="outputFps" :disabled="draftLocked"><el-option v-for="fps in OUTPUT_FRAME_RATES" :key="fps" :label="fps+' fps'" :value="fps"/></el-select><span class="stage3-hint">{{ outputDimensions(videoAspect,outputResolution) }}</span></ConfigRow>
+        </div>
         <div class="stage3-group"><h2>发布平台</h2><div class="stage3-platforms"><button v-for="p in platformOptions" :key="p.id" :class="{selected:selectedPlatforms.includes(p.id)}" :aria-pressed="selectedPlatforms.includes(p.id)" :disabled="draftLocked" @click="selectedPlatforms=selectedPlatforms.includes(p.id)?selectedPlatforms.filter(x=>x!==p.id):[...selectedPlatforms,p.id]"><StudioIcon :name="p.id" :size="18"/>{{ p.name }}<StudioIcon v-if="selectedPlatforms.includes(p.id)" name="check" :size="16"/></button></div><label class="stage3-check"><input v-model="exportScript" type="checkbox" :disabled="draftLocked"/>同时导出口播稿</label></div>
         <div class="stage3-group"><h2>封面设置</h2>
           <ConfigRow label="封面标题" target="stage3-cover-title"><el-input id="stage3-cover-title" v-model="coverTitle" maxlength="40" show-word-limit :disabled="draftLocked"/></ConfigRow>
@@ -1161,9 +1189,10 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
 </div>
 <StageEditor :subtitle-mask-image-url="subtitleMaskImage?.url || ''" v-else ref="stageEditor" v-model:project="stageProject" v-model:settings="stageSettings" v-model:selected-stage-id="stageSelectedId"
   :project-name="projectName" :sources="stageSources" :narrations="stageNarrations" :locked="draftLocked"
+  :production-preview="productionPreview.state.value" :production-timeline="productionTimeline" :music-options="libraryConfigs.filter(item=>item.type==='music'&&item.settings.enabled)" :music-name="music?.name || ''" :music-id="music ? chosenConfigs.music || '__current__' : '__none__'"
   :voice-options="voices" :can-undo="stageDraft.canUndo.value" :can-redo="stageDraft.canRedo.value"
   :templates="templates" :default-template-id="defaultTemplateId || ''" :applied-template-ref="appliedTemplateRef"
-  @select-video="chooseStageVideo" @paste-video="pasteStageVideo" @prepare="prepareStageNarration" @audition="prepareStageNarration" @split-request="splitCurrentStage"
+  @preview-audio="requestProductionPreview('audio',$event)" @preview-boundary="requestProductionPreview('boundary',$event)" @stop-preview="productionPreview.stop()" @select-music="selectStageMusic" @import-music="selectMusic" @select-video="chooseStageVideo" @paste-video="pasteStageVideo" @prepare="prepareStageNarration" @audition="prepareStageNarration" @split-request="splitCurrentStage"
   @undo="stageDraft.undo()" @redo="stageDraft.redo()" @error="error=$event" @source-preview-error="prepareStageVideoPreview" @next="openPublish"
   @rename-project="projectName=$event" @apply-template="chooseTemplate" @manage-library="openStageLibrary">
   <template #feedback><ArchiveProgress v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/></template>

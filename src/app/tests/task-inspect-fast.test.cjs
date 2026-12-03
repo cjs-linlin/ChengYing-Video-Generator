@@ -21,7 +21,7 @@ async function fixture(t, kind) {
   const settings = { platforms: ['xiaohongshu', 'douyin'], coverTitle: '原有封面', coverSource: source };
   const base = { id, name: '只读探针', created: '2026-12-02', status: 'completed', settings, report: { output_seconds: 2 } };
   const record = kind === 'legacy' ? { ...base, inputVideo: path.join(folder, '已丢失原片.mp4') }
-    : { ...base, format: 'studio-task', schemaVersion: kind === 'future' ? 3 : 1, assets: { font: '任务素材/big-font.otf' },
+    : { ...base, format: 'studio-task', schemaVersion: kind === 'future' ? 999 : 1, assets: { font: '任务素材/big-font.otf' },
       source: { relative: '原片/original.mp4', name: '原片.mp4', size: 1024, sha256: '0'.repeat(64) } };
   for (const name of ['原片', '任务素材', '成片', '平台素材/小红书', '平台素材/抖音', '平台素材/视频号'])
     await fs.mkdir(path.join(folder, name), { recursive: true });

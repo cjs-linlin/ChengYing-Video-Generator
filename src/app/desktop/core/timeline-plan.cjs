@@ -2,7 +2,7 @@ const { normalizeProject, normalizeText, projectError } = require('./project-mod
 const RATE = 48000;
 function buildTimeline({ project: input, narrations, fps = 30 }) {
   const project = normalizeProject(input);
-  if (fps !== 30) throw projectError('本阶段仅支持30fps输出。');
+  if (project.version === 1 ? fps !== 30 : ![30,60].includes(fps)) throw projectError('输出帧率无效。');
   let totalSamples = 0;
   const stages = [], cues = [], warnings = [];
   for (const stage of project.stages) {
@@ -22,6 +22,15 @@ function buildTimeline({ project: input, narrations, fps = 30 }) {
   }
   const totalFrames = Math.ceil(totalSamples*fps/RATE);
   stages.forEach((stage,index) => { stage.endFrame = stages[index+1]?.startFrame ?? totalFrames; if (stage.endFrame <= stage.startFrame) throw projectError('本段量化后为零帧，请补长或合并。',stage.id); });
-  return { version:1,sampleRate:RATE,fps,totalSamples,totalFrames,stages,cues,warnings };
+  const result = { version:project.version,sampleRate:RATE,fps,totalSamples,totalFrames,stages,cues,warnings };
+  if (project.version === 2) result.transitions = stages.slice(0,-1).map((left,index) => {
+    const right = stages[index+1], {mode,durationSeconds} = project.stages[index].transition;
+    const requestedFrames = Math.floor(durationSeconds*fps+.5);
+    const limited = mode === 'none' ? 0 : Math.min(requestedFrames,Math.floor(Math.min(left.endFrame-left.startFrame,right.endFrame-right.startFrame)/2));
+    const effectiveFrames = limited < 2 ? 0 : limited, effectiveMode = effectiveFrames ? mode : 'none';
+    const preFrames = Math.floor(effectiveFrames/2), postFrames = effectiveFrames-preFrames, boundaryFrame = left.endFrame;
+    return {leftStageId:left.id,rightStageId:right.id,mode,requestedDurationSeconds:durationSeconds,requestedFrames,effectiveMode,effectiveFrames,preFrames,postFrames,boundaryFrame,startFrame:boundaryFrame-preFrames,endFrame:boundaryFrame+postFrames,reason:mode==='none'?null:limited<2?'TOO_SHORT':limited<requestedFrames?'SHORT_STAGE_LIMIT':null};
+  });
+  return result;
 }
 module.exports = { buildTimeline };

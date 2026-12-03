@@ -36,7 +36,7 @@ async def run():
                        'duration': max(1, round(8_000_000 / len(chars)))} for i, char in enumerate(chars)]
             return SimpleNamespace(audio_path=target, events=events)
 
-    narration_prepare.get_provider = lambda provider: FixtureProvider()
+    narration_prepare.get_provider = lambda provider, **options: FixtureProvider()
     print(json.dumps(await narration_prepare.prepare(payload, output), ensure_ascii=False))
 
 

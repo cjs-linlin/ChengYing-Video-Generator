@@ -4,6 +4,8 @@ import { Back, CopyDocument, MoreFilled, Right, Scissor, VideoPause, RefreshLeft
 import StudioIcon from '../StudioIcon.vue';
 import { voiceLabel } from '../voice-label.js';
 import StageInlineEdit from './StageInlineEdit.vue';
+import ProductionAudioPlayer from './ProductionAudioPlayer.vue';
+import ProductionTransitions from './ProductionTransitions.vue';
 import { cloneProject, copySource, formatClock, formatSeconds, indexedValue, MAX_STAGES, newStage, pasteSource, projectError, projectMetrics, stageMetrics } from './stage-model.mjs';
 import './stage-editor.css';
 import { subtitleBoxPreviewStyle, subtitleMaskPreviewStyle, bottomSubtitleMaskPreset } from '../subtitle-mask.mjs';
@@ -15,8 +17,15 @@ const props = defineProps({
   templates: { type: Array, default: () => [] }, defaultTemplateId: { type: String, default: '' }, appliedTemplateRef: { type: [Object, String], default: null },
   projectName: { type: String, default: '未命名视频项目' },
   subtitleMaskImageUrl: { type: String, default: '' },
+  productionPreview:Object, productionTimeline:Object, musicOptions:{type:Array,default:()=>[]},musicName:String,musicId:String,
 });
-const emit = defineEmits(['update:project', 'update:settings', 'update:selectedStageId', 'select-video', 'paste-video', 'prepare', 'audition', 'split-request', 'undo', 'redo', 'error', 'source-preview-error', 'apply-template', 'manage-library', 'next', 'rename-project']);
+const emit = defineEmits(['update:project', 'update:settings', 'update:selectedStageId', 'select-video', 'paste-video', 'prepare', 'audition', 'split-request', 'undo', 'redo', 'error', 'source-preview-error', 'apply-template', 'manage-library', 'next', 'rename-project','preview-audio','preview-boundary','stop-preview','select-music','import-music']);
+const boundaryUrl=computed(()=>props.productionPreview?.status==='ready' ? props.productionPreview.videoUrl : '');
+const transitionPlayer=ref(null);
+function productionAudition(mode){stopPlayback();emit('preview-audio',{mode,scope:'full',basis:'sample'});}
+function previewBoundary(value){stopPlayback();emit('preview-boundary',value);}
+watch(()=>props.productionPreview?.status,()=>{if(props.productionPreview?.status==='preparing'){stopPlayback();transitionPlayer.value?.pause();}});
+watch(boundaryUrl,async url=>{if(url){stopPlayback();await nextTick();transitionPlayer.value?.play().catch(()=>{});}});
 const selected = computed(() => props.project.stages.find(stage => stage.id === props.selectedStageId) || props.project.stages[0]);
 const currentNarration = computed(() => narrationFor(selected.value.id));
 const currentSource = computed(() => sourceFor(selected.value));
@@ -152,6 +161,7 @@ function stopPlayback() {
 }
 async function playSource(stage) {
   if (props.locked) return;
+  emit('stop-preview');
   stopPlayback(); requestedStageId = stage.id; emit('update:selectedStageId', stage.id);
   if (!stage.source || !sourceFor(stage)?.url) { pasteOrChoose(stage); return; }
   videoIntent = true; await nextTick();
@@ -183,6 +193,7 @@ function seekSource(event) {
 }
 async function auditionStage(id = selected.value.id, sequential = false) {
   if (props.locked) return;
+  emit('stop-preview');
   if (audioPlaying.value && audioStageId.value === id && !sequential) { stopPlayback(); return; }
   stopPlayback(); continuous.value = sequential; requestedStageId = id; const requestGeneration = playbackGeneration; emit('update:selectedStageId', id);
   await nextTick();
@@ -231,6 +242,7 @@ async function audioEnded() {
 }
 function seekNarration(event) {
   if (!audio.value || audioStageId.value !== selected.value.id || props.locked) return;
+  emit('stop-preview');
   audio.value.currentTime = Number(event.target.value) / 48000; syncVideoFromAudio(true);
   if (!audioPlaying.value) video.value?.pause();
 }
@@ -247,7 +259,7 @@ watch(() => [selected.value.id, selected.value.text, props.settings.voice, props
   const sameStageEdited = value[0] === old[0] && value[1] !== old[1];
   const voiceEdited = value.slice(2).some((item, index) => item !== old[index + 2]);
   const unrequestedSelection = value[0] !== old[0] && value[0] !== requestedStageId;
-  if (sameStageEdited || voiceEdited || unrequestedSelection) stopPlayback();
+  if (sameStageEdited || voiceEdited || unrequestedSelection) { stopPlayback(); if(unrequestedSelection&&props.productionPreview?.basis!=='sample')emit('stop-preview'); }
 });
 watch(() => [waitingStageId.value, narrationFor(waitingStageId.value).status, narrationFor(waitingStageId.value).audioUrl], ([id, status]) => {
   if (!id || props.locked) return;
@@ -282,13 +294,13 @@ defineExpose({ stopPlayback });
           <div class="stage5-phone-screen">
             <div class="stage5-phone-media-viewport">
               <div class="stage5-media-canvas" :style="{ '--stage5-aspect': previewAspect }">
-            <video v-if="currentSource?.url" :key="currentSource.url" ref="video" :src="currentSource.url" muted playsinline preload="metadata" @loadedmetadata="seekAndPlayVideo" @timeupdate="videoTimeUpdate" @play="videoPlaying = true" @pause="videoPlaying = false" @ended="videoPlaying = false" @error="emit('source-preview-error', { token: currentSource.token, url: $event.currentTarget.currentSrc || $event.currentTarget.src })" />
+            <video v-if="boundaryUrl" ref="transitionPlayer" class="stage6-boundary-player" :src="boundaryUrl" controls playsinline preload="metadata" aria-label="真实转场预览" @error="emit('error','转场预览暂不可用，请重试。')"/><video v-else-if="currentSource?.url" :key="currentSource.url" ref="video" :src="currentSource.url" muted playsinline preload="metadata" @loadedmetadata="seekAndPlayVideo" @timeupdate="videoTimeUpdate" @play="videoPlaying = true" @pause="videoPlaying = false" @ended="videoPlaying = false" @error="emit('source-preview-error', { token: currentSource.token, url: $event.currentTarget.currentSrc || $event.currentTarget.src })" />
             <button v-else type="button" class="stage5-empty-player" :disabled="locked" @click="emit('select-video', { stageId: selected.id })"><StudioIcon name="video" :size="30" /><span>选择本段视频</span></button>
-            <div v-if="project.showTags && selected.label" class="stage5-phone-tag" :class="project.tagPosition">{{ selected.label }}</div>
-            <div v-if="settings.subtitle && selected.text" class="stage5-phone-subtitle" :style="subtitleStyle"><span v-if="settings.subtitleMask" class="stage5-subtitle-band" :style="maskStyle" aria-hidden="true" />{{ subtitlePreview }}</div>
+            <div v-if="!boundaryUrl && project.showTags && selected.label" class="stage5-phone-tag" :class="project.tagPosition">{{ selected.label }}</div>
+            <div v-if="!boundaryUrl && settings.subtitle && selected.text" class="stage5-phone-subtitle" :style="subtitleStyle"><span v-if="settings.subtitleMask" class="stage5-subtitle-band" :style="maskStyle" aria-hidden="true" />{{ subtitlePreview }}</div>
               </div>
             </div>
-            <div class="stage5-phone-controls">
+            <div v-if="boundaryUrl" class="stage5-phone-controls"><button type="button" class="stage5-text-button" @click="emit('stop-preview')">返回本段</button><span>转场预览</span></div><div v-else class="stage5-phone-controls">
               <input v-if="selected.source" aria-label="本段视频播放位置" type="range" :min="selected.source.inSeconds" :max="selected.source.outSeconds" :value="videoSeconds" step=".01" :disabled="locked || audioPlaying" @input="seekSource" />
               <div><button type="button" :aria-label="videoPlaying || audioPlaying ? '暂停预览' : '播放本段视频'" :disabled="locked || !currentSource" @click="toggleVideo"><el-icon v-if="videoPlaying || audioPlaying"><VideoPause /></el-icon><StudioIcon v-else name="play" :size="14" /></button><span>{{ formatClock(Math.max(0, videoSeconds - (selected.source?.inSeconds || 0))) }} / {{ formatClock(currentMetrics.sourceSeconds) }}</span><span>{{ selectedIndex + 1 }}/{{ project.stages.length }}</span></div>
             </div>
@@ -296,24 +308,33 @@ defineExpose({ stopPlayback });
         </div>
       </div>
       <section class="stage5-panel stage5-voice-panel">
-        <div class="stage5-panel-title"><h2><StudioIcon name="mic" :size="20" />配音</h2><button type="button" class="stage5-icon-button" title="配音配置" aria-label="配音配置" :disabled="locked" @click="emit('manage-library', 'voice')"><StudioIcon name="settings" :size="18" /></button></div>
+        <div class="stage5-panel-title"><h2><StudioIcon name="mic" :size="20" />配音与背景音乐</h2><button type="button" class="stage5-icon-button" title="配音配置" aria-label="配音配置" :disabled="locked" @click="emit('manage-library', 'voice')"><StudioIcon name="settings" :size="18" /></button></div>
         <div class="stage5-panel-scroll">
           <label class="stage5-field"><span>音色</span><el-select popper-class="stage5-floating library-floating" :model-value="settings.voice" :disabled="locked" filterable :allow-create="settings.tts?.provider === 'connection'" @change="updateSetting('voice', $event)"><el-option v-for="item in voices" :key="typeof item === 'string' ? item : item.id" :value="typeof item === 'string' ? item : item.id" :label="stageVoiceLabel(item)" /></el-select></label>
           <label class="stage5-field"><span>语速</span><el-select popper-class="stage5-floating library-floating" :model-value="settings.rate" :disabled="locked" @change="updateSetting('rate', $event)"><el-option v-for="value in [.75,.8,.85,.9,.95,1,1.05,1.1,1.15,1.2,1.25,1.3,1.35,1.4,1.45,1.5]" :key="value" :label="value === 1 ? '标准 · 1.00×' : value.toFixed(2) + '×'" :value="value" /></el-select></label>
           <label v-if="settings.tts?.provider !== 'connection'" class="stage5-field"><span>音调</span><el-select aria-label="配音音调" popper-class="stage5-floating library-floating" :model-value="settings.tts?.pitch || 0" :disabled="locked" @change="updateSetting('tts', { provider:'edge', pitch:$event })"><el-option v-for="value in 21" :key="value" :label="value === 11 ? '标准 · 0Hz' : (value > 11 ? '+' : '') + (value - 11) + 'Hz'" :value="value - 11" /></el-select></label>
-          <div class="stage5-status"><span>第 {{ selectedIndex + 1 }} 段</span><span>{{ statusLabel(currentNarration) }}</span></div>
+          <div class="stage6-gain"><span>配音音量</span><el-slider aria-label="配音音量" :model-value="settings.voiceVolume ?? 1" :min="0" :max="1" :step=".05" :disabled="locked" @update:model-value="updateSetting('voiceVolume',$event)"/><small>{{Math.round((settings.voiceVolume ?? 1)*100)}}%</small><button type="button" class="stage5-icon-button" aria-label="试听当前配音" :disabled="locked" @click="productionAudition('voice')"><StudioIcon name="volume" :size="15"/></button></div>
+          <label class="stage5-field"><span>背景音乐</span><div class="stage6-music-choice"><el-select aria-label="背景音乐选择" popper-class="stage5-floating library-floating" :model-value="musicId || '__none__'" :disabled="locked" @change="emit('select-music',$event)"><el-option label="无背景音乐" value="__none__"/><el-option v-if="musicId==='__current__'" :label="musicName" value="__current__" disabled/><el-option v-for="item in musicOptions" :key="item.id" :label="item.name" :value="item.id"/></el-select><button type="button" class="stage5-icon-button" aria-label="导入背景音乐" :disabled="locked" @click="emit('import-music')"><StudioIcon name="upload" :size="15"/></button><button type="button" class="stage5-icon-button" aria-label="管理背景音乐" :disabled="locked" @click="emit('manage-library','music')"><StudioIcon name="settings" :size="15"/></button></div></label>
+          <div class="stage6-gain"><span>音乐音量</span><el-slider aria-label="背景音乐音量" :model-value="settings.volume" :min="0" :max=".5" :step=".01" :disabled="locked||!settings.music" @update:model-value="updateSetting('volume',$event)"/><small>{{Math.round(settings.volume*100)}}%</small><button type="button" class="stage5-icon-button" aria-label="试听当前音乐" :disabled="locked||!settings.music" @click="productionAudition('music')"><StudioIcon name="volume" :size="15"/></button></div>
+          <small v-if="settings.music && settings.musicSpeed && settings.musicSpeed!==1" class="stage5-audio-clock">旧配置 · {{settings.musicSpeed.toFixed(2)}}×</small>
+          <label class="stage5-field"><span>音乐淡出</span><el-select aria-label="音乐结尾淡出" popper-class="stage5-floating library-floating" :model-value="settings.musicFadeOut ?? 1.5" :disabled="locked||!settings.music" @change="updateSetting('musicFadeOut',$event)"><el-option v-for="n in [0,.5,1,1.5,2,3,5]" :key="n" :value="n" :label="n===0?'关闭':n+' 秒'"/></el-select></label>
+          <div class="stage5-status"><span>第 {{ selectedIndex + 1 }} 段 · {{formatSeconds(currentMetrics.seconds)}}</span><span>{{ statusLabel(currentNarration) }}</span></div>
           <div v-if="currentNarration.status === 'failed'" class="stage5-note is-error"><span>{{ currentNarration.error || '本段准备失败，请重试。' }}</span><button type="button" class="stage5-text-button" :disabled="locked" @click="emit('prepare', { stageId: selected.id })">重试本段</button></div>
           <div v-if="currentMetrics.abnormal" class="stage5-note is-warning">第 {{ selectedIndex + 1 }} 段 {{ currentMetrics.speed.toFixed(2) }}×，超出 0.5–2.5×</div>
-          <div class="stage5-selected-duration"><span>本段时长</span><strong>{{ formatSeconds(currentMetrics.seconds) }}</strong></div>
-          <input v-if="currentNarration.status === 'ready'" class="stage5-audio-scrub" aria-label="本段口播播放位置" type="range" :min="0" :max="currentNarration.sampleCount || 1" :value="audioStageId === selected.id ? playbackSample : 0" step="1" :disabled="locked || audioStageId !== selected.id" @input="seekNarration" />
-          <span v-if="currentNarration.status === 'ready'" class="stage5-audio-clock">{{ formatClock(narrationClock) }} / {{ formatClock(currentMetrics.seconds) }}</span>
+          <input v-if="currentNarration.status === 'ready' && audioStageId===selected.id" class="stage5-audio-scrub" aria-label="本段口播播放位置" type="range" :min="0" :max="currentNarration.sampleCount || 1" :value="playbackSample" step="1" :disabled="locked" @input="seekNarration" />
+          <span v-if="currentNarration.status === 'ready' && audioStageId===selected.id" class="stage5-audio-clock">{{ formatClock(narrationClock) }} / {{ formatClock(currentMetrics.seconds) }}</span>
         </div>
         <div class="stage5-panel-bottom">
-          <button type="button" class="stage5-button stage5-primary" :disabled="locked || !selected.text.trim() || ['queued','preparing'].includes(currentNarration.status)" @click="auditionStage()"><el-icon v-if="['queued','preparing'].includes(currentNarration.status)" class="stage5-spinner"><Loading /></el-icon><el-icon v-else-if="audioPlaying"><VideoPause /></el-icon><StudioIcon v-else name="play" :size="16" />{{ audioPlaying ? '暂停试听' : currentNarration.status === 'ready' ? '试听本段' : '准备并试听' }}</button>
-          <div class="stage5-voice-actions"><button type="button" class="stage5-text-button" :disabled="locked || !project.stages.some(stage => stage.text.trim())" @click="emit('prepare', { all: true })">更新配音 {{ preparedCount }}/{{ project.stages.length }}</button><button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim()" @click="continuous ? stopPlayback() : auditionStage(selected.id, true)">{{ continuous ? '停止连播' : '连续试听' }}</button></div>
+          <ProductionAudioPlayer :preview="productionPreview" @stop="emit('stop-preview')"/>
+          <button type="button" class="stage5-button stage5-primary" :disabled="locked" title="使用“这是我的声音”与当前背景音乐同步试听" @click="productionAudition('mix')"><StudioIcon name="play" :size="16"/>同步试听</button>
+          <div class="stage5-voice-actions stage6-voice-actions">
+            <button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim() || ['queued','preparing'].includes(currentNarration.status)" @click="auditionStage()">{{ audioPlaying ? '暂停本段' : currentNarration.status === 'ready' ? '试听本段' : '准备本段' }}</button>
+            <button type="button" class="stage5-text-button" :disabled="locked || !project.stages.some(stage => stage.text.trim())" @click="emit('prepare', { all: true })">更新配音 {{ preparedCount }}/{{ project.stages.length }}</button>
+            <button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim()" @click="continuous ? stopPlayback() : auditionStage(selected.id, true)">{{ continuous ? '停止连播' : '连续试听' }}</button>
+          </div>
         </div>
       </section>
-      <section class="stage5-panel stage5-subtitle-panel">
+      <div class="stage6-right-column"><section class="stage5-panel stage5-subtitle-panel">
         <div class="stage5-panel-title"><h2><StudioIcon name="subtitle" :size="20" />字幕与标签</h2><el-switch aria-label="显示字幕" :model-value="settings.subtitle" :disabled="locked" @update:model-value="updateSetting('subtitle', $event)" /></div>
         <div class="stage5-panel-scroll">
           <div class="stage5-style-tiles" aria-label="字幕样式"><button type="button" :class="{ active: settings.subtitleColor === 'white' && !settings.subtitleMask }" :aria-pressed="settings.subtitleColor === 'white' && !settings.subtitleMask" :disabled="locked || !settings.subtitle" @click="emit('update:settings', { ...settings, subtitleColor: 'white', subtitleMask: false })">极简白字<StudioIcon v-if="settings.subtitleColor === 'white' && !settings.subtitleMask" name="check" :size="12" /></button><button type="button" class="yellow" :class="{ active: settings.subtitleColor === 'yellow' && !settings.subtitleMask }" :aria-pressed="settings.subtitleColor === 'yellow' && !settings.subtitleMask" :disabled="locked || !settings.subtitle" @click="emit('update:settings', { ...settings, subtitleColor: 'yellow', subtitleMask: false })">醒目黄字<StudioIcon v-if="settings.subtitleColor === 'yellow' && !settings.subtitleMask" name="check" :size="12" /></button><button type="button" class="masked" :class="{ active: settings.subtitleMask }" :aria-pressed="settings.subtitleMask" :disabled="locked || !settings.subtitle" @click="emit('update:settings', { ...settings, ...bottomSubtitleMaskPreset() })">底部蒙版<StudioIcon v-if="settings.subtitleMask" name="check" :size="12" /></button></div>
@@ -326,6 +347,8 @@ defineExpose({ stopPlayback });
         </div>
         <div class="stage5-selection-summary"><span>{{ project.stages.length }} 个阶段</span><span>{{ metrics.totalSeconds === null ? '配音待计算' : '总长 ' + formatSeconds(metrics.totalSeconds) }}</span></div>
       </section>
+      <ProductionTransitions :project="project" :selected-id="selected.id" :timeline="productionTimeline" :preview="productionPreview" :locked="locked" @change="emit('update:project',$event)" @select="emit('update:selectedStageId',$event)" @preview="previewBoundary" @stop="emit('stop-preview')"/>
+      </div>
     </div>
     <section ref="timeline" class="stage5-panel stage5-timeline" tabindex="0" aria-label="阶段时间轴" @copy="copyEvent" @paste="pasteEvent" @keydown="timelineKey">
       <div class="stage5-timeline-toolbar">

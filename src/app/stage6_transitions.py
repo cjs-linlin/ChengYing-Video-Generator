@@ -1,0 +1,130 @@
+"""Integer frame chunks and one bounded video-only xfade per boundary."""
+from pathlib import Path
+
+from runtime_tools import tool_path
+
+MODES = ('none', 'fade', 'slideleft', 'slideup', 'zoomin', 'wipeleft')
+PREVIEW_SIZES = {'9:16': (360, 640), '16:9': (640, 360), '4:3': (480, 360), '1:1': (360, 360), '3:4': (360, 480)}
+OUTPUT_SIZES = {
+    '1080p': {'9:16': (1080, 1920), '16:9': (1920, 1080), '4:3': (1440, 1080), '1:1': (1080, 1080), '3:4': (1080, 1440)},
+    '1440p': {'9:16': (1440, 2560), '16:9': (2560, 1440), '4:3': (1920, 1440), '1:1': (1440, 1440), '3:4': (1440, 1920)},
+    '2160p': {'9:16': (2160, 3840), '16:9': (3840, 2160), '4:3': (2880, 2160), '1:1': (2160, 2160), '3:4': (2160, 2880)},
+}
+
+
+def chunks_for(plan):
+    chunks = []
+    for index, stage in enumerate(plan['stages']):
+        start = stage['startFrame'] + (plan['transitions'][index - 1]['postFrames'] if index else 0)
+        end = stage['endFrame'] - (plan['transitions'][index]['preFrames'] if index < len(plan['transitions']) else 0)
+        if end > start:
+            chunks.append({'kind': 'plain', 'stage': index, 'startFrame': start, 'endFrame': end})
+        if index < len(plan['transitions']):
+            transition = plan['transitions'][index]
+            if transition['effectiveFrames']:
+                chunks.append({'kind': 'transition', 'stage': index,
+                               'startFrame': transition['startFrame'], 'endFrame': transition['endFrame']})
+    cursor = 0
+    for chunk in chunks:
+        if chunk['startFrame'] != cursor or chunk['endFrame'] <= cursor:
+            raise ValueError('逐边界画面片段未连续覆盖完整时间线')
+        cursor = chunk['endFrame']
+    if cursor != plan['totalFrames']:
+        raise ValueError('逐边界画面片段总帧数不一致')
+    return chunks
+
+
+def encode(run, arguments, target, frames):
+    run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', *arguments, '-an', '-frames:v', str(frames),
+         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-threads', '2', str(target)])
+
+
+def render_chunks(plan, prepared, output, run, probe, window_start=0, window_end=None):
+    """Use the same global chunks at production or local preview resolution.
+
+    Preview cores encode only the union of required stage frame ranges. Source
+    trim/speed/fps still use the full stage clock before selecting those frames.
+    """
+    fps, width, height = plan['fps'], plan['width'], plan['height']
+    window_end = plan['totalFrames'] if window_end is None else window_end
+    chunks = [dict(chunk) for chunk in chunks_for(plan)
+              if chunk['endFrame'] > window_start and chunk['startFrame'] < window_end]
+    required = {}
+
+    def need(index, start, end):
+        old = required.get(index, (start, end))
+        required[index] = min(old[0], start), max(old[1], end)
+
+    for chunk in chunks:
+        index = chunk['stage']
+        if chunk['kind'] == 'plain':
+            stage = plan['stages'][index]
+            need(index, max(chunk['startFrame'], window_start) - stage['startFrame'],
+                 min(chunk['endFrame'], window_end) - stage['startFrame'])
+        else:
+            transition = plan['transitions'][index]
+            stage = plan['stages'][index]
+            length = stage['endFrame'] - stage['startFrame']
+            need(index, length - transition['preFrames'], length)
+            need(index + 1, 0, transition['postFrames'])
+    cores = {}
+    for index, (start, end) in required.items():
+        stage, _, _, facts = prepared[index]
+        source = stage['source']
+        length = stage['endFrame'] - stage['startFrame']
+        filters = (f"setpts=PTS-STARTPTS,trim=start={source['inSeconds']:.12f}:end={source['outSeconds']:.12f},"
+                   f"setpts=(PTS-STARTPTS)/{stage['speed']:.15g},"
+                   f"scale=w='if(gt(dar,{width}/{height}),{width},max(2,trunc({height}*dar/2)*2))':"
+                   f"h='if(gt(dar,{width}/{height}),max(2,trunc({width}/dar/2)*2),{height})',"
+                   f"setsar=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,fps={fps},"
+                   f"tpad=stop_mode=clone:stop={length + 1},trim=start_frame={start}:end_frame={end},"
+                   f"settb=1/{fps},setpts=N,format=yuv420p")
+        target = Path(output) / f'core-{index:03d}.mp4'
+        encode(run, ['-i', str(source['path']), '-map', f"0:{facts['streamIndex']}", '-vf', filters], target, end - start)
+        assert_frame_count(target, end - start, probe)
+        cores[index] = target
+
+    results, evidence = [], []
+    for sequence, chunk in enumerate(chunks):
+        index = chunk['stage']
+        start, end = max(window_start, chunk['startFrame']), min(window_end, chunk['endFrame'])
+        target = Path(output) / f'chunk-{sequence:03d}.mp4'
+        if chunk['kind'] == 'plain':
+            offset = start - plan['stages'][index]['startFrame'] - required[index][0]
+            filters = f'trim=start_frame={offset}:end_frame={offset + end - start},settb=1/{fps},setpts=N'
+            encode(run, ['-i', str(cores[index]), '-vf', filters], target, end - start)
+        else:
+            transition = plan['transitions'][index]
+            pre, post, duration = transition['preFrames'], transition['postFrames'], transition['effectiveFrames']
+            length = plan['stages'][index]['endFrame'] - plan['stages'][index]['startFrame']
+            left_start = length - pre - required[index][0]
+            right_start = -required[index + 1][0]
+            # Both inputs contain exactly d frames. The local offset-zero
+            # executor was measured at d=2/3/4/9/15/30 and 30/60fps: it does
+            # not need the extra EOF clone required by the older long-chain PoC.
+            left = (f'[0:v]trim=start_frame={left_start}:end_frame={left_start + pre},'
+                    f'tpad=stop_mode=clone:stop={post},trim=end_frame={duration},settb=1/{fps},setpts=N[l]')
+            right = (f'[1:v]trim=start_frame={right_start}:end_frame={right_start + post},'
+                     f'tpad=start_mode=clone:start={pre},'
+                     f'trim=end_frame={duration},settb=1/{fps},setpts=N[r]')
+            offset = start - transition['startFrame']
+            filters = (f'{left};{right};[l][r]xfade=transition={transition["effectiveMode"]}:'
+                       f'duration={duration / fps:.15g}:offset=0,trim=start_frame={offset}:end_frame={offset + end - start},'
+                       f'settb=1/{fps},setpts=N[v]')
+            encode(run, ['-i', str(cores[index]), '-i', str(cores[index + 1]), '-filter_complex_threads', '1',
+                         '-filter_complex', filters, '-map', '[v]'], target, end - start)
+        actual = assert_frame_count(target, end - start, probe)
+        evidence.append({**chunk, 'renderedStartFrame': start, 'renderedEndFrame': end, 'actualFrames': actual,
+                         'endpointCloneFrames': 0})
+        results.append(target)
+    if sum(row['actualFrames'] for row in evidence) != window_end - window_start:
+        raise ValueError('逐片实际帧数不等于窗口预算')
+    return results, list(cores.values()), evidence
+
+
+def assert_frame_count(file, expected, probe):
+    stream = next(stream for stream in probe(file, count_frames=True)['streams'] if stream['codec_type'] == 'video')
+    actual = int(stream['nb_read_frames'])
+    if actual != expected:
+        raise ValueError(f'画面小片实际帧数错误：{Path(file).name} {actual}/{expected}')
+    return actual

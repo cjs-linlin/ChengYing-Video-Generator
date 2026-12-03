@@ -9,15 +9,16 @@ const { copyVerified, hashFile } = require('./asset-integrity.cjs');
 const { requireImplemented, normalizeVoiceSettings } = require('./tts-selection.cjs');
 const { DEFAULT_COVER_FONT, COVER_FONT_IDS } = require('../cover-fonts.cjs');
 const { normalizeCoverSource, originalSourceRelative, resolveCoverImage, regularFile, sourceFacts, invalid } = require('./cover-source.cjs');
-const { normalizeProject, normalizeText, canonicalNarrationRequest, UUID, projectError } = require('./project-model.cjs');
+const { normalizeProject, upgradeProject, normalizeText, canonicalNarrationRequest, UUID, projectError } = require('./project-model.cjs');
 const { buildTimeline } = require('./timeline-plan.cjs');
-const { createNarrationService, validateArtifact } = require('./narration-service.cjs');
+const { productionSettings, outputSpec } = require('./output-spec.cjs');
+const { createNarrationService, validateArtifact, wavSamples } = require('./narration-service.cjs');
 const { DEFAULT_COVER_MASK_MODE, DEFAULT_COVER_MASK_COLOR, COVER_MASK_MODES, isImageCoverMask } = require('./cover-mask.cjs');
 
 const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 const coverDefaults = { frame_seconds: 0, mask_mode: DEFAULT_COVER_MASK_MODE, mask_color: DEFAULT_COVER_MASK_COLOR, mask_opacity: 50, logo_position: 'right', logo_size: 22, title_position: 'middle', title_color: '#FFFFFF', title_align: 'center', title_font: DEFAULT_COVER_FONT, title_size: 84, title_weight: 'bold', title_outline: true, title_effect: 'plain' };
 const fonts = COVER_FONT_IDS;
-const settingKeys = ['voice', 'rate', 'tts', 'subtitle', 'subtitleMask', 'subtitleMaskStyle', 'subtitleFont', 'subtitleSize', 'subtitleColor', 'subtitlePosition', 'music', 'volume', 'musicSpeed', 'musicFadeOut', 'videoAspect', 'coverTitle', 'coverStyle', 'platforms', 'coverSource', 'exportScript'];
+const settingKeys = ['voice', 'rate', 'tts', 'subtitle', 'subtitleMask', 'subtitleMaskStyle', 'subtitleFont', 'subtitleSize', 'subtitleColor', 'subtitlePosition', 'music', 'volume', 'musicSpeed', 'musicFadeOut', 'voiceVolume', 'outputResolution', 'outputFps', 'videoAspect', 'coverTitle', 'coverStyle', 'platforms', 'coverSource', 'exportScript'];
 const num = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -58,11 +59,14 @@ function mediaReport(raw) {
   for (const key of ['source_seconds', 'voice_seconds', 'speed', 'width', 'height', 'subtitle_events', 'bgm_speed', 'output_seconds']) {
     if (Number.isFinite(raw?.[key]) || key === 'bgm_speed' && raw?.[key] === null) report[key] = raw[key];
   }
+  if (raw?.bgm_fade_out_seconds === null) report.bgm_fade_out_seconds = null;
   if (typeof raw?.aspect === 'string') report.aspect = raw.aspect;
   if (Array.isArray(raw?.streams)) report.streams = raw.streams.filter(row => row && typeof row.type === 'string').map(row => ({
     type: row.type, ...(typeof row.duration === 'string' || Number.isFinite(row.duration) ? { duration: row.duration } : {}),
   }));
-  for (const key of ['version','sample_rate','total_samples','total_frames','fps','subtitle_end_sample','video_frame_count','video_end_seconds','audio_presented_end_seconds','audio_decoded_sample_count','pcm_end_seconds','tail_error_seconds']) if (Number.isFinite(raw?.[key])) report[key] = raw[key];
+  for (const key of ['version','sample_rate','total_samples','total_frames','fps','subtitle_end_sample','video_frame_count','video_end_seconds','audio_presented_end_seconds','audio_decoded_sample_count','pcm_end_seconds','tail_error_seconds','mix_version','mix_sample_count','voice_volume','bgm_volume','bgm_fade_out_seconds']) if (Number.isFinite(raw?.[key])) report[key] = raw[key];
+  for (const key of ['r_frame_rate','avg_frame_rate','time_base','mix_sha256']) if (typeof raw?.[key] === 'string') report[key] = raw[key];
+  if (Array.isArray(raw?.transitions)) report.transitions = raw.transitions.map(row=>Object.fromEntries(['leftStageId','rightStageId','mode','requestedDurationSeconds','requestedFrames','effectiveMode','effectiveFrames','preFrames','postFrames','boundaryFrame','startFrame','endFrame','reason'].filter(key=>Object.hasOwn(row||{},key)).map(key=>[key,row[key]])));
   if (Array.isArray(raw?.stages)) report.stages = raw.stages.map(row => Object.fromEntries(['id','key','sample_count','start_sample','end_sample','source_in_seconds','source_out_seconds','speed','start_frame','end_frame'].filter(key => typeof row?.[key] === 'string' || Number.isFinite(row?.[key])).map(key => [key,row[key]])));
   return report;
 }
@@ -304,7 +308,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     } finally { if (release) await release().catch(() => {}); }
   }
   async function runMultistage(input, options = {}) {
-    const project=normalizeProject(clone(input.project)), sources=clone(input.sources || {}), adoptedNarration=clone(input.narration || {}), s=projectFields(clone(input.settings || {}),settingKeys), sourceAssets={...input.assets};
+    const project=upgradeProject(clone(input.project)), sources=clone(input.sources || {}), adoptedNarration=clone(input.narration || {}), s=productionSettings(projectFields(clone(input.settings || {}),settingKeys)), sourceAssets={...input.assets};
     if (s.musicSpeed === undefined) s.musicSpeed = 1;
     const script=project.stages.map(stage=>normalizeText(stage.text)).join('\n');
     const name = typeof input.name === 'string' && input.name.trim() && input.name.trim().length <= 200 && !/[\x00-\x1f]/.test(input.name) ? input.name.trim() : script.slice(0,32);
@@ -346,12 +350,13 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
           catch(error){notify(options.onNarrationProgress,{stageId:stage.id,status:'failed',key,error:error.message});throw Object.assign(error,{stageId:stage.id});}
         }
       }
-      const timeline=buildTimeline({project,narrations:voices});
+      const timeline=buildTimeline({project,narrations:voices,fps:s.outputFps}), dimensions=outputSpec(s);
       // Cue payloads belong to the archived per-stage events. Keep the task's
       // bounded metadata to the sample/frame facts needed to reopen it.
       const timelineSnapshot={
         ...projectFields(timeline,['version','sampleRate','fps','totalSamples','totalFrames']),
         stages:timeline.stages.map(stage=>projectFields(stage,['id','key','sampleCount','startSample','endSample','startFrame','endFrame','speed'])),
+        transitions:timeline.transitions,
       };
       const files=[];
       for(const token of sourceIds){const source=trusted[token],ext=path.extname(source.file).toLowerCase();if(!/^\.[a-z0-9]{1,10}$/.test(ext))throw new Error('原片扩展名无效。');files.push({role:'source:'+token,source:source.file,relative:'原片/source-'+token+ext});}
@@ -369,17 +374,21 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
         for(const fact of facts.filter(f=>Object.hasOwn(selected,f.role))){assets[fact.role]=fact.relative;if(fact.role!=='coverImage')assetHashes[fact.role]=fact.sha256;}
         const background=s.coverSource.kind==='image'?facts.find(f=>f.role==='coverImage'):archivedSources.find(source=>source.id===s.coverSource.source_id);
         delete s.coverSource.image_token;s.coverSource.image_ref=s.coverSource.kind==='image'?background.relative:null;s.coverSource.snapshot=background?projectFields(background,['name','size','sha256']):{};
-        return{format:'studio-task',schemaVersion:2,id,created:new Date().toISOString(),status:'running',ownerPid:process.pid,name,templateRef,settings:s,assets,assetHashes,project,sources:archivedSources,narration:archivedNarration,timeline:timelineSnapshot,artifacts:{script:'口播稿.txt'}};
+        return{format:'studio-task',schemaVersion:3,id,created:new Date().toISOString(),status:'running',ownerPid:process.pid,name,templateRef,settings:s,assets,assetHashes,project,sources:archivedSources,narration:archivedNarration,timeline:timelineSnapshot,artifacts:{script:'口播稿.txt'}};
       }},{signal:options.signal,onProgress:publish});
       folder=committed.folder;const entry=await repository.locate(id);repository.assertCapability(entry,'edit');
-      const plan={version:1,sampleRate:48000,fps:30,totalSamples:timeline.totalSamples,totalFrames:timeline.totalFrames,showTags:project.showTags,tagPosition:project.tagPosition,settings:s,assets:{subtitleMaskPath:entry.data.assets.subtitleMask?await repository.safeFile(entry,entry.data.assets.subtitleMask):null,musicPath:entry.data.assets.music?await repository.safeFile(entry,entry.data.assets.music):null},stages:[]};
+      const plan={version:2,purpose:'production',sampleRate:48000,...dimensions,totalSamples:timeline.totalSamples,totalFrames:timeline.totalFrames,transitions:timeline.transitions,showTags:project.showTags,tagPosition:project.tagPosition,settings:s,assets:{subtitleMaskPath:entry.data.assets.subtitleMask?await repository.safeFile(entry,entry.data.assets.subtitleMask):null,musicPath:entry.data.assets.music?await repository.safeFile(entry,entry.data.assets.music):null},stages:[]};
       for(const stage of project.stages){const audio=entry.data.narration.find(a=>a.stageId===stage.id),fact=timeline.stages.find(f=>f.id===stage.id),narrationPaths={key:audio.key,sampleCount:audio.sampleCount};for(const role of ['raw','pcm','events','manifest'])narrationPaths[role+'Path']=await repository.safeFile(entry,audio[role+'Relative']);plan.stages.push({...fact,label:stage.label,text:normalizeText(stage.text),source:{path:await repository.safeFile(entry,entry.data.sources.find(source=>source.id===stage.source.token).relative),inSeconds:stage.source.inSeconds,outSeconds:stage.source.outSeconds},narration:narrationPaths});}
       planPath=path.join(folder,'.render-plan-'+randomUUID()+'.json');await fs.writeFile(planPath,JSON.stringify(plan,null,2),{flag:'wx'});
       throwIfAborted(options.signal);publish({...lastProgress,phase:'rendering',currentFile:'',message:'正在生成多阶段视频…'});
       const report=mediaReport(JSON.parse(await runner(runtime.backend('stage-media',['--plan',planPath,'--output',path.join(folder,'成片')]),{signal:options.signal,onProgress:options.onProgress})));
-      if(report.total_samples!==timeline.totalSamples||report.total_frames!==timeline.totalFrames||report.video_frame_count!==timeline.totalFrames||!num(report.tail_error_seconds,-1e-8,1/30+1e-8)||report.stages?.length!==project.stages.length||report.stages.some((row,index)=>row.id!==project.stages[index].id||row.sample_count!==timeline.stages[index].sampleCount||row.key!==timeline.stages[index].key))throw new Error('后台成片帧数、音频样本或阶段报告与计划不一致。');
+      const frameRate=value=>{if(typeof value!=='string'||!/^\d+\/\d+$/.test(value))return NaN;const[a,b]=value.split('/').map(Number);return b>0?a/b:NaN;};
+      if(report.version!==2||report.sample_rate!==48000||report.total_samples!==timeline.totalSamples||report.total_frames!==timeline.totalFrames||report.video_frame_count!==timeline.totalFrames||report.fps!==timeline.fps||report.width!==dimensions.width||report.height!==dimensions.height||frameRate(report.r_frame_rate)!==timeline.fps||frameRate(report.avg_frame_rate)!==timeline.fps||!num(report.tail_error_seconds,-1e-7,1/timeline.fps+1e-7)||!num(report.audio_presented_end_seconds,timeline.totalSamples/48000-1e-7,Number.MAX_VALUE)||report.audio_decoded_sample_count<timeline.totalSamples||report.mix_version!==1||report.mix_sample_count!==timeline.totalSamples||!/^[a-f0-9]{64}$/.test(report.mix_sha256)||report.voice_volume!==s.voiceVolume||report.bgm_volume!==(s.music?s.volume:0)||report.bgm_speed!==(s.music?s.musicSpeed:null)||report.bgm_fade_out_seconds!==(s.music?Math.min(s.musicFadeOut,timeline.totalSamples/48000):null)||report.stages?.length!==project.stages.length||report.stages.some((row,index)=>row.id!==project.stages[index].id||row.sample_count!==timeline.stages[index].sampleCount||row.key!==timeline.stages[index].key||row.start_frame!==timeline.stages[index].startFrame||row.end_frame!==timeline.stages[index].endFrame)||report.transitions?.length!==timeline.transitions.length||report.transitions.some((row,i)=>Object.keys(timeline.transitions[i]).some(key=>row[key]!==timeline.transitions[i][key])))throw new Error('后台成片帧数、音频样本、输出规格或转场报告与计划不一致。');
+      if(!Number.isSafeInteger(report.audio_decoded_sample_count)||report.audio_decoded_sample_count<timeline.totalSamples||!Number.isFinite(frameRate(report.time_base))||Math.abs(report.video_end_seconds-timeline.totalFrames/timeline.fps)>1e-7||!Number.isFinite(report.video_end_seconds)||!Number.isFinite(report.pcm_end_seconds)||Math.abs(report.pcm_end_seconds-timeline.totalSamples/48000)>1e-7||!Number.isSafeInteger(report.subtitle_end_sample)||report.subtitle_end_sample<0||report.subtitle_end_sample>timeline.totalSamples||report.stages.some((row,index)=>row.start_sample!==timeline.stages[index].startSample||row.end_sample!==timeline.stages[index].endSample||row.speed!==timeline.stages[index].speed||row.source_in_seconds!==project.stages[index].source.inSeconds||row.source_out_seconds!==project.stages[index].source.outSeconds))throw new Error('后台音画时钟或阶段报告缺少有效事实。');
+      const mixedPath=await repository.safeFile(entry,'成片/mix.wav');
+      if(await wavSamples(mixedPath)!==timeline.totalSamples||await hashFile(mixedPath)!==report.mix_sha256)throw new Error('实际混音文件与后台报告不一致。');
       const videoPath=await repository.safeFile(entry,'成片/final.mp4');if(!num(report.output_seconds,Number.MIN_VALUE,Number.MAX_VALUE)||!(await fs.stat(videoPath)).size)throw new Error('后台未生成有效视频或报告。');
-      const artifacts={script:'口播稿.txt',video:'成片/final.mp4'};for(const[key,name]of Object.entries({report:'report.json',voice:'voice.wav',subtitle:'subtitle.srt',renderPlan:'render-plan.json'}))try{await repository.safeFile(entry,'成片/'+name);artifacts[key]='成片/'+name;}catch(error){if(error.code!=='ENOENT')throw error;}
+      const artifacts={script:'口播稿.txt',video:'成片/final.mp4'};for(const[key,name]of Object.entries({report:'report.json',voice:'voice.wav',mix:'mix.wav',subtitle:'subtitle.srt',renderPlan:'render-plan.json'}))try{await repository.safeFile(entry,'成片/'+name);artifacts[key]='成片/'+name;}catch(error){if(error.code!=='ENOENT')throw error;}
       await repository.updateCurrent(id,{status:'completed',report,artifacts});mediaComplete=true;
       const coverResults={},coverWarnings=[];let coverCancelled=false;
       for(const platform of [...new Set(s.platforms)]){

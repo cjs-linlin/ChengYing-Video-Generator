@@ -26,6 +26,8 @@ const { createTtsMutation } = require('./core/tts-mutation.cjs');
 const { createNarrationService, validateArtifact } = require('./core/narration-service.cjs');
 const { splitStage, normalizeProject, canonicalNarrationRequest } = require('./core/project-model.cjs');
 const { createStageSession } = require('./stage-session.cjs');
+const { createPreviewService } = require('./core/preview-service.cjs');
+const { statSync } = require('node:fs');
 const { videoPath, readVideoClipboard } = require('./core/video-clipboard.cjs');
 const { listBuiltinCoverFonts, readBuiltinCoverFont } = require('./cover-fonts.cjs');
 // Preserve the development version's logo and mask settings in the packaged build.
@@ -72,6 +74,23 @@ const narrationService = createNarrationService({ userDataDir: app.getPath('user
 const stageSession = createStageSession({ runtime, runner: ownedBackend, narration: narrationService,
   mediaUrl, sourceUrl: sourceVideoUrl, revokeUrl: url => { const token = new URL(url).pathname.slice(1); files.delete(token); videoSourceTokens.delete(token); },
   getEpoch: () => draftEpoch, send: (owner, channel, value) => sendTo(BrowserWindow.getAllWindows().find(win => win.webContents.id === owner)?.webContents, channel, value) });
+const {authorizePreviewAssets}=require('./preview-assets.cjs');
+const {createSamplePreview}=require('./core/sample-preview.cjs');
+const samplePreview=createSamplePreview({narration:narrationService,getEpoch:()=>draftEpoch});
+const previewService = createPreviewService({ userDataDir:app.getPath('userData'),runtime,runner:ownedBackend,
+  mediaUrl, revokeUrl:url=>{files.delete(new URL(url).pathname.slice(1));}, getEpoch:()=>draftEpoch,
+  isBusy:()=>running||platformBusy||draftMutationBusy||quitting,
+  send:(owner,event)=>sendTo(BrowserWindow.getAllWindows().find(win=>win.webContents.id===owner)?.webContents,'preview-progress',event),
+  resolveSnapshot:async(request,owner,options)=>{
+    if(request.basis==='sample'&&request.mode!=='music'){
+      requireImplemented(request.tts);
+      if(normalizeSelection(request.tts).provider==='edge'&&!availableVoices.some(row=>row.id===request.voice))throw new Error('此配音音色暂不可用，请重新选择。');
+    }
+    const snapshot=request.basis==='sample'?await samplePreview(request,owner,options):await stageSession.previewSnapshot(request,owner);
+    try{return await authorizePreviewAssets({request,snapshot,hashFile,getAssets:()=>({musicPath:selectedMusic,subtitleMaskPath:selectedSubtitleMask,musicHash:selectedAssetHashes.music,subtitleMaskHash:selectedAssetHashes.subtitleMask})});}
+    catch(error){snapshot.release?.();throw error;}
+  },
+});
 const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, narration: narrationService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
 const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
@@ -100,6 +119,7 @@ function ownedBackend(spec, options = {}) {
 }
 async function stopOwnedWork() {
   activeJobController?.abort(); platformController?.abort();
+  await previewService.close();
   await stageSession.retire(-1);
   for (const controller of ownedControllers) controller.abort();
   await narrationService.close();
@@ -220,6 +240,7 @@ function handleDraft(name, handler) {
     draftMutationBusy = true;
     const before = draftPaths(), hashes = { ...selectedAssetHashes }, reference = appliedTemplateRef;
     try {
+      await previewService.retire();
       const response = await handler(...args);
       if (response?.error) { assignDraftPaths(before); selectedAssetHashes = hashes; appliedTemplateRef = reference; return response; }
       if (!['library-use-template', 'new-draft', 'load-task'].includes(name)) {
@@ -548,8 +569,12 @@ app.whenReady().then(() => {
     try {
       if (running || platformBusy || draftMutationBusy) throw templateError('DRAFT_BUSY', '正在处理任务，请稍后操作。');
       return await handler(event, request);
-    } catch (error) { return { error: error.message, code: error.code, ...(request ? { draftEpoch: request.draftEpoch, stageId: request.stageId, speechRevision: request.speechRevision, requestId: request.requestId } : {}) }; }
+    } catch (error) { return { error: error.message, code: error.code, ...(request ? { draftEpoch: request.draftEpoch, stageId: request.stageId, speechRevision: request.speechRevision, requestId: request.requestId, previewRevision: request.previewRevision } : {}) }; }
   };
+  handleOwned('prepare-audio-preview', stageCall((event,request)=>previewService.prepareAudio(request,event.sender.id)));
+  handleOwned('prepare-boundary-preview', stageCall((event,request)=>previewService.prepareBoundary(request,event.sender.id)));
+  // Cancellation must remain available during generation and epoch changes.
+  handleOwned('cancel-preview', async(event,request)=>{try{return await previewService.cancel(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   handleOwned('sync-stage-draft', stageCall((event, request) => stageSession.sync(request, event.sender.id)));
   handleOwned('prepare-stage-narration', stageCall((event, request) => {
     requireImplemented(request?.tts);
@@ -794,6 +819,7 @@ app.whenReady().then(() => {
     archiveProgress({ phase: 'preparing', message: '正在准备任务归档…' });
     // The entire operation, including authorization and rollback, belongs to this promise.
     activeJob = (async () => {
+      await previewService.retire();
       const request = { ...(project ? { project, sources, narration: await stageSession.resolveNarrations(project, job, event.sender.id), name: job.name } : { sourceVideo: selectedVideo }), sourceMusic: selectedMusic, script: project ? project.stages.map(stage => stage.text.trim()).join('\n\n') : job.script,
         settings: JSON.parse(JSON.stringify(job)),
         assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },

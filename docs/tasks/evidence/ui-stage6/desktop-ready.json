@@ -1,0 +1,31 @@
+{
+  "pid": 19312,
+  "visible": true,
+  "title": "短视频工作台｜阶段6最终验收",
+  "url": "file:///D:/AI-Workspace/Projects/%E7%9F%AD%E8%A7%86%E9%A2%91%E5%B7%A5%E5%85%B7/src/app/dist/index.html",
+  "paths": {
+    "appData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\app-data",
+    "userData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\app-data\\short-video-desktop",
+    "sessionData": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\session",
+    "temp": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\temp",
+    "documents": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\documents",
+    "home": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\home",
+    "downloads": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\downloads",
+    "music": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\music",
+    "pictures": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\pictures",
+    "videos": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\videos",
+    "desktop": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\desktop",
+    "crashDumps": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\crash-dumps"
+  },
+  "view": {
+    "home": true,
+    "cards": 8,
+    "totalTasks": 9,
+    "stage5Business": true
+  },
+  "tasks": 9,
+  "backendMocks": false,
+  "entry": "desktop/main.cjs",
+  "archiveRoot": "D:\\AI-Workspace\\Projects\\短视频工具\\src\\app\\tests\\.cache\\manual-stage1-4\\89237f27-9b03-47c6-a02a-b1b65569004e\\documents\\短视频工作台\\任务",
+  "exportDirectory": ""
+}

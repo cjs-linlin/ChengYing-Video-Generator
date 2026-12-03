@@ -15,6 +15,8 @@ from media_prototype import VIDEO_RESOLUTIONS, SUBTITLE_MARGINS, write_subtitle_
 from narration_prepare import file_fact, read_pcm, validate_request, validate_speech_events
 from runtime_tools import tool_path
 from subtitle_timing import to_srt
+from stage6_audio import mix as mix_audio, settings_values as audio_settings, copy_window, pcm_facts
+from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_chunks, chunks_for
 
 SAMPLE_RATE = 48000
 FPS = 30
@@ -110,7 +112,7 @@ def load_artifact(narration, text):
     return paths, events
 
 
-def validate_plan(plan):
+def validate_plan_legacy(plan):
     if not isinstance(plan, dict) or any(type(plan.get(key)) is not int or plan[key] != value for key, value in
                                           [('version', 1), ('sampleRate', SAMPLE_RATE), ('fps', FPS)]):
         raise ValueError('不支持该媒体计划版本或采样/帧率')
@@ -169,11 +171,14 @@ def concatenate_pcm(prepared, output):
     return count
 
 
-def label_image(text, width, height, position, output):
+def label_image(text, width, height, position, output, reference_size=None):
     canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     font_path = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'msyhbd.ttc'
-    font = ImageFont.truetype(str(font_path), max(18, round(height * .026)))
+    reference_width, reference_height = reference_size or (width, height)
+    preview_scale = height / reference_height
+    font = ImageFont.truetype(str(font_path), max(1, round(max(18, round(reference_height * .026)) * preview_scale)))
+    spacing = 8 * preview_scale
     max_width, lines, line = width * .8, [], ''
     for char in text.strip():
         if char == '\n' or draw.textlength(line + char, font=font) > max_width and line:
@@ -186,13 +191,13 @@ def label_image(text, width, height, position, output):
     if len(lines) > 6:
         raise ValueError('阶段标签过长，请缩短标签')
     rendered = '\n'.join(lines)
-    bounds = draw.multiline_textbbox((0, 0), rendered, font=font, spacing=8)
-    text_width, text_height, padding = bounds[2] - bounds[0], bounds[3] - bounds[1], max(10, round(width * .016))
+    bounds = draw.multiline_textbbox((0, 0), rendered, font=font, spacing=spacing)
+    text_width, text_height, padding = bounds[2] - bounds[0], bounds[3] - bounds[1], max(10, round(reference_width * .016)) * preview_scale
     box_width, box_height = text_width + padding * 2, text_height + padding * 2
     x = round(width * .06) if position == 'left' else round((width - box_width) / 2) if position == 'center' else round(width * .94 - box_width)
     y = round(height * .065)
     draw.rounded_rectangle((x, y, x + box_width, y + box_height), radius=padding, fill=(20, 20, 20, 195))
-    draw.multiline_text((x + padding - bounds[0], y + padding - bounds[1]), rendered, font=font, fill='white', spacing=8)
+    draw.multiline_text((x + padding - bounds[0], y + padding - bounds[1]), rendered, font=font, fill='white', spacing=spacing)
     canvas.save(output)
 
 
@@ -205,8 +210,8 @@ def subtitle_filter(settings):
     return 'ass=subtitle.ass'
 
 
-def render(plan, output):
-    prepared = validate_plan(plan)
+def render_legacy(plan, output):
+    prepared = validate_plan_legacy(plan)
     settings, assets = plan.get('settings', {}), plan.get('assets', {})
     if not isinstance(settings, dict) or not isinstance(assets, dict) or settings.get('videoAspect', '9:16') not in VIDEO_RESOLUTIONS:
         raise ValueError('媒体设置或比例无效')
@@ -325,11 +330,283 @@ def render(plan, output):
     return report
 
 
+def validate_plan(plan, boundary=False):
+    if not isinstance(plan, dict) or type(plan.get('version')) is not int:
+        raise ValueError('媒体计划版本无效')
+    if plan['version'] == 1 and not boundary:
+        return validate_plan_legacy(plan)
+    if plan['version'] != 2 or plan.get('purpose') != ('preview' if boundary else 'production'):
+        raise ValueError('不支持该媒体计划版本或用途')
+    if type(plan.get('sampleRate')) is not int or plan['sampleRate'] != SAMPLE_RATE or type(plan.get('fps')) is not int or plan['fps'] not in (30, 60):
+        raise ValueError('媒体采样率或帧率无效')
+    fps, settings, assets = plan['fps'], plan.get('settings'), plan.get('assets')
+    audio_settings(settings, assets, regular_path)
+    aspect = settings.get('videoAspect', '9:16')
+    resolution = settings.get('outputResolution', '1080p')
+    if resolution not in OUTPUT_SIZES or aspect not in OUTPUT_SIZES[resolution] or type(settings.get('outputFps', 30)) is not int or settings.get('outputFps', 30) != fps:
+        raise ValueError('输出分辨率、画幅或帧率无效')
+    dimensions = PREVIEW_SIZES[aspect] if boundary else OUTPUT_SIZES[resolution][aspect]
+    if any(type(plan.get(key)) is not int or plan[key] != value for key, value in zip(('width', 'height'), dimensions)):
+        raise ValueError('媒体像素不符合用途与输出档位')
+    if not isinstance(plan.get('showTags'), bool) or plan.get('tagPosition') not in ('left', 'center', 'right'):
+        raise ValueError('阶段标签配置无效')
+    stages, transitions = plan.get('stages'), plan.get('transitions')
+    if not isinstance(stages, list) or not 1 <= len(stages) <= 100 or not isinstance(transitions, list) or len(transitions) != len(stages) - 1:
+        raise ValueError('阶段或转场数量无效')
+    total = integer(plan.get('totalSamples'), True)
+    expected_frames = (total * fps + SAMPLE_RATE - 1) // SAMPLE_RATE
+    if integer(plan.get('totalFrames'), True) != expected_frames or total * fps * 2 > 2**53 - 1:
+        raise ValueError('计划总帧数未覆盖完整配音或超过安全范围')
+    end_sample, end_frame, identifiers, prepared = 0, 0, set(), []
+    for index, stage in enumerate(stages):
+        if not isinstance(stage, dict) or not UUID.fullmatch(str(stage.get('id', ''))) or stage['id'] in identifiers:
+            raise ValueError('阶段标识无效或重复')
+        identifiers.add(stage['id'])
+        if not isinstance(stage.get('label'), str) or plan['showTags'] and not stage['label'].strip() or not isinstance(stage.get('text'), str) or not stage['text'].strip():
+            raise ValueError('阶段标签或口播缺失：' + stage['id'])
+        source = stage.get('source', {})
+        file = regular_path(source.get('path'))
+        facts = video_facts(file)
+        start, end = number(source.get('inSeconds')), number(source.get('outSeconds'), True)
+        if end <= start or end > facts['duration'] + 1e-6:
+            raise ValueError('原片有效区间越界：' + stage['id'])
+        paths, events = load_artifact(stage.get('narration', {}), stage['text'])
+        count = integer(stage['narration']['sampleCount'], True)
+        expected_end = end_sample + count
+        expected_frame = expected_frames if index == len(stages) - 1 else (expected_end * fps * 2 + SAMPLE_RATE) // (SAMPLE_RATE * 2)
+        if any(integer(stage.get(key)) != value for key, value in [('startSample', end_sample), ('endSample', expected_end),
+                ('startFrame', end_frame), ('endFrame', expected_frame)]) or expected_frame <= end_frame:
+            raise ValueError('阶段累计样本/帧边界不一致：' + stage['id'])
+        speed = number(stage.get('speed'), True)
+        if not math.isclose(speed, (end - start) * SAMPLE_RATE / count, rel_tol=1e-10, abs_tol=1e-12):
+            raise ValueError('阶段画面倍率不匹配真实配音：' + stage['id'])
+        prepared.append((stage, paths, events, facts))
+        end_sample, end_frame = expected_end, expected_frame
+    if end_sample != total or end_frame != expected_frames:
+        raise ValueError('计划累计终点不一致')
+    for index, row in enumerate(transitions):
+        left, right = stages[index:index + 2]
+        if not isinstance(row, dict) or row.get('mode') not in MODES:
+            raise ValueError('转场模式无效')
+        seconds = number(row.get('requestedDurationSeconds'), True)
+        if not .1 <= seconds <= 2:
+            raise ValueError('转场请求时长无效')
+        requested = math.floor(seconds * fps + .5)
+        limit = min(left['endFrame'] - left['startFrame'], right['endFrame'] - right['startFrame']) // 2
+        duration = min(requested, limit) if row['mode'] != 'none' else 0
+        effective = row['mode'] if duration >= 2 else 'none'
+        reason = None if row['mode'] == 'none' else 'TOO_SHORT' if duration < 2 else 'SHORT_STAGE_LIMIT' if duration < requested else None
+        duration = duration if duration >= 2 else 0
+        pre, post, boundary_frame = duration // 2, duration - duration // 2, left['endFrame']
+        expected = {'leftStageId': left['id'], 'rightStageId': right['id'], 'mode': row['mode'],
+                    'requestedDurationSeconds': seconds, 'requestedFrames': requested, 'effectiveMode': effective,
+                    'effectiveFrames': duration, 'preFrames': pre, 'postFrames': post, 'boundaryFrame': boundary_frame,
+                    'startFrame': boundary_frame - pre, 'endFrame': boundary_frame + post, 'reason': reason}
+        if set(row) != set(expected) or any(row.get(key) != value or isinstance(value, int) and type(row.get(key)) is not int for key, value in expected.items()):
+            raise ValueError('转场实际窗口与累计帧预算不匹配：' + left['id'])
+    chunks_for(plan)
+    if boundary:
+        selected = next((row for row in transitions if row['leftStageId'] == plan.get('leftStageId')), None)
+        if selected is None or plan.get('mode') != 'mix':
+            raise ValueError('边界预览选择或混音模式无效')
+        start = max(0, selected['startFrame'] - fps)
+        end = min(expected_frames, selected['endFrame'] + fps)
+        window = {'startFrame': start, 'endFrame': end, 'startSample': start * SAMPLE_RATE // fps,
+                  'endSample': min(total, end * SAMPLE_RATE // fps)}
+        if plan.get('window') != window or any(type(plan['window'].get(key)) is not int for key in window):
+            raise ValueError('边界预览窗口不符合全局时间线')
+    return prepared
+
+
+def fresh_output(output, plan):
+    output = Path(output).absolute()
+    if output.exists():
+        raise ValueError('输出目录已存在，请指定新的目录')
+    output.mkdir(parents=True)
+    (output / 'render-plan.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding='utf-8')
+    return output
+
+
+def validate_audio_plan(plan):
+    if not isinstance(plan, dict) or type(plan.get('version')) is not int or plan['version'] != 2 or plan.get('purpose') != 'preview' or type(plan.get('sampleRate')) is not int or plan['sampleRate'] != SAMPLE_RATE:
+        raise ValueError('音频计划版本、用途或采样率无效')
+    if plan.get('mode') not in ('voice', 'music', 'mix') or plan.get('durationBasis') not in ('project', 'track-preview'):
+        raise ValueError('音频预览模式或时长来源无效')
+    _voice, _volume, music_speed, _fade, music = audio_settings(plan.get('settings'), plan.get('assets'), regular_path, plan['mode'])
+    total = integer(plan.get('totalSamples'), True)
+    window = plan.get('window')
+    if not isinstance(window, dict) or set(window) != {'startSample', 'endSample'} or not 0 <= integer(window.get('startSample')) < integer(window.get('endSample'), True) <= total:
+        raise ValueError('音频预览窗口无效')
+    stages, prepared, cursor, identifiers = plan.get('stages'), [], 0, set()
+    if not isinstance(stages, list) or len(stages) > 100:
+        raise ValueError('音频阶段数量无效')
+    if plan['durationBasis'] == 'track-preview':
+        if stages or plan['mode'] != 'music' or total > SAMPLE_RATE * 10 or window != {'startSample': 0, 'endSample': total}:
+            raise ValueError('独立曲目预览只能是最多10秒的音乐')
+        info = probe(music)
+        audio = next((stream for stream in info.get('streams', []) if stream.get('codec_type') == 'audio'), None)
+        if audio is None:
+            raise ValueError('音乐文件没有音轨')
+        duration = number(float(audio.get('duration') or info.get('format', {}).get('duration', 0)), True)
+        expected = max(1, math.floor(min(10, duration / music_speed) * SAMPLE_RATE))
+        if total != expected:
+            raise ValueError('独立音乐预览样本预算不符合真实曲长')
+        return prepared
+    if not stages:
+        raise ValueError('当前口播尚未全部准备完成')
+    for stage in stages:
+        if not isinstance(stage, dict) or not UUID.fullmatch(str(stage.get('id', ''))) or stage['id'] in identifiers:
+            raise ValueError('音频阶段标识无效或重复')
+        identifiers.add(stage['id'])
+        if not isinstance(stage.get('text'), str) or not stage['text'].strip():
+            raise ValueError('音频阶段稿件缺失')
+        paths, events = load_artifact(stage.get('narration', {}), stage['text'])
+        count = integer(stage['narration']['sampleCount'], True)
+        if integer(stage.get('startSample')) != cursor or integer(stage.get('endSample'), True) != cursor + count:
+            raise ValueError('音频阶段累计样本边界无效')
+        prepared.append((stage, paths, events, None))
+        cursor += count
+    if cursor != total:
+        raise ValueError('音频全稿总样本无效')
+    return prepared
+
+
+def render_audio(plan, output):
+    prepared = validate_audio_plan(plan)
+    output = fresh_output(output, plan)
+    print('正在准备全稿混音…', file=sys.stderr, flush=True)
+    facts = mix_audio(prepared, plan['settings'], plan['assets'], output, plan['totalSamples'], regular_path, plan['mode'])
+    window = plan['window']
+    copy_window(output / 'mix.wav', output / 'audio.wav', window['startSample'], window['endSample'])
+    report = {'version': 2, 'sample_rate': SAMPLE_RATE, 'total_samples': plan['totalSamples'],
+              'sample_count': window['endSample'] - window['startSample'], 'global_start_sample': window['startSample'],
+              'duration_basis': plan['durationBasis'], **facts}
+    (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    return report
+
+
+def render_v2(plan, output, boundary=False):
+    prepared = validate_plan(plan, boundary)
+    output = fresh_output(output, plan)
+    fps, width, height, settings = plan['fps'], plan['width'], plan['height'], plan['settings']
+    window = plan['window'] if boundary else {'startFrame': 0, 'endFrame': plan['totalFrames'], 'startSample': 0, 'endSample': plan['totalSamples']}
+    frame_count = window['endFrame'] - window['startFrame']
+    sample_count = window['endSample'] - window['startSample']
+    print('正在准备全稿混音…', file=sys.stderr, flush=True)
+    mix_facts = mix_audio(prepared, settings, plan['assets'], output, plan['totalSamples'], regular_path)
+    audio_file = 'audio.wav' if boundary else 'mix.wav'
+    if boundary:
+        copy_window(output / 'mix.wav', output / audio_file, window['startSample'], window['endSample'])
+    global_cues = [{'text': cue['text'], 'start': math.floor((cue['startSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5),
+                    'end': math.floor((cue['endSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5)}
+                   for stage, _, events, _ in prepared for cue in events['cues']]
+    subtitles = settings.get('subtitle', True)
+    mask = (settings.get('subtitleMaskStyle') or {'mode': 'color', 'color': '#000000', 'opacity': 50}) if subtitles and settings.get('subtitleMask', True) else None
+    # Keep the global centisecond subtitle phase: render global assets and shift
+    # only their presentation timestamps, instead of rounding local cues again.
+    if subtitles:
+        subtitle_filter(settings)
+        (output / 'subtitle.srt').write_text(to_srt(global_cues), encoding='utf-8')
+        image = regular_path(plan['assets'].get('subtitleMaskPath')) if mask and mask.get('mode') == 'image' else None
+        write_subtitle_assets(global_cues, output, width, height, settings.get('subtitleSize', 14), settings.get('subtitlePosition', 'bottom'),
+                              settings.get('subtitleFont', 'Microsoft YaHei'), settings.get('subtitleColor', 'white'), mask, image)
+    print('正在逐边界合成画面…', file=sys.stderr, flush=True)
+    files, cores, chunk_evidence = render_chunks(plan, prepared, output, run, probe, window['startFrame'], window['endFrame'])
+    (output / 'segments.txt').write_text(''.join(f"file '{file.name}'\n" for file in files), encoding='utf-8')
+    command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-f', 'concat', '-safe', '1', '-i', 'segments.txt', '-i', audio_file]
+    next_input, chains = 2, []
+    # MP4 concat durations are expressed in microseconds. Even a sub-frame
+    # timestamp remainder can make framesync choose the previous tag at B.
+    # Rebuild the one integer frame clock before every final overlay.
+    video_chain = f'[0:v]settb=1/{fps},setpts=N'
+    if plan['showTags']:
+        labels = []
+        for index, (stage, *_) in enumerate(prepared):
+            start, end = max(stage['startFrame'], window['startFrame']), min(stage['endFrame'], window['endFrame'])
+            if end <= start:
+                continue
+            filename = f'label-{index:03d}.png'
+            reference = OUTPUT_SIZES[settings.get('outputResolution', '1080p')][settings.get('videoAspect', '9:16')]
+            label_image(stage['label'], width, height, plan['tagPosition'], output / filename, reference)
+            labels.append((filename, end - start))
+        listing = 'ffconcat version 1.0\n' + ''.join(f"file '{name}'\noption framerate {fps}\nduration {frames / fps:.12f}\n" for name, frames in labels)
+        listing += f"file '{labels[-1][0]}'\noption framerate {fps}\n"
+        (output / 'labels.ffconcat').write_text(listing, encoding='utf-8')
+        command += ['-f', 'concat', '-safe', '0', '-i', 'labels.ffconcat']
+        chains.append(f'[{next_input}:v]fps={fps},trim=end_frame={frame_count},setpts=N/({fps}*TB)[tags]')
+        video_chain += '[base0];[base0][tags]overlay=0:0:eof_action=pass'
+        next_input += 1
+    # Give final overlays global PTS so ASS and the existing mask retain exactly
+    # the same phase as production, then return the muxed stream to local PTS.
+    video_chain += f",settb=1/{fps},setpts=N+{window['startFrame']}"
+    if mask:
+        command += ['-f', 'concat', '-safe', '0', '-i', 'subtitle-mask.ffconcat']
+        video_chain += f'[base1];[base1][{next_input}:v]overlay=0:0:eof_action=pass'
+        next_input += 1
+    if subtitles:
+        video_chain += ',' + subtitle_filter(settings)
+    chains.append(video_chain + f',settb=1/{fps},setpts=N,fps={fps},format=yuv420p[v]')
+    command += ['-filter_complex_threads', '1', '-filter_complex', ';'.join(chains), '-map', '[v]', '-map', '1:a:0',
+                '-frames:v', str(frame_count), '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-threads', '2',
+                '-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart', 'final.mp4']
+    run(command, cwd=output)
+    info = probe(output / 'final.mp4', count_frames=True)
+    video = next(stream for stream in info['streams'] if stream['codec_type'] == 'video')
+    audio = next(stream for stream in info['streams'] if stream['codec_type'] == 'audio')
+    actual_frames = int(video['nb_read_frames'])
+    video_end = float(Fraction(video['time_base']) * int(video['duration_ts']))
+    audio_end = float(Fraction(audio['time_base']) * int(audio['duration_ts'])) + float(audio.get('start_time', 0))
+    pcm_end = sample_count / SAMPLE_RATE
+    tail_error = video_end - pcm_end
+    if actual_frames != frame_count or video['width'] != width or video['height'] != height or Fraction(video['avg_frame_rate']) != fps or Fraction(video['r_frame_rate']) != fps or tail_error < -1e-7 or tail_error >= 1 / fps + 1e-7:
+        raise ValueError('实际成片尺寸、帧率、帧数或口播尾差未通过核验')
+    decoded = output / 'audio-check.wav'
+    run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(output / 'final.mp4'), '-map', '0:a:0', '-ar', str(SAMPLE_RATE), '-ac', '1', '-c:a', 'pcm_s16le', str(decoded)])
+    decoded_count = read_pcm(decoded)
+    decoded.unlink()
+    if audio_end + 1 / SAMPLE_RATE < pcm_end or audio_end - pcm_end > 1024 / SAMPLE_RATE + 1e-6 or decoded_count < sample_count:
+        raise ValueError('AAC呈现终点未完整覆盖口播')
+    report_stages = [{'id': stage['id'], 'key': stage['narration']['key'], 'sample_count': stage['narration']['sampleCount'],
+                     'start_sample': stage['startSample'], 'end_sample': stage['endSample'], 'source_in_seconds': stage['source']['inSeconds'],
+                     'source_out_seconds': stage['source']['outSeconds'], 'speed': stage['speed'],
+                     'start_frame': stage['startFrame'], 'end_frame': stage['endFrame']} for stage, *_ in prepared]
+    source_seconds = sum(stage['source']['outSeconds'] - stage['source']['inSeconds'] for stage, *_ in prepared)
+    report = {'version': 2, 'sample_rate': SAMPLE_RATE, 'total_samples': plan['totalSamples'], 'total_frames': plan['totalFrames'], 'fps': fps,
+              'stages': report_stages, 'transitions': plan['transitions'], 'chunks': chunk_evidence,
+              'subtitle_end_sample': max((stage['startSample'] + cue['endSample'] for stage, _, events, _ in prepared for cue in events['cues']), default=0) if subtitles else 0,
+              'video_frame_count': actual_frames, 'video_end_seconds': video_end, 'audio_presented_end_seconds': audio_end,
+              'audio_decoded_sample_count': decoded_count, 'pcm_end_seconds': pcm_end, 'tail_error_seconds': tail_error,
+              'source_seconds': source_seconds, 'voice_seconds': plan['totalSamples'] / SAMPLE_RATE,
+              'speed': source_seconds * SAMPLE_RATE / plan['totalSamples'], 'aspect': settings.get('videoAspect', '9:16'),
+              'width': video['width'], 'height': video['height'], 'r_frame_rate': video['r_frame_rate'],
+              'avg_frame_rate': video['avg_frame_rate'], 'time_base': video['time_base'],
+              'subtitle_events': len(global_cues) if subtitles else 0, **mix_facts,
+              'output_seconds': float(info['format']['duration']), 'streams': [{'type': stream['codec_type'], 'duration': stream.get('duration')} for stream in info['streams']]}
+    if boundary:
+        selected = next(row for row in plan['transitions'] if row['leftStageId'] == plan['leftStageId'])
+        report.update({'global_start_frame': window['startFrame'], 'global_start_sample': window['startSample'],
+                       'local_boundary_frame': selected['boundaryFrame'] - window['startFrame'],
+                       'window_frame_count': frame_count, 'sample_count': sample_count, 'duration_basis': 'project'})
+    (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    for file in files + cores:
+        file.unlink()
+    (output / 'segments.txt').unlink()
+    return report
+
+
+def render(plan, output):
+    if isinstance(plan, dict) and type(plan.get('version')) is int and plan['version'] == 1:
+        return render_legacy(plan, output)
+    return render_v2(plan, output)
+
+
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--probe', type=Path)
     group.add_argument('--plan', type=Path)
+    group.add_argument('--audio-plan', type=Path)
+    group.add_argument('--boundary-plan', type=Path)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.probe:
@@ -338,8 +615,10 @@ def main():
     else:
         if args.output is None:
             raise ValueError('缺少成片输出目录')
-        plan = json.loads(regular_path(str(args.plan)).read_text(encoding='utf-8'))
-        print(json.dumps(render(plan, args.output), ensure_ascii=False))
+        plan_path = args.audio_plan or args.boundary_plan or args.plan
+        plan = json.loads(regular_path(str(plan_path)).read_text(encoding='utf-8'))
+        result = render_audio(plan, args.output) if args.audio_plan else render_v2(plan, args.output, True) if args.boundary_plan else render(plan, args.output)
+        print(json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == '__main__':

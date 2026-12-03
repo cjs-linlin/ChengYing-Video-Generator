@@ -21,7 +21,7 @@ function originalSourceRelative(record, input) {
   const source = normalizeCoverSource(input);
   if (source.kind !== 'original') throw invalid();
   if (source.version === 1) {
-    if (record.schemaVersion === 2) throw invalid('请明确选择封面所属阶段。');
+    if (record.schemaVersion >= 2) throw invalid('请明确选择封面所属阶段。');
     return record.source?.relative ?? null;
   }
   const stage = record.project?.stages?.find(item => item.id === source.stage_id);

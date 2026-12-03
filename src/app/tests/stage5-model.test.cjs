@@ -11,7 +11,7 @@ test('工程校验保留稳定ID和文字，拒绝未知版本、重复ID、空�
   assert.equal(typeof model.normalizeProject, 'function');
   const a = make(), input = project([a]);
   assert.deepEqual(model.normalizeProject(input), input);
-  assert.throws(() => model.normalizeProject({ ...input, version: 2 }), { code: 'PROJECT_FUTURE' });
+  assert.throws(() => model.normalizeProject({ ...input, version: 99 }), { code: 'PROJECT_FUTURE' });
   assert.throws(() => model.normalizeProject(project([a, a])), /阶段编号/);
   assert.throws(() => model.normalizeProject(project([{ ...a, source: null }])), error => error.stageId === a.id);
   assert.equal(model.normalizeProject(project([{ ...a, source: null }]), { allowIncomplete: true }).stages[0].source, null);

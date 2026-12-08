@@ -200,7 +200,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    payload = json.load(sys.stdin)
+    # Electron writes UTF-8 bytes; frozen Windows stdin may use an ANSI codec.
+    payload = json.loads(sys.stdin.buffer.read().decode('utf-8'))
     print(json.dumps(asyncio.run(prepare(payload, args.output)), ensure_ascii=False))
 
 

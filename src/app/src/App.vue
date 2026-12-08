@@ -4,6 +4,7 @@ import MaterialLibrary from './MaterialLibrary.vue';
 import TaskHome from './home/TaskHome.vue';
 import StudioSidebar from './home/StudioSidebar.vue';
 import MediaPreview from './cover/MediaPreview.vue';
+import { originalFrameAt, previewSecondsAt } from './cover/publish-clock.mjs';
 import StorageSettings from './settings/StorageSettings.vue';
 import ArchiveProgress from './settings/ArchiveProgress.vue';
 import TaskReadOnlyView from './settings/TaskReadOnlyView.vue';
@@ -273,6 +274,15 @@ const coverPreviewVideo = computed(()=>coverPreviewSource.value.kind==='image'?'
 const publishCoverStages = computed(() => stageProject.value.stages.filter(stage => stage.source && stageSources.value[stage.source.token]));
 const publishCoverStageId = computed({ get: () => publishCoverStages.value.some(stage => stage.id === coverSource.value.stage_id && stage.source.token === coverSource.value.source_id) ? coverSource.value.stage_id : '', set: id => selectPublishCoverStage(id) });
 const publishCoverRange = computed(() => publishCoverStages.value.find(stage => stage.id === coverSource.value.stage_id)?.source);
+const publishEffectStage = computed(() => publishCoverStages.value.find(stage => stage.id === publishCoverStageId.value) || publishCoverStages.value[0]);
+const publishEffectSource = computed(() => stageSources.value[publishEffectStage.value?.source?.token] || video.value);
+watch(() => [page.value, publishEffectStage.value?.id, video.value?.url, coverSource.value.original_seconds], () => {
+  if (page.value === 'publish') {
+    // Restoring an archive initially supplies its first source; the selected
+    // cover/effect stage may be a later source. Keep both consumers aligned.
+    if (publishEffectSource.value && video.value?.token !== publishEffectSource.value.token) video.value = publishEffectSource.value;
+  }
+});
 function selectPublishCoverStage(id) {
   const stage = publishCoverStages.value.find(row => row.id === id);
   if (!stage) return;
@@ -624,7 +634,7 @@ function loadVoices() {
 onMounted(async () => {
   if (typeof window.studio.onProgress === 'function') stopProgress = window.studio.onProgress(message => {
     if (!busy.value || typeof message !== 'string') return;
-    status.value = message.trim();
+    status.value = message.trim().split(/\r?\n/).filter(Boolean).at(-1) || status.value;
     if (archiveProgress.value?.phase === 'rendering') archiveProgress.value = { ...archiveProgress.value, message: status.value };
   });
   if (typeof window.studio.onArchiveProgress === 'function') stopArchiveProgress = window.studio.onArchiveProgress(receiveArchiveProgress);
@@ -965,6 +975,7 @@ function dismissArchiveFeedback() {
 }
 async function generate() {
   productionPreview.stop();
+  publishPreview.stop();
   if (draftLocked.value) return;
   error.value = ''; warning.value = ''; platformNotice.value = '';
   const missingStage = stageProject.value.stages.findIndex(stage => !stage.source || !stage.text.trim() || stageProject.value.showTags && !stage.label.trim());
@@ -1052,7 +1063,7 @@ const resultFeedback = computed(() => {
   if(page.value==='cover-edit')notice=notice.replace('原片不可用，仍可从成片选帧。','').trim();
   return [notice, platformNotice.value].filter(Boolean).join('；');
 });
-const stage3Metrics=computed(()=>page.value==='publish'?[{icon:'timer',label:'时长',value:sourceDurationLabel.value},{icon:'aspect',label:'尺寸',value:sourceSize.value.width?`${sourceSize.value.width} × ${sourceSize.value.height}`:'待解析'},{icon:'speed',label:'播放速度',value:'1.00×'}]:[{icon:'timer',label:'时长',value:finishedDuration.value},{icon:'aspect',label:'比例',value:finishedAspect.value},{icon:'speed',label:'帧率',value:finishedFps.value},{icon:'hd',label:'分辨率',value:finishedResolution.value}]);
+const stage3Metrics=computed(()=>page.value==='publish'?[{icon:'timer',label:'原片时长',value:sourceDurationLabel.value},{icon:'aspect',label:'原片尺寸',value:sourceSize.value.width?`${sourceSize.value.width} × ${sourceSize.value.height}`:'待解析'},{icon:'timer',label:'成片时长',value:productionTimeline.value?`${(productionTimeline.value.totalSamples/48000).toFixed(2)} 秒`:'待计算'}]:[{icon:'timer',label:'时长',value:finishedDuration.value},{icon:'aspect',label:'比例',value:finishedAspect.value},{icon:'speed',label:'帧率',value:finishedFps.value},{icon:'hd',label:'分辨率',value:finishedResolution.value}]);
 async function playFinishedFullscreen() {
   const player = finishedPlayer.value;
   if (!player) return;
@@ -1070,6 +1081,26 @@ const productionPreview = useProductionPreview({
   getSampleSignature:()=>JSON.stringify([voice.value,rate.value,ttsProfile.value,voiceVolume.value,!!music.value,music.value?.url,volume.value,musicSpeed.value,musicFadeOut.value,draftEpoch.value]),
   prepare:()=>prepareStageNarration({all:true}), isBusy:()=>draftLocked.value, enabled:()=>page.value==='create',
 });
+const publishRevision=ref(1),publishMediaFailed=ref(false);
+const publishSignature=()=>JSON.stringify([stageProject.value,stageSettings.value,music.value?.url,musicSpeed.value,musicFadeOut.value,draftEpoch.value,subtitleMaskImage.value?.url]);
+const publishPreview=useProductionPreview({api:()=>window.studio,revision:publishRevision,getRequest:stageRequest,getSignature:publishSignature,
+  prepare:()=>prepareStageNarration({all:true}),isBusy:()=>draftLocked.value,enabled:()=>page.value==='publish'&&!draftLocked.value});
+const publishSeek=computed(()=>previewSecondsAt(stageProject.value,publishPreview.state.value.timeline,coverSource.value.stage_id,coverSource.value.original_seconds||0));
+async function refreshPublishPreview(){publishMediaFailed.value=false;await publishPreview.request('publish',{mode:'mix',scope:'full'});}
+function capturePublishFrame(){
+  const frame=originalFrameAt(stageProject.value,publishPreview.state.value.timeline,originalPicker.value?.currentTime()||0);
+  if(!frame){error.value='请等待音画预览准备完成。';return;}
+  selectPublishCoverStage(frame.stageId);
+  const range=publishCoverRange.value;
+  coverSource.value.original_seconds=Math.max(range.inSeconds,Math.min(range.outSeconds,Number(frame.seconds.toFixed(2))));
+}
+let publishTimer;
+watch(()=>[page.value,publishSignature(),draftLocked.value],()=>{
+  clearTimeout(publishTimer);
+  if(page.value==='publish'&&!draftLocked.value)publishTimer=setTimeout(refreshPublishPreview,150);
+},{flush:'post'});
+onUnmounted(()=>clearTimeout(publishTimer));
+useToastFeedback(()=>publishPreview.state.value.error||'',{type:'error'});
 async function requestProductionPreview(kind,options) { stageEditor.value?.stopPlayback?.();await productionPreview.request(kind,options); }
 async function selectStageMusic(id) { if(id==='__none__'){music.value=null;chosenConfigs.value.music='';return;} const item=libraryConfigs.value.find(row=>row.id===id&&row.type==='music');if(item)await applyLibraryConfig(item,false); }
 let productionTimelineRequest=0;
@@ -1138,7 +1169,12 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
   </header>
   <ArchiveProgress v-if="page === 'publish'" v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/>
   <div class="stage3-workspace">
-    <MediaPreview v-if="page==='publish'" ref="originalPicker" :src="video?.url" title="视频预览" tag="原片" :seek="coverSource.original_seconds" :metrics="stage3Metrics" @metadata="setVideoMetadata" @error="prepareVideoPreview(video)"/>
+    <MediaPreview v-if="page==='publish'" ref="originalPicker" :src="publishPreview.state.value.status==='ready'?publishPreview.state.value.videoUrl:''" title="画面预览" tag="音画预览" :aspect="videoAspect" :seek="publishSeek" :metrics="stage3Metrics" @error="publishMediaFailed=true">
+      <template #empty>
+        <StudioIcon name="video"/><span>{{ publishPreview.state.value.status==='failed'||publishMediaFailed?'音画预览暂不可用':'正在准备音画预览…' }}</span>
+        <button v-if="publishPreview.state.value.status==='failed'||publishMediaFailed" class="stage3-button" @click="refreshPublishPreview">重试预览</button>
+      </template>
+    </MediaPreview>
     <MediaPreview v-else-if="page==='result'" :src="result?.video" title="视频预览" tag="成片" :metrics="stage3Metrics" @metadata="readFinishedVideoMetadata"/>
     <MediaPreview v-else ref="coverPicker" :src="result?.video" title="成片选帧" tag="成片" :seek="coverPickTime" @metadata="readFinishedVideoMetadata" @time="coverPickTime=$event">
       <template #footer><div class="stage3-source-picker"><label for="stage3-final-time">成片时间 <output>{{ coverPickTime.toFixed(2) }} 秒</output></label><el-slider id="stage3-final-time" v-model="coverPickTime" :min="0" :max="Math.max(.1,(finishedVideoMetadata.duration||result?.report?.output_seconds||1)-.05)" :step=".01" :disabled="draftLocked"/><div class="stage3-actions"><span class="stage3-hint">本任务成片</span><button class="stage3-button primary" @click="captureFinalFrame" :disabled="draftLocked || currentPlatform?.readOnly">使用当前画面</button></div></div></template>
@@ -1156,7 +1192,7 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
           <ConfigRow label="封面样式" target="stage3-cover-style"><el-select :teleported="true" popper-class="stage3-floating" id="stage3-cover-style" v-model="chosenConfigs.cover" :placeholder="configSummary('cover')" :disabled="draftLocked" @change="applyLibraryConfig(libraryConfigs.find(x=>x.id===$event),false)"><el-option v-for="item in libraryConfigs.filter(x=>x.type==='cover')" :key="item.id" :value="item.id" :label="item.name"/></el-select><button class="stage3-button" @click="coverStyleOpen=true" :disabled="draftLocked">调整</button></ConfigRow>
           <ConfigRow label="封面来源"><div class="stage3-segments"><button :class="{selected:coverSource.kind==='original'}" :aria-pressed="coverSource.kind==='original'" @click="useOriginalCover" :disabled="draftLocked">原片截帧</button><button :class="{selected:coverSource.kind==='image'}" :aria-pressed="coverSource.kind==='image'" @click="chooseCoverImage(false)" :disabled="draftLocked">上传自定义图</button></div></ConfigRow>
           <ConfigRow v-if="coverSource.kind==='original'" label="原片阶段" target="stage5-cover-stage"><el-select :teleported="true" id="stage5-cover-stage" v-model="publishCoverStageId" popper-class="stage3-floating" :disabled="draftLocked"><el-option v-for="(stage,index) in publishCoverStages" :key="stage.id" :value="stage.id" :label="`阶段 ${index+1} · ${stage.label || stageSources[stage.source.token]?.name}`"/></el-select></ConfigRow>
-          <ConfigRow v-if="coverSource.kind==='original'" label="原片时间" target="stage3-original-time"><el-input-number id="stage3-original-time" v-model="coverSource.original_seconds" :min="publishCoverRange?.inSeconds || 0" :max="publishCoverRange?.outSeconds || sourceDuration || undefined" :step=".1" :precision="2" :disabled="draftLocked || !sourceDuration"/><button class="stage3-button" @click="coverSource.original_seconds=Math.max(publishCoverRange?.inSeconds||0,Math.min(publishCoverRange?.outSeconds||Infinity,Number(originalPicker.currentTime().toFixed(2))))" :disabled="draftLocked || !sourceDuration">选当前帧</button></ConfigRow>
+          <ConfigRow v-if="coverSource.kind==='original'" label="原片时间" target="stage3-original-time"><el-input-number id="stage3-original-time" v-model="coverSource.original_seconds" :min="publishCoverRange?.inSeconds || 0" :max="publishCoverRange?.outSeconds || sourceDuration || undefined" :step=".1" :precision="2" :disabled="draftLocked || !sourceDuration"/><button class="stage3-button" @click="capturePublishFrame" :disabled="draftLocked || publishPreview.state.value.status!=='ready'">选当前帧</button></ConfigRow>
           <ConfigRow v-else label="自定义图片"><span class="stage3-directory" :title="coverImage?.name">{{ coverImage?.name || '图片不可用' }}</span><button class="stage3-button" @click="chooseCoverImage(false)" :disabled="draftLocked">更换</button></ConfigRow>
           <ConfigRow label="已选画面"><span class="stage3-pill">{{ sourceText(coverSource) }}</span></ConfigRow>
         </div>

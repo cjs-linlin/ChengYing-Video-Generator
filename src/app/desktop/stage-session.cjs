@@ -201,7 +201,7 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
         } else narrations[stage.id]=artifact;
         if (!isCurrent()) throw fail('当前稿件已改变，已忽略旧预览。','STALE_PREVIEW');
       }
-      const boundary = request.leftStageId !== undefined;
+      const boundary = request.leftStageId !== undefined || request.previewKind === 'publish';
       let sources={},timeline=null;
       if (boundary) {
         sources=resolveSources(state.project,owner);

@@ -17,6 +17,7 @@ from runtime_tools import tool_path
 from subtitle_timing import to_srt
 from stage6_audio import mix as mix_audio, settings_values as audio_settings, copy_window, pcm_facts
 from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_chunks, chunks_for
+from encoder_progress import encode_with_progress
 
 SAMPLE_RATE = 48000
 FPS = 30
@@ -406,11 +407,12 @@ def validate_plan(plan, boundary=False):
             raise ValueError('转场实际窗口与累计帧预算不匹配：' + left['id'])
     chunks_for(plan)
     if boundary:
+        full = plan.get('previewKind') == 'publish'
         selected = next((row for row in transitions if row['leftStageId'] == plan.get('leftStageId')), None)
-        if selected is None or plan.get('mode') != 'mix':
-            raise ValueError('边界预览选择或混音模式无效')
-        start = max(0, selected['startFrame'] - fps)
-        end = min(expected_frames, selected['endFrame'] + fps)
+        if plan.get('mode') != 'mix' or (not full and selected is None) or (full and 'leftStageId' in plan):
+            raise ValueError('音画预览选择或混音模式无效')
+        start = 0 if full else max(0, selected['startFrame'] - fps)
+        end = expected_frames if full else min(expected_frames, selected['endFrame'] + fps)
         window = {'startFrame': start, 'endFrame': end, 'startSample': start * SAMPLE_RATE // fps,
                   'endSample': min(total, end * SAMPLE_RATE // fps)}
         if plan.get('window') != window or any(type(plan['window'].get(key)) is not int for key in window):
@@ -511,7 +513,7 @@ def render_v2(plan, output, boundary=False):
         write_subtitle_assets(global_cues, output, width, height, settings.get('subtitleSize', 14), settings.get('subtitlePosition', 'bottom'),
                               settings.get('subtitleFont', 'Microsoft YaHei'), settings.get('subtitleColor', 'white'), mask, image)
     print('正在逐边界合成画面…', file=sys.stderr, flush=True)
-    files, cores, chunk_evidence = render_chunks(plan, prepared, output, run, probe, window['startFrame'], window['endFrame'])
+    files, cores, chunk_evidence = render_chunks(plan, prepared, output, encode_with_progress, probe, window['startFrame'], window['endFrame'])
     (output / 'segments.txt').write_text(''.join(f"file '{file.name}'\n" for file in files), encoding='utf-8')
     command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-f', 'concat', '-safe', '1', '-i', 'segments.txt', '-i', audio_file]
     next_input, chains = 2, []
@@ -549,7 +551,9 @@ def render_v2(plan, output, boundary=False):
     command += ['-filter_complex_threads', '1', '-filter_complex', ';'.join(chains), '-map', '[v]', '-map', '1:a:0',
                 '-frames:v', str(frame_count), '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-threads', '2',
                 '-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart', 'final.mp4']
-    run(command, cwd=output)
+    print('正在编码完整音画…', file=sys.stderr, flush=True)
+    encode_with_progress(command, cwd=output)
+    print('正在核验音轨、帧数与完整时长…', file=sys.stderr, flush=True)
     info = probe(output / 'final.mp4', count_frames=True)
     video = next(stream for stream in info['streams'] if stream['codec_type'] == 'video')
     audio = next(stream for stream in info['streams'] if stream['codec_type'] == 'audio')
@@ -583,9 +587,9 @@ def render_v2(plan, output, boundary=False):
               'subtitle_events': len(global_cues) if subtitles else 0, **mix_facts,
               'output_seconds': float(info['format']['duration']), 'streams': [{'type': stream['codec_type'], 'duration': stream.get('duration')} for stream in info['streams']]}
     if boundary:
-        selected = next(row for row in plan['transitions'] if row['leftStageId'] == plan['leftStageId'])
+        selected = next((row for row in plan['transitions'] if row['leftStageId'] == plan.get('leftStageId')), None)
         report.update({'global_start_frame': window['startFrame'], 'global_start_sample': window['startSample'],
-                       'local_boundary_frame': selected['boundaryFrame'] - window['startFrame'],
+                       'local_boundary_frame': selected['boundaryFrame'] - window['startFrame'] if selected else None,
                        'window_frame_count': frame_count, 'sample_count': sample_count, 'duration_basis': 'project'})
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     for file in files + cores:
@@ -607,6 +611,7 @@ def main():
     group.add_argument('--plan', type=Path)
     group.add_argument('--audio-plan', type=Path)
     group.add_argument('--boundary-plan', type=Path)
+    group.add_argument('--publish-plan', type=Path)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.probe:
@@ -615,9 +620,11 @@ def main():
     else:
         if args.output is None:
             raise ValueError('缺少成片输出目录')
-        plan_path = args.audio_plan or args.boundary_plan or args.plan
+        plan_path = args.audio_plan or args.boundary_plan or args.publish_plan or args.plan
         plan = json.loads(regular_path(str(plan_path)).read_text(encoding='utf-8'))
-        result = render_audio(plan, args.output) if args.audio_plan else render_v2(plan, args.output, True) if args.boundary_plan else render(plan, args.output)
+        if args.publish_plan and plan.get('previewKind') != 'publish':
+            raise ValueError('发布预览用途无效')
+        result = render_audio(plan, args.output) if args.audio_plan else render_v2(plan, args.output, True) if args.boundary_plan or args.publish_plan else render(plan, args.output)
         print(json.dumps(result, ensure_ascii=False))
 
 

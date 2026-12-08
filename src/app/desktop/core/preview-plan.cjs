@@ -39,11 +39,17 @@ function buildAudioPlan(snapshot,request,{trackSamples}={}) {
   return {version:2,purpose:'preview',sampleRate:RATE,mode,durationBasis,...facts,window,settings:audioSettings(settings),assets:{musicPath:mode==='voice'?null:snapshot.assets.musicPath}};
 }
 function buildBoundaryPlan(snapshot,request) {
+  return buildVideoPlan(snapshot,request,false);
+}
+function buildPublishPlan(snapshot,request) {
+  return buildVideoPlan(snapshot,request,true);
+}
+function buildVideoPlan(snapshot,request,full) {
   const {timeline,project}=snapshot,settings=productionSettings(snapshot.settings);
   if(timeline?.version!==2||!Array.isArray(timeline.transitions)) throw projectError('边界时间线尚未准备。');
   const transition=timeline.transitions.find(row=>row.leftStageId===request.leftStageId);
-  if(!transition) throw projectError('所选边界不存在。',request.leftStageId);
-  const fps=timeline.fps,startFrame=Math.max(0,transition.startFrame-fps),endFrame=Math.min(timeline.totalFrames,transition.endFrame+fps);
+  if(!full&&!transition) throw projectError('所选边界不存在。',request.leftStageId);
+  const fps=timeline.fps,startFrame=full?0:Math.max(0,transition.startFrame-fps),endFrame=full?timeline.totalFrames:Math.min(timeline.totalFrames,transition.endFrame+fps);
   const window={startFrame,endFrame,startSample:startFrame*RATE/fps,endSample:Math.min(timeline.totalSamples,endFrame*RATE/fps)};
   const facts=audioFacts(snapshot);
   const stages=project.stages.map((stage,index)=>{
@@ -51,7 +57,7 @@ function buildBoundaryPlan(snapshot,request) {
     if(!source?.file) throw projectError('本段视频已失效。',stage.id,'ASSET_UNAVAILABLE');
     return {...timeline.stages[index],label:stage.label,text:normalizeText(stage.text),source:{path:source.file,inSeconds:stage.source.inSeconds,outSeconds:stage.source.outSeconds},narration:facts.stages[index].narration};
   });
-  return {version:2,purpose:'preview',sampleRate:RATE,...outputSpec(settings,{preview:true}),totalSamples:timeline.totalSamples,totalFrames:timeline.totalFrames,transitions:timeline.transitions,showTags:project.showTags,tagPosition:project.tagPosition,settings,assets:snapshot.assets,stages,window,leftStageId:transition.leftStageId,mode:'mix'};
+  return {version:2,purpose:'preview',sampleRate:RATE,...outputSpec(settings,{preview:true}),totalSamples:timeline.totalSamples,totalFrames:timeline.totalFrames,transitions:timeline.transitions,showTags:project.showTags,tagPosition:project.tagPosition,settings,assets:snapshot.assets,stages,window,...(full?{previewKind:'publish'}:{leftStageId:transition.leftStageId}),mode:'mix'};
 }
 function previewKey(snapshot,plan,kind) {
   const audio={mixVersion:1,mode:plan.mode,durationBasis:plan.durationBasis||'project',totalSamples:plan.totalSamples,window:plan.window,settings:audioSettings(plan.settings),music:plan.mode==='voice'?null:snapshot.assetHashes.music,
@@ -59,4 +65,4 @@ function previewKey(snapshot,plan,kind) {
   if(kind==='audio')return requestKey({version:1,kind,...audio});
   return requestKey({version:1,renderVersion:1,kind,...audio,project:snapshot.project,settings:plan.settings,fps:plan.fps,width:plan.width,height:plan.height,transitions:plan.transitions,sourceHashes:Object.values(snapshot.sources).map(row=>({token:row.token,sha256:row.sha256})),subtitleMask:snapshot.assetHashes.subtitleMask});
 }
-module.exports={audioFacts,buildAudioPlan,buildBoundaryPlan,previewKey};
+module.exports={audioFacts,buildAudioPlan,buildBoundaryPlan,buildPublishPlan,previewKey};

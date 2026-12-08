@@ -31,3 +31,10 @@ test('较早请求与不同revision结果不能顶替新试听',async()=>{
  const one=f.preview.request('audio',{mode:'music'});await new Promise(r=>setImmediate(r));const two=f.preview.request('audio',{mode:'music'});await new Promise(r=>setImmediate(r));
  pending[1].resolve({...pending[1].r,audioUrl:'new'});await two;pending[0].resolve({...pending[0].r,audioUrl:'old'});await one;assert.equal(f.preview.state.value.audioUrl,'new');f.scope.stop();
 });
+
+test('发布音画预览使用真实工程视频接口且离开后取消，不走固定示例音频',async()=>{
+ const f=fixture({preparePublishPreview:async r=>{f.requests.push(r);return {...r,videoUrl:'studio-media://local/publish',sampleCount:96000};}});
+ await f.preview.request('publish',{mode:'mix',scope:'full'});assert.equal(f.prepares(),1);assert.equal(f.syncs(),1);
+ assert.equal(f.preview.state.value.videoUrl,'studio-media://local/publish');assert.equal(f.requests[0].basis,undefined);
+ f.enabled.value=false;assert.equal(f.preview.state.value.status,'idle');assert.ok(f.cancelled.length);f.scope.stop();
+});

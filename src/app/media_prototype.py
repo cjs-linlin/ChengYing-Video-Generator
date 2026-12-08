@@ -24,6 +24,8 @@ SUBTITLE_BOX_PADDING_X, SUBTITLE_BOX_PADDING_Y, SUBTITLE_BOX_RADIUS = 12, 6, 6
 SUBTITLE_LINE_HEIGHT = 1.45
 SUBTITLE_FONTS = {'Microsoft YaHei': 'msyh.ttc', 'SimHei': 'simhei.ttf', 'SimSun': 'simsun.ttc'}
 SUBTITLE_FONT_MEASURE_SCALE = 64
+SUBTITLE_NO_LINE_START = set('，。！？；：、,.!?;:）)]}】》〉」』〕”’')
+SUBTITLE_NO_LINE_END = set('（([{【《〈「『〔“‘')
 
 
 @lru_cache(maxsize=3)
@@ -64,8 +66,19 @@ def subtitle_box_layout(width, height, size, position, text, font_name='Microsof
         line = ''
         for char in paragraph:
             if line and subtitle_text_width(font, line + char) > max_text_width:
-                lines.append(line)
-                line = ''
+                # Match the preview's Chinese line breaking: keep closing
+                # punctuation with the preceding character, opening marks with
+                # the following text. Timings and source characters stay intact.
+                split = len(line)
+                if char in SUBTITLE_NO_LINE_START:
+                    split -= 1
+                    while split > 0 and line[split] in SUBTITLE_NO_LINE_START:
+                        split -= 1
+                while split > 0 and line[split - 1] in SUBTITLE_NO_LINE_END:
+                    split -= 1
+                if split:
+                    lines.append(line[:split])
+                    line = line[split:]
             line += char
         lines.append(line)
     line_height = size * scale * SUBTITLE_LINE_HEIGHT

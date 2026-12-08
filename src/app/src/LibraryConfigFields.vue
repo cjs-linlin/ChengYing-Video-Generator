@@ -46,7 +46,7 @@ function changeModel(model){props.model.model=model;props.model.voice='alex';}
       <ConfigRow label="使用背景音乐"><el-switch v-model="props.model.enabled" aria-label="使用背景音乐"/></ConfigRow>
       <ConfigRow label="音乐文件"><el-button @click="pickMusic">{{ props.model.sourcePath ? '更换音乐' : '选择本地音乐' }}</el-button><span class="filename" :title="props.model.sourcePath || ''">{{ props.selectedMusic ? '已选择新音乐' : props.model.sourcePath ? props.model.sourcePath.split(/[\\/]/).pop() : '未选择' }}</span></ConfigRow>
       <ConfigRow v-if="props.projectMusic.length" label="项目音乐" target="project-music"><el-select :teleported="true" popper-class="library-floating" id="project-music" placeholder="选择项目音乐" @change="pickProjectMusic"><el-option v-for="track in props.projectMusic" :key="track" :label="track" :value="track"/></el-select></ConfigRow>
-      <ConfigRow label="音量"><el-slider v-model="props.model.volume" aria-label="音乐音量" :min="0" :max=".5" :step=".01"/><output>{{ Math.round(props.model.volume*100) }}%</output></ConfigRow>
+      <ConfigRow label="音量"><el-slider v-model="props.model.volume" aria-label="音乐音量" :min="0" :max="1" :step=".01"/><output>{{ Math.round(props.model.volume*100) }}%</output></ConfigRow>
       <ConfigRow label="尾部淡出"><el-slider :model-value="props.model.fadeOut ?? 1.5" aria-label="背景音乐尾部淡出" :min="0" :max="5" :step=".5" @update:model-value="props.model.fadeOut=$event"/><output>{{ props.model.fadeOut ?? 1.5 }} 秒</output></ConfigRow>
       <ConfigRow v-if="props.model.speed!==1" label="旧配置倍速" help="兼容保留原倍速；本期不提供倍速调节。"><output class="legacy-speed">{{ Number(props.model.speed).toFixed(2) }}×</output></ConfigRow>
     </div>

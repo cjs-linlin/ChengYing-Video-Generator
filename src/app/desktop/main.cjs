@@ -3,7 +3,6 @@ const fs = require('node:fs/promises');
 const { createReadStream } = require('node:fs');
 const { Readable } = require('node:stream');
 const path = require('node:path');
-const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
@@ -30,6 +29,8 @@ const { createPreviewService } = require('./core/preview-service.cjs');
 const { statSync } = require('node:fs');
 const { videoPath, readVideoClipboard } = require('./core/video-clipboard.cjs');
 const { listBuiltinCoverFonts, readBuiltinCoverFont } = require('./cover-fonts.cjs');
+const { configureProfile } = require('./core/profile-root.cjs');
+const launchProfile = configureProfile(app);
 // Preserve the development version's logo and mask settings in the packaged build.
 app.setPath('userData', path.join(app.getPath('appData'), 'short-video-desktop'));
 const library = createLibrary(app.getPath('userData'));
@@ -278,7 +279,8 @@ async function templateView(item) {
   }
 }
 function makeWindow() {
-  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, ...(launchProfile?.headless ? { show: false, skipTaskbar: true } : {}), autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  if (launchProfile?.headless) win.webContents.setAudioMuted(true);
   win.removeMenu();
   win.setMenuBarVisibility(false);
   let confirmingClose = false, allowClose = false;
@@ -399,7 +401,7 @@ app.whenReady().then(() => {
       const mask = isImageCoverMask(settings.maskMode) ? await library.imagePath(settings.maskImageId) : null;
       const logo = settings.ipImageId ? await library.imagePath(settings.ipImageId) : null;
       const font = settings.titleFont === 'custom' ? (await library.readFont(settings.customFontId)).file : null;
-      temp = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-cover-preview-'));
+      temp = await fs.mkdtemp(path.join(app.getPath('temp'), 'studio-cover-preview-'));
       const args = ['--video', source, '--folder', temp];
       if (logo) args.push('--logo', logo); if (mask) args.push('--mask', mask); if (font) args.push('--font-file', font);
       const backend = backendCommand('platform', args);
@@ -573,6 +575,7 @@ app.whenReady().then(() => {
   };
   handleOwned('prepare-audio-preview', stageCall((event,request)=>previewService.prepareAudio(request,event.sender.id)));
   handleOwned('prepare-boundary-preview', stageCall((event,request)=>previewService.prepareBoundary(request,event.sender.id)));
+  handleOwned('prepare-publish-preview', stageCall((event,request)=>previewService.preparePublish(request,event.sender.id)));
   // Cancellation must remain available during generation and epoch changes.
   handleOwned('cancel-preview', async(event,request)=>{try{return await previewService.cancel(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   handleOwned('sync-stage-draft', stageCall((event, request) => stageSession.sync(request, event.sender.id)));

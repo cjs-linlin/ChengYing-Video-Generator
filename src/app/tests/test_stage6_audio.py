@@ -32,6 +32,44 @@ class Stage6AudioTests(unittest.TestCase):
         folder.mkdir()
         return folder
 
+    def test_amplified_quiet_voice_and_full_music_keep_samples_and_limit_peaks(self):
+        folder = self.folder()
+        source = folder / 'quiet.wav'
+        original = array.array('h', [1000] * 48001)
+        with wave.open(str(source), 'wb') as output:
+            output.setparams((1, 2, 48000, 0, 'NONE', ''))
+            output.writeframes(original.tobytes())
+        prepared = [({'narration': {'sampleCount': len(original)}}, {'pcm': source})]
+        for name, settings, expected in [('voice', {'voiceVolume': 2, 'music': False}, 2000),
+                                          ('music', {'voiceVolume': 0, 'music': True, 'volume': 1, 'musicFadeOut': 0}, 1000)]:
+            target = folder / name
+            target.mkdir()
+            report = mix(prepared, settings, {'musicPath': str(source)}, target, len(original), media.regular_path)
+            self.assertEqual(samples(target / 'voice.wav'), original)
+            if name == 'voice':
+                self.assertEqual(samples(target / 'mix.wav'), array.array('h', [expected] * len(original)))
+            else:
+                # atempo resamples music even at 1x. Compare the same processed
+                # source at old/new gain, rather than assuming unchanged PCM.
+                baseline = folder / 'music-half'
+                baseline.mkdir()
+                mix(prepared, {**settings, 'volume': .5}, {'musicPath': str(source)}, baseline, len(original), media.regular_path)
+                doubled, half = samples(target / 'mix.wav'), samples(baseline / 'mix.wav')
+                self.assertTrue(all(abs(a - b * 2) <= 1 for a, b in zip(doubled, half)))
+                self.assertGreater(min(doubled), 990)
+            self.assertEqual(report['mix_sample_count'], len(original))
+        loud = folder / 'loud.wav'
+        with wave.open(str(loud), 'wb') as output:
+            output.setparams((1, 2, 48000, 0, 'NONE', ''))
+            output.writeframes(array.array('h', [30000] * 48001).tobytes())
+        target = folder / 'limited'
+        target.mkdir()
+        report = mix([({'narration': {'sampleCount': 48001}}, {'pcm': loud})],
+                     {'voiceVolume': 2, 'music': True, 'volume': 1, 'musicFadeOut': 0},
+                     {'musicPath': str(loud)}, target, 48001, media.regular_path)
+        self.assertLessEqual(report['peak'], .95 + 1 / 32768)
+        self.assertEqual(report['mix_sample_count'], 48001)
+
     def test_limiter_no_delay_preserves_first_boundary_last_and_half_gain(self):
         folder = self.folder()
         count = 48001
@@ -117,7 +155,7 @@ class Stage6AudioTests(unittest.TestCase):
             plan = {**base, **change}
             with self.assertRaises(ValueError):
                 media.validate_audio_plan(plan)
-        for key, value in (('voiceVolume', 1.01), ('voiceVolume', True), ('volume', .51), ('musicSpeed', .4), ('musicFadeOut', 5.1)):
+        for key, value in (('voiceVolume', 2.01), ('voiceVolume', True), ('volume', 1.01), ('musicSpeed', .4), ('musicFadeOut', 5.1)):
             plan = copy.deepcopy(base)
             plan['settings'][key] = value
             with self.assertRaises(ValueError):

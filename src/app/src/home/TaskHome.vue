@@ -12,7 +12,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['refresh', 'create', 'open', 'delete', 'page', 'thumbnail-error', 'open-folder']);
 useToastFeedback(() => props.warning, { type: 'warning' });
-const rows = computed(() => Math.min(2, Math.max(1, Math.ceil(props.tasks.length / 4))));
 const cards = computed(() => props.tasks.map(task => ({ task, state: taskStatus(task.status, task.kind) })));
 const createDisabled = computed(() => props.disabled || props.processing || !!props.deletingId);
 
@@ -38,7 +37,7 @@ function actionDisabled(task, capability) {
     <div v-else-if="!total && !error" class="task-home-empty"><span class="home-empty-icon"><StudioIcon name="video" :size="32"/></span><h2>还没有任务</h2><button type="button" class="home-primary-button" :disabled="createDisabled" @click="$emit('create')"><StudioIcon name="plus" :size="18"/>新增视频</button></div>
     <div v-else-if="!total" class="task-home-empty"><span class="home-empty-icon"><StudioIcon name="tasks" :size="32"/></span><h2>任务暂时无法读取</h2></div>
     <template v-else>
-      <div class="home-task-grid" role="list" :style="{ '--home-grid-rows': rows }">
+      <div class="home-task-grid" role="list">
         <article v-for="{ task, state } in cards" :key="task.id" class="home-task-card" role="listitem" :data-task-id="task.id">
           <div class="home-task-cover"><img v-if="task.thumbnail" :src="task.thumbnail" :alt="`${task.name || '未命名任务'}的视频截图`" @error="$emit('thumbnail-error', task.id)"/><div v-else class="home-task-placeholder"><StudioIcon name="video" :size="32"/><span>{{ task.status !== 'running' && (task.thumbnailState === 'loading' || task.thumbnailState === 'idle') ? '正在读取预览' : '暂无预览' }}</span></div></div>
           <div class="home-task-info">
@@ -71,7 +70,7 @@ function actionDisabled(task, capability) {
 .home-primary-button:hover:not(:disabled) { background:var(--v12-primary-hover); border-color:var(--v12-primary-hover); }
 .home-primary-button:disabled { cursor:default; opacity:.65; }
 .home-primary-button:focus-visible { outline:2px solid var(--v12-info); outline-offset:2px; }
-.home-task-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(var(--home-grid-rows),minmax(210px,1fr)); align-items:stretch; gap:16px; flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--v12-neutral-track) transparent; }
+.home-task-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(210px,1fr)); align-items:stretch; gap:16px; flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--v12-neutral-track) transparent; }
 .home-task-card { display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; padding:12px; border:1px solid var(--v12-border); border-radius:var(--v12-radius-card); background:var(--v12-glass-regular); backdrop-filter:blur(var(--v12-blur-glass)); box-shadow:0 2px 8px var(--v12-shadow-small-color); }
 .home-task-cover { display:flex; flex:1; min-height:88px; overflow:hidden; border-radius:var(--v12-radius-control); background:var(--v12-surface-secondary); }
 .home-task-cover img { width:100%; height:100%; min-height:0; object-fit:cover; }
@@ -96,5 +95,5 @@ function actionDisabled(task, capability) {
 .task-home-error span,.task-home-warning span { flex:1; min-width:0; max-height:4.5em; overflow:auto; overflow-wrap:anywhere; white-space:pre-line; }
 .task-home-error svg,.task-home-warning svg { flex:none; }
 .task-home-error button { flex:none; border:0; padding:4px; color:inherit; background:transparent; font:inherit; cursor:pointer; text-decoration:underline; }
-@media(max-width:1100px) { .task-home { padding:16px; gap:12px; } .task-home-header { min-height:48px; height:48px; } .task-home-title h1 { font-size:23px; } .home-task-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:minmax(224px,1fr); } }
+@media(max-width:1100px) { .task-home { padding:16px; gap:12px; } .task-home-header { min-height:48px; height:48px; } .task-home-title h1 { font-size:23px; } .home-task-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(224px,1fr)); grid-auto-rows:minmax(224px,1fr); } }
 </style>

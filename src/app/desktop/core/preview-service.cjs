@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {UUID}=require('./project-model.cjs');
-const {buildAudioPlan,buildBoundaryPlan,previewKey}=require('./preview-plan.cjs');
+const {buildAudioPlan,buildBoundaryPlan,buildPublishPlan,previewKey}=require('./preview-plan.cjs');
 const {runBackend,throwIfAborted}=require('./backend-runner.cjs');
 const {hashFile}=require('./asset-integrity.cjs');
 const {wavSamples}=require('./narration-service.cjs');
@@ -59,7 +59,8 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
     if(kind==='audio'){
       if(report.sample_count!==sampleCount||report.global_start_sample!==w.startSample||report.duration_basis!==plan.durationBasis||!Number.isFinite(report.peak)||report.peak<0||report.peak>1)throw fail('后台试听样本报告无效。','INVALID_PREVIEW_REPORT');
     }else{
-      if(report.width!==plan.width||report.height!==plan.height||report.fps!==plan.fps||report.global_start_frame!==w.startFrame||report.global_start_sample!==w.startSample||report.window_frame_count!==w.endFrame-w.startFrame||report.video_frame_count!==w.endFrame-w.startFrame||report.local_boundary_frame!==plan.transitions.find(row=>row.leftStageId===plan.leftStageId).boundaryFrame-w.startFrame)throw fail('后台边界预览报告与计划不一致。','INVALID_PREVIEW_REPORT');
+      const localBoundary=kind==='publish'?null:plan.transitions.find(row=>row.leftStageId===plan.leftStageId).boundaryFrame-w.startFrame;
+      if(report.width!==plan.width||report.height!==plan.height||report.fps!==plan.fps||report.global_start_frame!==w.startFrame||report.global_start_sample!==w.startSample||report.window_frame_count!==w.endFrame-w.startFrame||report.video_frame_count!==w.endFrame-w.startFrame||report.local_boundary_frame!==localBoundary)throw fail('后台音画预览报告与计划不一致。','INVALID_PREVIEW_REPORT');
     }
   }
   async function prune(){
@@ -88,14 +89,14 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
         if(!info.streams?.length||!Number.isFinite(duration)||duration<=0)throw fail('背景音乐时长无效。','MUSIC_NOT_READY');
         trackSamples=Math.max(1,Math.floor(Math.min(10,duration/snapshot.settings.musicSpeed)*48000));
       }
-      const plan=kind==='audio'?buildAudioPlan(snapshot,item.request,{trackSamples}):buildBoundaryPlan(snapshot,item.request);
+      const plan=kind==='audio'?buildAudioPlan(snapshot,item.request,{trackSamples}):kind==='publish'?buildPublishPlan(snapshot,item.request):buildBoundaryPlan(snapshot,item.request);
       const key=previewKey(snapshot,plan,kind);item.cacheKey=key;check(item,snapshot);
       await ensureRoot();let hit=await readCache(key,kind,plan),cacheHit=Boolean(hit);
       if(!hit){
         temp=path.join(root,'.prepare-'+randomUUID());await fs.mkdir(temp);await ordinaryDirectory(fs,temp);
         const planPath=path.join(temp,'plan.json'),output=path.join(temp,'output');await fs.writeFile(planPath,JSON.stringify(plan),{flag:'wx'});
-        check(item,snapshot);progress(item,kind==='audio'?'mixing':'rendering',kind==='audio'?'正在制作试听音频…':'正在制作真实边界预览…');
-        const report=JSON.parse(await runner(runtime.backend('stage-media',[kind==='audio'?'--audio-plan':'--boundary-plan',planPath,'--output',output]),{signal:item.controller.signal,onProgress:value=>progress(item,kind==='audio'?'mixing':'rendering',String(value)),timeoutMs:180000}));
+        check(item,snapshot);progress(item,kind==='audio'?'mixing':'rendering',kind==='audio'?'正在制作试听音频…':kind==='publish'?'正在准备音画预览…':'正在制作真实边界预览…');
+        const report=JSON.parse(await runner(runtime.backend('stage-media',[kind==='audio'?'--audio-plan':kind==='publish'?'--publish-plan':'--boundary-plan',planPath,'--output',output]),{signal:item.controller.signal,onProgress:value=>progress(item,kind==='audio'?'mixing':'rendering',String(value)),timeoutMs:kind==='publish'?600000:180000}));
         check(item,snapshot);validateReport(report,kind,plan);await ordinaryDirectory(fs,output);
         const files={};for(const name of [kind==='audio'?'audio.wav':'final.mp4','report.json','mix.wav']){const file=path.join(output,name),stat=await fs.lstat(file);if(!stat.isFile()||stat.isSymbolicLink()||!stat.size)throw fail('后台未生成有效试听文件。');files[name]=await hashFile(file);}
         if(files['mix.wav']!==report.mix_sha256||await wavSamples(path.join(output,'mix.wav'))!==plan.totalSamples)throw fail('试听完整混音文件与后台报告不一致。');
@@ -119,8 +120,9 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
       check(item,snapshot);
       const name=kind==='audio'?'audio.wav':'final.mp4',url=mediaUrl(path.join(hit.folder,name));item.urls.push(url);
       const transition=kind==='boundary'?plan.transitions.find(row=>row.leftStageId===plan.leftStageId):undefined;
-      const response={...identity(item.request),cacheKey:key,cacheHit,scope:kind==='boundary'?'boundary':item.request.scope||'full',mode:plan.mode,durationBasis:plan.durationBasis||'project',[kind==='audio'?'audioUrl':'videoUrl']:url,sampleRate:48000,sampleCount:plan.window.endSample-plan.window.startSample,globalStartSample:plan.window.startSample,globalStartFrame:plan.window.startFrame||0,effective:{voiceVolume:plan.settings.voiceVolume,volume:plan.settings.volume,musicSpeed:plan.settings.musicSpeed,musicFadeOut:plan.settings.musicFadeOut,...(transition?{transition}:{})},...(kind==='boundary'?{fps:plan.fps,width:plan.width,height:plan.height,frameCount:plan.window.endFrame-plan.window.startFrame,localBoundaryFrame:transition.boundaryFrame-plan.window.startFrame}:{})};
+      const response={...identity(item.request),cacheKey:key,cacheHit,scope:kind==='boundary'?'boundary':item.request.scope||'full',mode:plan.mode,durationBasis:plan.durationBasis||'project',[kind==='audio'?'audioUrl':'videoUrl']:url,sampleRate:48000,sampleCount:plan.window.endSample-plan.window.startSample,globalStartSample:plan.window.startSample,globalStartFrame:plan.window.startFrame||0,effective:{voiceVolume:plan.settings.voiceVolume,volume:plan.settings.volume,musicSpeed:plan.settings.musicSpeed,musicFadeOut:plan.settings.musicFadeOut,...(transition?{transition}:{})},...(kind!=='audio'?{fps:plan.fps,width:plan.width,height:plan.height,frameCount:plan.window.endFrame-plan.window.startFrame,localBoundaryFrame:transition?transition.boundaryFrame-plan.window.startFrame:null}:{})};
       if(snapshot.basis==='sample')Object.assign(response,{basis:'sample',sampleText:snapshot.sampleText});
+      if(kind==='publish')response.timeline={sampleRate:48000,totalSamples:plan.totalSamples,stages:plan.stages.map(({id,startSample,endSample,speed})=>({id,startSample,endSample,speed}))};
       progress(item,'ready','试听已准备。');await fs.utimes(path.join(hit.folder,'manifest.json'),new Date(),new Date()).catch(()=>{});await prune();return response;
     }catch(error){throw Object.assign(error,identity(item.request));}
     finally{snapshot?.release?.();if(temp)await removeOwned(temp).catch(()=>{});}
@@ -129,13 +131,13 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
     if(closed)return Promise.reject(fail('试听服务已关闭。','PREVIEW_CLOSED'));
     if(!request||!Number.isSafeInteger(request.draftEpoch)||request.draftEpoch<0||request.draftEpoch!==getEpoch()||!UUID.test(request.requestId)||!Number.isSafeInteger(request.previewRevision)||request.previewRevision<1)return Promise.reject(fail('试听请求身份无效。'));
     if(isBusy())return Promise.reject(fail('正式任务运行时暂不可试听。','TASK_BUSY'));
-    if(request.basis!==undefined&&!['sample','project'].includes(request.basis)||kind==='boundary'&&request.basis==='sample')return Promise.reject(fail('试听内容类型无效。'));
+    if(request.basis!==undefined&&!['sample','project'].includes(request.basis)||kind!=='audio'&&request.basis==='sample')return Promise.reject(fail('试听内容类型无效。'));
     const previous=active.get(owner),item={owner,request:{...request},controller:new AbortController(),urls:[],cacheKey:null};
     active.set(owner,item);item.previous=stop(previous);item.promise=work(item,kind);return item.promise;
   }
   async function cancel(request,owner){const item=active.get(owner);if(item&&(!request?.requestId||request.requestId===item.request.requestId)){active.delete(owner);await stop(item);}return {ok:true};}
   async function retire(owner){const items=owner===undefined?[...active.values()]:[active.get(owner)].filter(Boolean);for(const item of items)if(active.get(item.owner)===item)active.delete(item.owner);await Promise.all(items.map(stop));}
   async function close(){closed=true;await retire();}
-  return {prepareAudio:(request,owner)=>begin(request,owner,'audio'),prepareBoundary:(request,owner)=>begin(request,owner,'boundary'),cancel,retire,close};
+  return {prepareAudio:(request,owner)=>begin(request,owner,'audio'),prepareBoundary:(request,owner)=>begin(request,owner,'boundary'),preparePublish:(request,owner)=>begin(request&&{...request,previewKind:'publish'},owner,'publish'),cancel,retire,close};
 }
 module.exports={createPreviewService};

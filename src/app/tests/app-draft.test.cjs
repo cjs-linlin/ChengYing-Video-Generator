@@ -25,19 +25,20 @@ function app(studio, options = {}) {
     DEFAULT_COVER_FONT: require('../desktop/cover-fonts.cjs').DEFAULT_COVER_FONT,
     ensureBuiltinCoverFont: async () => {},
     ...require('../src/cover-mask.mjs'),
+    ...require('../src/cover/publish-clock.mjs'),
     ttsProfileFromVoice: require('../src/tts-profile.mjs').ttsProfileFromVoice,
     subtitleMaskPreviewStyle: require('../src/subtitle-mask.mjs').subtitleMaskPreviewStyle,
     subtitleBoxPreviewStyle: require('../src/subtitle-mask.mjs').subtitleBoxPreviewStyle,
     // DOM notifications are covered by the isolated Electron suite. Keep these
     // state probes independent of Element Plus/CSS loading in a Node VM.
     feedbackRef: ref, useToastFeedback() {},
-    setInterval: () => 0, clearInterval() {}, onMounted: fn => mounted.push(fn), onUnmounted: fn => unmounted.push(fn),
+    setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, onMounted: fn => mounted.push(fn), onUnmounted: fn => unmounted.push(fn),
     voiceLabel: value => value, ElMessageBox: options.messageBox || { confirm: async () => {} },
     window: { studio: { onProgress() {}, ...studio }, scrollTo() {} },
-    document: { fonts: { add: face => faces.push(face), delete() {} } },
+    document: { fonts: { add: face => faces.push(face), delete() {} }, querySelectorAll: () => [] },
     FontFace: options.FontFace,
   });
-  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={stageRequest,musicSpeed,voiceVolume,outputResolution,outputFps,applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,coverSnapshot,coverSettings,applyCoverStyle,ttsProfile,initializingDraft,configApplying,voice,rate,titleFont,customFont,previewFontFamily,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests};', context));
+  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={stageRequest,musicSpeed,voiceVolume,outputResolution,outputFps,applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,coverSnapshot,coverSettings,applyCoverStyle,ttsProfile,initializingDraft,configApplying,voice,rate,titleFont,customFont,previewFontFamily,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests,stageProject,capturePublishFrame,publishPreview,originalPicker,coverSource};', context));
   context.state.initializingDraft.value = false;
   return { a: context.state, mounted, faces, close: () => { unmounted.forEach(fn => fn());scope.stop(); } };
 }
@@ -55,6 +56,14 @@ test('配音进度只前进，终态与其他请求不被迟到进度覆盖', t 
   a.receiveNarrationProgress(event); assert.equal(a.stageNarrations.value.stage.status, 'failed');
   a.stageNarrations.value.stage.status = 'queued';
   a.receiveNarrationProgress({ ...event, requestId: 'old' }); assert.equal(a.stageNarrations.value.stage.status, 'queued');
+});
+
+test('预览末帧映射原片后，显示精度不会把封面时间推过原片区间',async t=>{
+ const {a,close}=app({});t.after(close);const project=newProject(),stage=project.stages[0];
+ stage.text='公开短句。';stage.source={token:require('node:crypto').randomUUID(),inSeconds:0,outSeconds:1.236};
+ a.stageProject.value=project;a.stageSources.value[stage.source.token]={token:stage.source.token,duration:1.236,width:320,height:480};
+ a.publishPreview.state.value={status:'ready',timeline:{totalSamples:48000,stages:[{id:stage.id,startSample:0,endSample:48000,speed:1.236}]}};
+ a.originalPicker.value={currentTime:()=>1};a.capturePublishFrame();await nextTick();assert.equal(a.coverSource.value.original_seconds,1.236);
 });
 
 test('阶段兼容预览途中套模板保留同一原片，完成结果仍生效且不循环转换', async t => {

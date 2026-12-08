@@ -13,6 +13,26 @@ from stage6_media_evidence import inspect_label_boundaries
 
 
 class Stage6PlanTests(unittest.TestCase):
+    def test_single_stage_publish_preview_is_full_narration_window(self):
+        plan = make_plan(self.stages[:1])
+        plan.update(purpose='preview', previewKind='publish', mode='mix')
+        plan['width'], plan['height'] = media.PREVIEW_SIZES[plan['settings']['videoAspect']]
+        plan['window'] = dict(startFrame=0, endFrame=plan['totalFrames'], startSample=0, endSample=plan['totalSamples'])
+        self.assertEqual(len(media.validate_plan(plan, True)), 1)
+        changed = copy.deepcopy(plan)
+        changed['window']['endSample'] -= 1
+        with self.assertRaisesRegex(ValueError, '窗口'):
+            media.validate_plan(changed, True)
+        changed = copy.deepcopy(plan)
+        changed['leftStageId'] = plan['stages'][0]['id']
+        with self.assertRaisesRegex(ValueError, '预览'):
+            media.validate_plan(changed, True)
+        report = media.render_v2(plan, self.root / 'single-publish-full', True)
+        self.assertEqual(report['global_start_frame'], 0)
+        self.assertEqual(report['sample_count'], plan['totalSamples'])
+        self.assertIsNone(report['local_boundary_frame'])
+        self.assertEqual(report['video_frame_count'], plan['totalFrames'])
+
     @classmethod
     def setUpClass(cls):
         cls.root = Path(__file__).resolve().parent / '.cache' / 'stage6' / str(uuid.uuid4())

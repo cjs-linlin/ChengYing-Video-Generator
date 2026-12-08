@@ -10,10 +10,14 @@ const { fileURLToPath } = require('node:url');
 
 const appRoot = path.resolve(__dirname, '../..');
 const cacheRoot = path.join(appRoot, 'tests', '.cache', 'stage2', 'ui');
+const stage7CacheRoot = path.join(appRoot, 'tests', '.cache', 'stage7');
 const delay = milliseconds => new Promise(resolve => { const timer = setTimeout(resolve, milliseconds); timer.unref?.(); });
 function within(root, target) {
   const relative = path.relative(path.resolve(root), path.resolve(target));
   return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep));
+}
+function isolatedCacheParent(root) {
+  return [cacheRoot, stage7CacheRoot].find(parent => root !== parent && within(parent, root));
 }
 function inRoot(root, target) {
   if (target instanceof URL) target = fileURLToPath(target);
@@ -30,9 +34,10 @@ async function startElectronUiHarness(options = {}) {
   const { createRuntimeLocator } = require('../../desktop/core/runtime-locator.cjs');
   const { makeMediaFixture } = require('./media-fixture.cjs');
   const root = path.resolve(options.root || path.join(cacheRoot, randomUUID()));
-  if (!within(cacheRoot, root) || root === cacheRoot) throw new Error('UI data must use a dedicated child of tests/.cache/stage2/ui.');
-  await fsp.mkdir(cacheRoot, { recursive: true });
-  inRoot(cacheRoot, root);
+  const cacheParent = isolatedCacheParent(root);
+  if (!cacheParent) throw new Error('UI data must use a dedicated child of tests/.cache/stage2/ui or tests/.cache/stage7.');
+  await fsp.mkdir(cacheParent, { recursive: true });
+  inRoot(cacheParent, root);
   await fsp.mkdir(root, { recursive: true });
   const fixtureRoot = path.join(root, 'fixtures');
   const storedFixtures = { source: path.join(fixtureRoot, '示例视频.mp4'), music: path.join(fixtureRoot, '音乐.wav'), voice: path.join(fixtureRoot, 'voice.mp3') };
@@ -168,7 +173,7 @@ async function runElectronChild() {
   const { app, BrowserWindow, session } = electron;
   const config = JSON.parse(process.env.STUDIO_UI_HARNESS || '{}');
   const root = path.resolve(config.root || '');
-  if (!within(cacheRoot, root) || root === cacheRoot) throw new Error('Invalid isolated UI test root.');
+  if (!isolatedCacheParent(root)) throw new Error('Invalid isolated UI test root.');
   const audit = { writes: new Set(), outsideWrites: [], shell: [], dialogs: [], blockedNetwork: [], skippedLegacyMusicReads: 0, errors: [], backendCalls: [], toolCalls: [], taskIpc: [], windowOptions: [] };
   const dirs = { appData: path.join(root, 'app-data'), documents: path.join(root, 'documents'), temp: path.join(root, 'temp'), userData: path.join(root, 'app-data', 'short-video-desktop'), sessionData: path.join(root, 'chromium'), crashDumps: path.join(root, 'crashes'), logs: path.join(root, 'logs') };
   for (const folder of Object.values(dirs)) fs.mkdirSync(folder, { recursive: true });

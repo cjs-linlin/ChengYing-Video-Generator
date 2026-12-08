@@ -36,10 +36,10 @@ export function useProductionPreview({ api, revision, getRequest, getSignature, 
         if (!current()) return;
         if (synced?.error) throw new Error(synced.error);
       }
-      const result = await (kind === 'boundary' ? api().prepareBoundaryPreview(payload) : api().prepareAudioPreview(payload));
+      const result = await (kind === 'publish' ? api().preparePublishPreview(payload) : kind === 'boundary' ? api().prepareBoundaryPreview(payload) : api().prepareAudioPreview(payload));
       if (!current()) return;
       if (result?.error) throw new Error(result.error);
-      if (!matches(result, identity) || !(kind === 'boundary' ? result.videoUrl : result.audioUrl)) throw new Error('试听结果已失效，请重试。');
+      if (!matches(result, identity) || !(kind === 'boundary' || kind === 'publish' ? result.videoUrl : result.audioUrl)) throw new Error('试听结果已失效，请重试。');
       state.value = { ...result, kind, status: 'ready' };
     } catch (error) {
       if (current()) { cancel(active); active = null; activeBasis = null; state.value = { status: 'failed', kind, error: error?.message || '试听生成失败，请重试。' }; }

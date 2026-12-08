@@ -63,7 +63,8 @@ class UpgradeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             argv=['voice_service.py','preview','--stdin','--output',str(Path(folder)/'preview.mp3')]
             stdout=io.StringIO()
-            with patch.object(sys,'argv',argv),patch.object(sys,'stdin',io.StringIO(json.dumps(payload))),patch.object(voice_service,'get_provider',return_value=provider) as factory,contextlib.redirect_stdout(stdout):
+            stdin=io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode('utf-8')),encoding='utf-8')
+            with patch.object(sys,'argv',argv),patch.object(sys,'stdin',stdin),patch.object(voice_service,'get_provider',return_value=provider) as factory,contextlib.redirect_stdout(stdout):
                 asyncio.run(voice_service.main())
             self.assertFalse(provider.actual[-1]);self.assertNotIn(secret,str(argv)+stdout.getvalue())
             self.assertEqual(factory.call_args.kwargs['credentials']['apiKey'],secret)

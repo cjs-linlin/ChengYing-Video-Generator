@@ -34,7 +34,7 @@ test('30/60累计时钟、奇偶窗和短段预算精确覆盖全局帧',()=>{
 });
 test('全部30输出规格和严格生产设置，预览只用派生360表',()=>{
   let count=0;for(const videoAspect of ASPECTS)for(const outputResolution of RESOLUTIONS)for(const outputFps of FRAME_RATES){const s=outputSpec({videoAspect,outputResolution,outputFps}),p=outputSpec({videoAspect,outputResolution,outputFps},{preview:true});assert.equal(Math.min(s.width,s.height),Number(outputResolution.slice(0,-1)));assert.equal(Math.min(p.width,p.height),360);assert.ok([s.width,s.height,p.width,p.height].every(v=>Number.isSafeInteger(v)&&v%2===0));count++;}assert.equal(count,30);
-  for(const settings of [{voiceVolume:1.1},{voiceVolume:'1'},{outputFps:'60'},{outputResolution:'720p'},{musicSpeed:4.1}])assert.throws(()=>productionSettings(settings));
+  for(const settings of [{voiceVolume:2.01},{voiceVolume:'1'},{volume:1.01},{outputFps:'60'},{outputResolution:'720p'},{musicSpeed:4.1}])assert.throws(()=>productionSettings(settings));
   assert.equal(productionSettings({musicSpeed:1.5}).musicSpeed,1.5);
 });
 test('音频计划不需要原片，窗口保留全局相位，键排除fps和转场且语音key不受后期影响',()=>{

@@ -6,6 +6,18 @@
 
 ## 项目约定
 
+- 2026-12-08用户明确要求上传GitHub：授权将当前阶段7交付与修复提交到独立分支并上传，不据此合并main或发布正式安装包。上传前核对源码/历史，缓存、任务、密钥、构建包未进入候选；8个既有提交中的643个文本blob扫描无实际密钥（旧测试记录task-UUID误匹配已排除）。GitHub账号为cjs-linlin，本地尚无remote；shipin经核对是另一录屏项目，不擅自复用。已向用户询问新建私有short-video-studio或指定地址，目标确认前不配置远程或上传。
+
+- 最新2026-12-08：同stage7分支修发布页只播原片无配音，改受控完整低清muxed预览（真实稿件/BGM/变速/字幕/标签/转场），独立生命周期及原片选帧时钟。新增FFmpeg真实帧数/核验反馈；用户长等任务已completed，未证UI死锁。详见docs/tasks/ui-stage7-publish-audio.md及独立review。全量Node199/Python86、末端选帧增量19、最终源码UI4/真实Edge打包13通过；P3恢复后原片时长/尺寸可能待解析如实记录。最新隔离包C:/Users/陈俊森/AppData/Local/Temp/short-video-publish-fixed-2bdf6a5c-2d5f-4f87-8a00-1dd01ed806be，已显式复用原manual profile启动PID35724唯一窗口；9份meta哈希不变，10任务目录保留。未提交/合并/push、未覆盖正式包/数据。下条重启旧PID37660为沿革。
+
+- 2026-12-08用户明确要求重新启动：确认旧验收进程已退出后，已用原manual隔离profile启动short-video-gain-preview-81b5dfbd...最新修复版，PID37660；首页9任务/分页正常，8份meta哈希不变，仅一个应用主进程并保持打开。本轮Computer Use仅按重启授权核对新包窗口，未放弃稿件、未动正式包/数据。下条“旧窗口仍在”为此前交付时状态，已由本条更新。
+
+- 最新阶段7验收反馈（2026-12-07）：同feat/ui-stage7-delivery修复配音/音乐最大仍小（统一voice≤2、music≤1、保留默认值与限幅）及发布页原片不显示当前字幕标签；多源恢复预览绑定所选阶段。用户确认实际成片也有问题，但未取得故障产物；旧/新off→on真实生成均正确，不虚称发现成片缓存根因。全量Node195/Python85、源码Electron10项、最终真实Edge打包11项通过，详见docs/tasks/ui-stage7-regenerate.md及独立review。新隔离包C:/Users/陈俊森/AppData/Local/Temp/short-video-gain-preview-81b5dfbd-28f6-4341-9d0c-c8dd96542077，启动修复版.cmd保留原manual profile且拦截重复窗口。旧验收窗口仍有可能未生成稿件，未接管/关闭或另开可见窗口；用户上一次放弃稿件授权已消耗。待验收，不提交/合并/push、不覆盖正式包/数据。
+
+- 当前阶段7验收反馈（2026-12-07）：在原feat/ui-stage7-delivery同分支修复冻结Windows后台UTF-8 stdin（两处配音入口）及字幕整段静态回退、静音/尾部回跳、成片中文标点换行。最终隔离包C:/Users/陈俊森/AppData/Local/Temp/short-video-audio-caption-ed804468-1bc0-4e1a-b225-ebba70356239，8项真实免费Edge/打包UI验证及4短句实际成片通过，独立复审无阻断。用户明确同意放弃当前未生成稿件后，使用原生关闭确认正常退出旧验收窗口，显式复用原manual-stage1-4/26b0855e...profile启动一个新窗口，首页9条任务可见；未恢复用户删除项、未动正式包/数据。详见docs/tasks/ui-stage7-audition-fix.md及review。仍待用户验收，不提交、合并或推送。
+
+- 当前阶段7（2026-12-03）：阶段6检查点60ac3fc已按用户授权本地快进合并main；feat/ui-stage7-delivery已完成独立代码/资源复审、Node188/Python81及源码/冻结后台/真实app.isPackaged验证。最终临时包在C:/Users/陈俊森/AppData/Local/Temp/short-video-stage7-1580887d，实际可见验收窗口显式复用原隔离profile保留9条样例。D工作区继承Low完整性导致包main前崩溃，只作构建源；不得通过关sandbox/改ACL修复，默认构建输出改正常用户Temp。误用无profile --version曾短暂触碰默认素材库，已向用户披露并获明确授权移除本次9新增项、移动6音频备份；独立复核原16项一致，详见docs/tasks/ui-stage7-delivery.md。所有后续产品EXE探测必须带显式隔离profile。阶段7待用户验收，不自动提交合并、push、覆盖正式包；下方是沿革。
+
 - 最新授权（2026-12-03）：用户在明确阶段6本地提交合并、从干净main新建阶段7分支、全流程回归与桌面打包交付的顺序后回复“开始”。本轮按该顺序执行，阶段6检查点见docs/tasks/ui-stage6-checkpoint.md。阶段7仍须独立验证和用户验收，不自动提交合并阶段7，不push、不覆盖正式包。下方阶段6“待验收/未提交”为上一轮沿革。
 
 - 验收窗口管理：用户要求每次更新验收桌面后，正常关闭本任务打开的旧版窗口，只保留一个最新窗口；不再不断叠加旧验收窗口。不关闭其他项目/正式数据窗口，不删除旧profile或任务数据。关闭有未保存提示时先核实再处理。

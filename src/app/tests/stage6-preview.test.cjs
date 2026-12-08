@@ -19,13 +19,13 @@ async function fixture(t){
   const runner=async(spec,{signal,onProgress}={})=>{
     if(spec.command==='/ffprobe')return JSON.stringify({streams:[{duration:'3.5'}],format:{duration:'3.5'}});
     calls++;const plan=JSON.parse(await fs.readFile(spec.args[1],'utf8')),output=spec.args[3];onProgress?.('controlled mixer');
-    if(block){const b=block;await new Promise((resolve,reject)=>{signal.addEventListener('abort',()=>{b.resolve();const error=new Error('cancel');error.name='AbortError';reject(error);},{once:true});b.promise.then(resolve);});}
+    if(block){const b=block;await new Promise((resolve,reject)=>{const abort=()=>{b.resolve();const error=new Error('cancel');error.name='AbortError';reject(error);};if(signal.aborted){abort();return;}signal.addEventListener('abort',abort,{once:true});b.promise.then(resolve);});}
     if(signal.aborted){const e=new Error('cancel');e.name='AbortError';throw e;}
     await fs.mkdir(output);const count=plan.window.endSample-plan.window.startSample,music=plan.mode!=='voice'&&plan.settings.music;
     const mixed=wav(plan.totalSamples);await fs.writeFile(path.join(output,'mix.wav'),mixed);
     const report={version:2,sample_rate:48000,total_samples:plan.totalSamples,sample_count:count,global_start_sample:plan.window.startSample,mix_version:1,mix_sha256:createHash('sha256').update(mixed).digest('hex'),peak:.4,voice_volume:plan.settings.voiceVolume,bgm_volume:music?plan.settings.volume:0,bgm_speed:music?plan.settings.musicSpeed:null,bgm_fade_out_seconds:music?Math.min(plan.settings.musicFadeOut,plan.totalSamples/48000):null,duration_basis:plan.durationBasis};
     if(spec.args[0]==='--audio-plan')await fs.writeFile(path.join(output,'audio.wav'),wav(count));
-    else{await fs.writeFile(path.join(output,'final.mp4'),'controlled mp4');Object.assign(report,{width:plan.width,height:plan.height,fps:plan.fps,global_start_frame:plan.window.startFrame,window_frame_count:plan.window.endFrame-plan.window.startFrame,video_frame_count:plan.window.endFrame-plan.window.startFrame,local_boundary_frame:plan.transitions.find(row=>row.leftStageId===plan.leftStageId).boundaryFrame-plan.window.startFrame});}
+    else{await fs.writeFile(path.join(output,'final.mp4'),'controlled mp4');Object.assign(report,{width:plan.width,height:plan.height,fps:plan.fps,global_start_frame:plan.window.startFrame,window_frame_count:plan.window.endFrame-plan.window.startFrame,video_frame_count:plan.window.endFrame-plan.window.startFrame,local_boundary_frame:plan.previewKind==='publish'?null:plan.transitions.find(row=>row.leftStageId===plan.leftStageId).boundaryFrame-plan.window.startFrame});}
     await fs.writeFile(path.join(output,'report.json'),JSON.stringify(report));return JSON.stringify(report);
   };
   const service=createPreviewService({userDataDir:root,runtime,runner,getEpoch:()=>epoch,isBusy:()=>busy,resolveSnapshot,mediaUrl:file=>{urls.push(file);return 'media://'+urls.length;},revokeUrl:url=>revoked.push(url),send:(owner,event)=>events.push({owner,...event})});
@@ -38,6 +38,15 @@ test('缓存核验复用，输出/转场不重混，篡改实际WAV会重建',as
   const b=await f.service.prepareAudio(f.request(),11);assert.equal(b.cacheHit,true);assert.equal(a.cacheKey,b.cacheKey);assert.equal(f.calls(),1);assert.ok(f.revoked.includes('media://1'));
   await fs.writeFile(f.urls.at(-1),wav(10));const c=await f.service.prepareAudio(f.request(),11);assert.equal(c.cacheHit,false);assert.equal(f.calls(),2);assert.equal(c.sampleCount,192010);assert.ok(f.releases()>=6);
   assert.ok(f.events.every(e=>Number.isSafeInteger(e.previewRevision)&&e.requestId));
+});
+
+test('发布整段预览严格全窗，单段无需转场，缓存复用/改音量失效/拒绝固定示例',async t=>{
+ const f=await fixture(t);f.current.project.stages=f.current.project.stages.slice(0,1);
+ const first=await f.service.preparePublish(f.request(),9);assert.equal(first.scope,'full');assert.equal(first.globalStartSample,0);assert.equal(first.globalStartFrame,0);assert.equal(first.sampleCount,48001);assert.equal(first.localBoundaryFrame,null);assert.ok(first.videoUrl);assert.equal(first.timeline.stages.length,1);
+ const again=await f.service.preparePublish(f.request(),9);assert.equal(again.cacheHit,true);assert.equal(again.cacheKey,first.cacheKey);
+ f.current.settings.voiceVolume=2;const changed=await f.service.preparePublish(f.request(),9);assert.notEqual(changed.cacheKey,first.cacheKey);assert.equal(changed.effective.voiceVolume,2);
+ await assert.rejects(f.service.preparePublish(f.request({basis:'sample'}),9));
+ await f.service.cancel(null,9);assert.ok(f.revoked.length>=3);
 });
 test('同epoch同revision内容变更拒绝迟到结果，新请求/取消等待旧运行退出',async t=>{
   const f=await fixture(t),g=gate();f.setBlock(g);const first=f.service.prepareAudio(f.request(),7);await new Promise(r=>setTimeout(r,30));

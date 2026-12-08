@@ -31,6 +31,17 @@ class TightSubtitleMaskTests(unittest.TestCase):
     def run_ffmpeg(self, *args, **kwargs):
         return subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', *map(str, args)], check=True, capture_output=True, **kwargs)
 
+    def test_wrapping_does_not_leave_chinese_punctuation_alone(self):
+        text = '字幕应该跟着声音逐句出现，'
+        box = media_prototype.subtitle_box_layout(1080, 1920, 14, 'bottom', text)
+        self.assertEqual(''.join(box['lines']), text)
+        self.assertEqual(box['lines'], ['字幕应该跟着声音逐句出', '现，'])
+        for text in ['不能把整段文案堆在屏幕里。', '这是前一行（引号内的文字继续）', '请看这个标题“文字内容和标点”']:
+            lines = media_prototype.subtitle_box_layout(1080, 1920, 14, 'bottom', text)['lines']
+            self.assertEqual(''.join(lines), text)
+            self.assertTrue(all(line[0] not in '，。！？；：、）】》”’' for line in lines))
+            self.assertTrue(all(line[-1] not in '（【《“‘' for line in lines))
+
     def test_raster_follows_text_with_uniform_padding_and_rounded_corners(self):
         for size, position in [(14, 'bottom'), (32, 'higher'), (12, 'low')]:
             for text in ['短句', '第一行\n第二行', '这是一句较长的字幕需要自动换行保持画面左右留白']:

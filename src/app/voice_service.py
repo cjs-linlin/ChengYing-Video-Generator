@@ -20,7 +20,8 @@ async def main():
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.read_stdin:
-        data = json.load(sys.stdin)
+        # Do not let frozen Windows' default pipe encoding corrupt the request.
+        data = json.loads(sys.stdin.buffer.read().decode('utf-8'))
         if not isinstance(data, dict) or data.get('version') != 1:
             raise ValueError('试听请求无效')
         args.provider, args.voice, args.rate, args.pitch = data.get('provider'), data.get('voice'), data.get('rate'), data.get('pitch', 0)

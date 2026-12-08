@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('studio', {
   stageTimeline: request => ipcRenderer.invoke('stage-timeline', request),
   prepareAudioPreview: request => ipcRenderer.invoke('prepare-audio-preview', request),
   prepareBoundaryPreview: request => ipcRenderer.invoke('prepare-boundary-preview', request),
+  preparePublishPreview: request => ipcRenderer.invoke('prepare-publish-preview', request),
   cancelPreview: request => ipcRenderer.invoke('cancel-preview', request),
   splitStage: request => ipcRenderer.invoke('split-stage', request),
   setDraftDirty: request => ipcRenderer.invoke('set-draft-dirty', request),

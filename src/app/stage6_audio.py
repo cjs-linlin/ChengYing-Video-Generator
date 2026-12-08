@@ -26,8 +26,8 @@ def checked_gain(value, maximum, name):
 def settings_values(settings, assets, regular_path, mode='mix'):
     if not isinstance(settings, dict) or not isinstance(assets, dict):
         raise ValueError('音频设置或素材无效')
-    voice = checked_gain(settings.get('voiceVolume', 1), 1, '配音音量')
-    volume = checked_gain(settings.get('volume', .15), .5, '音乐音量')
+    voice = checked_gain(settings.get('voiceVolume', 1), 2, '配音音量')
+    volume = checked_gain(settings.get('volume', .15), 1, '音乐音量')
     speed = checked_gain(settings.get('musicSpeed', 1), 4, '音乐倍速')
     fade = checked_gain(settings.get('musicFadeOut', 1.5), 5, '音乐淡出')
     if speed < .5 or type(settings.get('music', False)) is not bool:

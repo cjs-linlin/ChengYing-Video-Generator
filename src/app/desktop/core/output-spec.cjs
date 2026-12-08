@@ -14,7 +14,7 @@ function outputSpec({videoAspect = '9:16', outputResolution = '1080p', outputFps
 function productionSettings(input = {}) {
   const settings = {voiceVolume:1,outputResolution:'1080p',outputFps:30,music:false,volume:.15,musicSpeed:1,musicFadeOut:1.5,...input};
   outputSpec(settings);
-  if (typeof settings.music !== 'boolean' || ![[settings.voiceVolume,0,1],[settings.volume,0,.5],[settings.musicSpeed,.5,4],[settings.musicFadeOut,0,5]].every(([v,min,max])=>Number.isFinite(v)&&v>=min&&v<=max)) throw Object.assign(new Error('配音或音乐制作设置无效。'),{code:'INVALID_PRODUCTION_SETTINGS'});
+  if (typeof settings.music !== 'boolean' || ![[settings.voiceVolume,0,2],[settings.volume,0,1],[settings.musicSpeed,.5,4],[settings.musicFadeOut,0,5]].every(([v,min,max])=>Number.isFinite(v)&&v>=min&&v<=max)) throw Object.assign(new Error('配音或音乐制作设置无效。'),{code:'INVALID_PRODUCTION_SETTINGS'});
   return settings;
 }
 module.exports = {ASPECTS,RESOLUTIONS,FRAME_RATES,BASE_SIZES,outputSpec,productionSettings};

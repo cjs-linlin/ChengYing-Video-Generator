@@ -68,7 +68,7 @@ def validate_request(payload):
                 or type(request['connectionRevision']) is not int or not 1 <= request['connectionRevision'] <= 2**53 - 1
                 or not isinstance(request['model'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,199}', request['model']) or '..' in request['model']):
             raise ValueError('配音连接或模型无效')
-    if type(request['ratePercent']) is not int or not -25 <= request['ratePercent'] <= 50:
+    if type(request['ratePercent']) is not int or not -25 <= request['ratePercent'] <= 1500:
         raise ValueError('配音语速无效')
     return canonical
 

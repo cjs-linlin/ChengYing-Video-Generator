@@ -53,6 +53,8 @@ contextBridge.exposeInMainWorld('studio', {
   selectProjectMusic: (name) => ipcRenderer.invoke('select-project-music', name),
   listVoices: () => ipcRenderer.invoke('list-voices'),
   previewVoice: (voice, rate, tts) => ipcRenderer.invoke('preview-voice', voice, rate, tts),
+  previewLibraryMusic: request => ipcRenderer.invoke('preview-library-music', request),
+  releaseLibraryMusic: id => ipcRenderer.invoke('release-library-music', id),
   start: (job) => ipcRenderer.invoke('start-job', job),
   cancel: request => ipcRenderer.invoke('cancel-job', request),
   getActiveJob: () => ipcRenderer.invoke('get-active-job'),

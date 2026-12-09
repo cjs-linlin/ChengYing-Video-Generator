@@ -48,10 +48,10 @@ function createRuntimeLocator(options = {}) {
     const childEnv = { ...env, PYTHONUTF8: '1' };
     for (const key of Object.keys(childEnv)) if (key.toLowerCase() === 'path') delete childEnv[key];
     childEnv.PATH = searchPath;
-    if (['media', 'platform', 'narration', 'stage-media'].includes(kind)) {
+    if (['media', 'platform', 'narration', 'stage-media'].includes(kind) || kind === 'voice' && ['preview','music-preview'].includes(args[0])) {
       childEnv.STUDIO_FFMPEG_PATH = tool('ffmpeg');
-      if (kind !== 'platform') childEnv.STUDIO_FFPROBE_PATH = tool('ffprobe');
-      const dirs = [childEnv.STUDIO_FFMPEG_PATH, kind !== 'platform' && childEnv.STUDIO_FFPROBE_PATH].filter(Boolean).map(file => path.dirname(file));
+      if (!['platform','voice'].includes(kind)) childEnv.STUDIO_FFPROBE_PATH = tool('ffprobe');
+      const dirs = [childEnv.STUDIO_FFMPEG_PATH, !['platform','voice'].includes(kind) && childEnv.STUDIO_FFPROBE_PATH].filter(Boolean).map(file => path.dirname(file));
       childEnv.PATH = [...new Set(dirs)].join(path.delimiter) + path.delimiter + searchPath;
     }
     if (options.isPackaged) {

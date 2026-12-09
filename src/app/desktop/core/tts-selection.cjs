@@ -31,7 +31,7 @@ function normalizeVoiceSettings(input) {
   const selection = normalizeSelection({provider,...Object.fromEntries(['connectionId','connectionRevision','model','pitch'].filter(key=>input[key]!==undefined).map(key=>[key,input[key]]))});
   const voice = input.voice === undefined && provider === 'edge' ? 'zh-CN-XiaoxiaoNeural' : input.voice;
   const rate = input.rate === undefined ? 1 : input.rate;
-  if (!Number.isFinite(rate) || rate < .75 || rate > 1.5 || typeof voice !== 'string' || !voice.trim() || voice.length > 200 || /[\x00-\x1f\x7f-\x9f]/.test(voice)) throw invalid();
+  if (!Number.isFinite(rate) || rate < .75 || rate > 16 || typeof voice !== 'string' || !voice.trim() || voice.length > 200 || /[\x00-\x1f\x7f-\x9f]/.test(voice)) throw invalid();
   if (provider === 'edge' && !EDGE_VOICE.test(voice)) throw invalid();
   return provider === 'edge' ? {voice,rate,...(selection.pitch ? {pitch:selection.pitch} : {})} : {...selection,voice:voice.trim(),rate};
 }

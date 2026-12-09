@@ -1,5 +1,5 @@
 appId: local.shortvideostudio.desktop
-productName: 短视频工作台
+productName: 成映
 directories:
   output: output/packaged-app-utf8-ratio
 electronDist: node_modules/electron/dist

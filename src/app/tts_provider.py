@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import edge_tts
+from audio_tempo import accelerate_speech
 
 
 PREVIEW_TEXT = '你好，这是配音试听。选择喜欢的声音，让你的短视频更有表现力。'
@@ -85,29 +86,39 @@ class EdgeProvider(TtsProvider):
                 for voice in voices if voice['Locale'].lower().startswith(('zh-', 'wuu-', 'yue-'))]
 
     async def synthesize(self, text, voice, rate, output_path, need_timings=True):
-        if not math.isfinite(rate) or not 0.75 <= rate <= 1.5:
-            raise ValueError('语速须在 0.75–1.5 之间')
-        options = {'rate': f'{round((rate - 1) * 100):+d}%'}
+        if isinstance(rate, bool) or not math.isfinite(rate) or not 0.75 <= rate <= 16:
+            raise ValueError('语速须在 0.75–16 之间')
+        native_rate = min(rate, 1.5)
+        factor = rate / native_rate
+        options = {'rate': f'{round((native_rate - 1) * 100):+d}%'}
         if self.pitch:
             options['pitch'] = f'{self.pitch:+d}Hz'
         if need_timings:
             options['boundary'] = 'WordBoundary'
         communicate = edge_tts.Communicate(text, voice, **options)
         audio_path = Path(output_path)
+        downloaded = audio_path.with_suffix('.native.mp3') if factor > 1 else audio_path
         events = []
-        with audio_path.open('wb') as audio:
-            async for chunk in communicate.stream():
-                if chunk['type'] == 'audio':
-                    audio.write(chunk['data'])
-                elif need_timings and chunk['type'] in ('WordBoundary', 'SentenceBoundary'):
-                    try:
-                        offset, duration = chunk['offset'], chunk['duration']
-                        if not isinstance(chunk['text'], str) or not all(isinstance(value, (int, float)) and math.isfinite(value) for value in (offset, duration)) or offset < 0 or duration <= 0:
-                            raise ValueError
-                    except (KeyError, TypeError, ValueError):
-                        raise ValueError('配音服务返回的字幕时间信息无效') from None
-                    events.append({'type': chunk['type'], 'text': chunk['text'],
-                                   'offset': offset, 'duration': duration})
+        try:
+            with downloaded.open('wb') as audio:
+                async for chunk in communicate.stream():
+                    if chunk['type'] == 'audio':
+                        audio.write(chunk['data'])
+                    elif need_timings and chunk['type'] in ('WordBoundary', 'SentenceBoundary'):
+                        try:
+                            offset, duration = chunk['offset'], chunk['duration']
+                            if not isinstance(chunk['text'], str) or not all(isinstance(value, (int, float)) and math.isfinite(value) for value in (offset, duration)) or offset < 0 or duration <= 0:
+                                raise ValueError
+                        except (KeyError, TypeError, ValueError):
+                            raise ValueError('配音服务返回的字幕时间信息无效') from None
+                        events.append({'type': chunk['type'], 'text': chunk['text'],
+                                       'offset': offset, 'duration': duration})
+            if factor > 1:
+                await asyncio.to_thread(accelerate_speech, downloaded, audio_path, factor)
+                events = [{**event, 'offset': event['offset'] / factor, 'duration': event['duration'] / factor} for event in events]
+        finally:
+            if downloaded != audio_path:
+                downloaded.unlink(missing_ok=True)
         return SynthesisResult(audio_path, events)
 
 
@@ -142,9 +153,18 @@ class SiliconFlowProvider(TtsProvider):
             raise ProviderCapabilityUnavailable()
         if (not isinstance(text, str) or not text.strip() or not isinstance(voice, str) or not voice.strip()
                 or len(voice) > 200 or re.search(r'[\x00-\x1f\x7f-\x9f]', voice)
-                or not math.isfinite(rate) or not .75 <= rate <= 1.5):
+                or isinstance(rate, bool) or not math.isfinite(rate) or not .75 <= rate <= 16):
             raise ValueError('配音文字、音色或语速无效')
-        await asyncio.to_thread(self._download, text, voice, rate, Path(output_path))
+        target = Path(output_path)
+        native_rate = min(rate, 1.5)
+        downloaded = target.with_suffix('.native.mp3') if rate > native_rate else target
+        try:
+            await asyncio.to_thread(self._download, text, voice, native_rate, downloaded)
+            if rate > native_rate:
+                await asyncio.to_thread(accelerate_speech, downloaded, target, rate / native_rate)
+        finally:
+            if downloaded != target:
+                downloaded.unlink(missing_ok=True)
         return SynthesisResult(Path(output_path), [])
 
     def _download(self, text, voice, rate, output):

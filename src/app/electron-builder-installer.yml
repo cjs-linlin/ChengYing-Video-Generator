@@ -5,5 +5,15 @@ win:
   target: nsis
   signAndEditExecutable: false
 nsis:
+  artifactName: 成映-Setup-${version}.${ext}
   oneClick: false
+  perMachine: false
+  allowElevation: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 成映
+  runAfterFinish: false
+  deleteAppDataOnUninstall: false
+  packElevateHelper: false
+  differentialPackage: false

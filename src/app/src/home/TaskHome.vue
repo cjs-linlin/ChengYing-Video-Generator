@@ -39,9 +39,9 @@ function actionDisabled(task, capability) {
     <template v-else>
       <div class="home-task-grid" role="list">
         <article v-for="{ task, state } in cards" :key="task.id" class="home-task-card" role="listitem" :data-task-id="task.id">
-          <div class="home-task-cover"><img v-if="task.thumbnail" :src="task.thumbnail" :alt="`${task.name || '未命名任务'}的视频截图`" @error="$emit('thumbnail-error', task.id)"/><div v-else class="home-task-placeholder"><StudioIcon name="video" :size="32"/><span>{{ task.status !== 'running' && (task.thumbnailState === 'loading' || task.thumbnailState === 'idle') ? '正在读取预览' : '暂无预览' }}</span></div></div>
+          <button type="button" class="home-task-cover" :aria-label="`打开任务封面：${task.name || '未命名任务'}`" :disabled="actionDisabled(task, 'view')" @click="$emit('open', task.id)"><img v-if="task.thumbnail" :src="task.thumbnail" :alt="`${task.name || '未命名任务'}的视频截图`" @error="$emit('thumbnail-error', task.id)"/><span v-else class="home-task-placeholder"><StudioIcon name="video" :size="32"/><span>{{ task.status !== 'running' && (task.thumbnailState === 'loading' || task.thumbnailState === 'idle') ? '正在读取预览' : '暂无预览' }}</span></span></button>
           <div class="home-task-info">
-            <h2 :title="task.name || '未命名任务'">{{ task.name || '未命名任务' }}</h2>
+            <h2 :title="task.name || '未命名任务'"><button type="button" class="home-task-open" :disabled="actionDisabled(task, 'view')" @click="$emit('open', task.id)">{{ task.name || '未命名任务' }}</button></h2>
             <time :datetime="task.created">{{ taskDate(task.created) }}</time>
             <div class="home-task-footer">
               <span v-if="state" class="home-task-state" :class="state.tone" :title="task.warning || state.text"><i aria-hidden="true"></i><span>{{ state.text }}</span></span>
@@ -72,7 +72,10 @@ function actionDisabled(task, capability) {
 .home-primary-button:focus-visible { outline:2px solid var(--v12-info); outline-offset:2px; }
 .home-task-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(210px,1fr)); align-items:stretch; gap:16px; flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--v12-neutral-track) transparent; }
 .home-task-card { display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; padding:12px; border:1px solid var(--v12-border); border-radius:var(--v12-radius-card); background:var(--v12-glass-regular); backdrop-filter:blur(var(--v12-blur-glass)); box-shadow:0 2px 8px var(--v12-shadow-small-color); }
-.home-task-cover { display:flex; flex:1; min-height:88px; overflow:hidden; border-radius:var(--v12-radius-control); background:var(--v12-surface-secondary); }
+.home-task-cover { display:flex; flex:1; min-height:88px; overflow:hidden; padding:0; border:0; border-radius:var(--v12-radius-control); background:var(--v12-surface-secondary); cursor:pointer; }
+.home-task-open { display:block; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; padding:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.home-task-open:focus-visible,.home-task-cover:focus-visible { outline:2px solid var(--v12-primary-hover); outline-offset:2px; }
+.home-task-open:disabled,.home-task-cover:disabled { cursor:default; opacity:.65; }
 .home-task-cover img { width:100%; height:100%; min-height:0; object-fit:cover; }
 .home-task-placeholder { display:flex; flex:1; align-items:center; justify-content:center; flex-direction:column; gap:10px; padding:12px; color:var(--v12-text-secondary); font-size:12px; text-align:center; }
 .home-task-info { flex:none; min-width:0; }

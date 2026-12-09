@@ -56,6 +56,10 @@ async function connectionIssue(settings) {
 protocol.registerSchemesAsPrivileged([{ scheme: 'studio-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 const files = new Map();
 const videoSourceTokens = new Set();
+const {createLibraryMusicPreview}=require('./core/library-music-preview.cjs');
+const libraryMusicPreview=createLibraryMusicPreview({root:path.join(app.getPath('temp'),'chengying-library-preview'),runtime:createRuntimeLocator({appRoot:path.join(__dirname,'..'),isPackaged:app.isPackaged,resourcesPath:process.resourcesPath}),runner:ownedBackend,
+  resolveUrl(value){try{const url=new URL(value),file=url.protocol==='studio-media:'&&url.hostname==='local'&&!url.search&&!url.hash?files.get(url.pathname.slice(1)):null;return file&&['.mp3','.wav','.m4a','.aac','.ogg','.flac'].includes(path.extname(file).toLowerCase())?file:null;}catch{return null;}},
+  mediaUrl,revokeUrl(url){files.delete(new URL(url).pathname.slice(1));}});
 const pendingVideoPreviews = new Map();
 const coverImageTokens = new Map();
 let coverContext = 0;
@@ -120,6 +124,7 @@ function ownedBackend(spec, options = {}) {
 }
 async function stopOwnedWork() {
   activeJobController?.abort(); platformController?.abort();
+  await libraryMusicPreview.close();
   await previewService.close();
   await stageSession.retire(-1);
   for (const controller of ownedControllers) controller.abort();
@@ -279,8 +284,10 @@ async function templateView(item) {
   }
 }
 function makeWindow() {
-  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, ...(launchProfile?.headless ? { show: false, skipTaskbar: true } : {}), autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '短视频工作台', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, ...(launchProfile?.headless ? { show: false, skipTaskbar: true } : {}), autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '成映', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   if (launchProfile?.headless) win.webContents.setAudioMuted(true);
+  const musicPreviewOwner=win.webContents?.id;
+  win.on('closed',()=>{if(musicPreviewOwner!==undefined)libraryMusicPreview.release(musicPreviewOwner).catch(()=>{});});
   win.removeMenu();
   win.setMenuBarVisibility(false);
   let confirmingClose = false, allowClose = false;
@@ -518,7 +525,7 @@ app.whenReady().then(() => {
     const id = new URL(request.url).pathname.slice(1);
     const file = files.get(id);
     if (!file) return new Response('Not found', { status: 404 });
-    const types = { '.mp4':'video/mp4', '.mov':'video/quicktime', '.mkv':'video/x-matroska', '.avi':'video/x-msvideo' };
+    const types = { '.mp4':'video/mp4', '.mov':'video/quicktime', '.mkv':'video/x-matroska', '.avi':'video/x-msvideo', '.wav':'audio/wav' };
     const type = types[path.extname(file).toLowerCase()];
     if (!type) return net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
     try {
@@ -770,6 +777,8 @@ app.whenReady().then(() => {
       return { voices: availableVoices, live: true };
     } catch { voiceCatalogueLive = false; availableVoices = fallbackVoices; return { voices: availableVoices, live: false }; }
   });
+  handleOwned('preview-library-music', async (event,request)=>{try{return await libraryMusicPreview.prepare(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
+  handleOwned('release-library-music', (event,id)=>libraryMusicPreview.release(event.sender.id,id));
   ipcMain.handle('preview-voice', async (_event, voice, rate, tts) => {
     try {
       const selection = requireImplemented(tts);

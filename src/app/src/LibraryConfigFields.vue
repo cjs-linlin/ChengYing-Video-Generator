@@ -1,4 +1,5 @@
 <script setup>
+import { VOICE_SPEEDS, MUSIC_SPEEDS } from './audio-options.mjs';
 import { ref } from 'vue';
 import { voiceLabel, siliconModels, siliconVoices } from './voice-label.js';
 import ConfigRow from './library/ConfigRow.vue';
@@ -25,7 +26,7 @@ function changeModel(model){props.model.model=model;props.model.voice='alex';}
       <ConfigRow label="服务连接" target="tts-connection" help="密钥只存本机，不写入模板和任务。"><el-select :teleported="true" popper-class="library-floating" id="tts-connection" :model-value="props.model.connectionId" :disabled="props.model.provider!=='connection'" :placeholder="props.model.provider==='connection' ? '选择服务连接' : 'Edge TTS'" @change="changeConnection"><el-option v-for="item in props.connections" :key="item.id" :label="item.name+(!item.implemented?'（旧连接）':!item.hasKey?'（未配密钥）':'')" :value="item.id" :disabled="!item.implemented || !item.hasKey"/></el-select><HomeIconButton icon="settings" label="管理服务连接" :disabled="props.disabled" @click="emit('manage-connections')"/></ConfigRow>
       <ConfigRow v-if="props.model.provider==='connection'" label="模型" target="tts-model" help="模型是否可用以当前账户为准。"><el-select :teleported="true" popper-class="library-floating" id="tts-model" :model-value="props.model.model || siliconModels[0].id" filterable allow-create default-first-option @change="changeModel"><el-option v-for="item in siliconModels" :key="item.id" :label="item.name" :value="item.id"/></el-select></ConfigRow>
       <ConfigRow label="配音音色" target="tts-voice-id"><el-select :teleported="true" v-if="props.model.provider==='connection'" popper-class="library-floating" id="tts-voice-id" v-model="props.model.voice" filterable allow-create default-first-option placeholder="预置音色或自定义音色 ID"><el-option v-for="item in siliconVoices" :key="item.id" :label="item.name" :value="item.id"/></el-select><el-select :teleported="true" popper-class="library-floating" v-else id="tts-voice-id" v-model="props.model.voice" filterable><el-option v-for="v in props.voices" :key="v.id" :label="voiceLabel(v)" :value="v.id"/></el-select></ConfigRow>
-      <ConfigRow label="语速"><el-slider v-model="props.model.rate" aria-label="配音语速" :min=".75" :max="1.5" :step=".05"/><output>{{ Number(props.model.rate).toFixed(2) }}×</output></ConfigRow>
+      <ConfigRow label="语速"><el-select v-model="props.model.rate" aria-label="配音语速" :teleported="true" popper-class="library-floating"><el-option v-for="speed in VOICE_SPEEDS" :key="speed" :label="speed.toFixed(2)+'×'" :value="speed"/></el-select><output>{{ Number(props.model.rate).toFixed(2) }}×</output></ConfigRow>
       <ConfigRow v-if="props.model.provider!=='connection'" label="音调"><el-slider :model-value="props.model.pitch || 0" aria-label="配音音调" :min="-10" :max="10" :step="1" @update:model-value="props.model.pitch=$event"/><output>{{ props.model.pitch > 0 ? '+' : '' }}{{ props.model.pitch || 0 }} Hz</output></ConfigRow>
     </div>
     <div v-if="type==='subtitle'" class="form-grid subtitle-fields">
@@ -46,9 +47,9 @@ function changeModel(model){props.model.model=model;props.model.voice='alex';}
       <ConfigRow label="使用背景音乐"><el-switch v-model="props.model.enabled" aria-label="使用背景音乐"/></ConfigRow>
       <ConfigRow label="音乐文件"><el-button @click="pickMusic">{{ props.model.sourcePath ? '更换音乐' : '选择本地音乐' }}</el-button><span class="filename" :title="props.model.sourcePath || ''">{{ props.selectedMusic ? '已选择新音乐' : props.model.sourcePath ? props.model.sourcePath.split(/[\\/]/).pop() : '未选择' }}</span></ConfigRow>
       <ConfigRow v-if="props.projectMusic.length" label="项目音乐" target="project-music"><el-select :teleported="true" popper-class="library-floating" id="project-music" placeholder="选择项目音乐" @change="pickProjectMusic"><el-option v-for="track in props.projectMusic" :key="track" :label="track" :value="track"/></el-select></ConfigRow>
-      <ConfigRow label="音量"><el-slider v-model="props.model.volume" aria-label="音乐音量" :min="0" :max="1" :step=".01"/><output>{{ Math.round(props.model.volume*100) }}%</output></ConfigRow>
+      <ConfigRow label="音量"><el-slider v-model="props.model.volume" aria-label="音乐音量" :min="0" :max="5" :step=".01"/><output>{{ Math.round(props.model.volume*100) }}%</output></ConfigRow>
       <ConfigRow label="尾部淡出"><el-slider :model-value="props.model.fadeOut ?? 1.5" aria-label="背景音乐尾部淡出" :min="0" :max="5" :step=".5" @update:model-value="props.model.fadeOut=$event"/><output>{{ props.model.fadeOut ?? 1.5 }} 秒</output></ConfigRow>
-      <ConfigRow v-if="props.model.speed!==1" label="旧配置倍速" help="兼容保留原倍速；本期不提供倍速调节。"><output class="legacy-speed">{{ Number(props.model.speed).toFixed(2) }}×</output></ConfigRow>
+      <ConfigRow label="播放速度"><el-select v-model="props.model.speed" aria-label="音乐播放速度" :teleported="true" popper-class="library-floating"><el-option v-for="speed in MUSIC_SPEEDS" :key="speed" :label="speed.toFixed(2)+'×'" :value="speed"/></el-select></ConfigRow>
     </div>
     <template v-if="type==='cover'">
       <nav class="editor-tabs" aria-label="封面配置分组"><button type="button" :disabled="props.disabled" :class="{active:coverTab==='title'}" :aria-pressed="coverTab==='title'" @click="coverTab='title'">标题</button><button type="button" :disabled="props.disabled" :class="{active:coverTab==='mask'}" :aria-pressed="coverTab==='mask'" @click="coverTab='mask'">蒙版与 IP</button></nav>

@@ -12,6 +12,7 @@ import wave
 from pathlib import Path
 
 from runtime_tools import tool_path
+from audio_tempo import tempo_filter
 
 SAMPLE_RATE = 48000
 MIX_VERSION = 1
@@ -26,9 +27,9 @@ def checked_gain(value, maximum, name):
 def settings_values(settings, assets, regular_path, mode='mix'):
     if not isinstance(settings, dict) or not isinstance(assets, dict):
         raise ValueError('音频设置或素材无效')
-    voice = checked_gain(settings.get('voiceVolume', 1), 2, '配音音量')
-    volume = checked_gain(settings.get('volume', .15), 1, '音乐音量')
-    speed = checked_gain(settings.get('musicSpeed', 1), 4, '音乐倍速')
+    voice = checked_gain(settings.get('voiceVolume', 1), 5, '配音音量')
+    volume = checked_gain(settings.get('volume', .15), 5, '音乐音量')
+    speed = checked_gain(settings.get('musicSpeed', 1), 16, '音乐倍速')
     fade = checked_gain(settings.get('musicFadeOut', 1.5), 5, '音乐淡出')
     if speed < .5 or type(settings.get('music', False)) is not bool:
         raise ValueError('音乐启用配置或倍速无效')
@@ -107,8 +108,7 @@ def mix(prepared, settings, assets, output, total_samples, regular_path, mode='m
     effective_fade = min(fade, total_samples / SAMPLE_RATE) if music else None
     if music:
         command += ['-stream_loop', '-1', '-i', str(music)]
-        # Every tempo stage stays <=2: legacy speeds through 4x remain usable.
-        tempo = f'atempo={min(speed, 2):.15g},atempo={max(speed / 2, 1):.15g}'
+        tempo = tempo_filter(speed)
         fade_filter = (f',afade=t=out:st={total_samples / SAMPLE_RATE - effective_fade:.15g}:d={effective_fade:.15g}'
                        if effective_fade else '')
         chains.append(f'[1:a]aformat=sample_rates=48000:channel_layouts=mono,{tempo},volume={music_gain:.15g},'

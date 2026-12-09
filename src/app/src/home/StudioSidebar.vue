@@ -1,12 +1,13 @@
 <script setup>
 import StudioIcon from '../StudioIcon.vue';
+import brandIcon from '../assets/chengying-icon.svg';
 defineProps({ page: String, disabled: Boolean, processing: Boolean });
 defineEmits(['navigate']);
 </script>
 
 <template>
   <aside class="stage1-sidebar" aria-label="主导航">
-    <div class="stage1-brand"><span class="stage1-brand-mark"><StudioIcon name="logo" :size="26"/></span><div><strong>视频生产</strong><small>VIDEO STUDIO</small></div></div>
+    <div class="stage1-brand"><img class="stage1-brand-mark" :src="brandIcon" alt="成映连帧标志"/><div><strong>成映</strong><small>CHENGYING</small></div></div>
     <nav class="stage1-navigation">
       <button type="button" :class="{ active: !['library', 'settings'].includes(page) }" :aria-current="!['library', 'settings'].includes(page) ? 'page' : undefined" :disabled="disabled" @click="$emit('navigate', 'tasks')"><StudioIcon name="home" :size="21"/><span>首页</span></button>
       <button type="button" :class="{ active: page === 'library' }" :aria-current="page === 'library' ? 'page' : undefined" :disabled="disabled || processing" @click="$emit('navigate', 'library')"><StudioIcon name="library" :size="21"/><span>素材库</span></button>
@@ -19,7 +20,7 @@ defineEmits(['navigate']);
 <style scoped>
 .app > .stage1-sidebar { position:sticky; top:0; align-self:flex-start; width:192px; height:100dvh; flex:none; display:flex; flex-direction:column; padding:24px 14px; background:var(--v12-glass-regular); backdrop-filter:blur(var(--v12-blur-glass)); border-right:1px solid var(--v12-border); color:var(--v12-text-primary); }
 .stage1-brand { display:flex; align-items:center; gap:10px; min-height:48px; padding-inline:5px; }
-.stage1-brand-mark { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:50%; background:var(--v12-primary); color:var(--v12-text-primary); }
+.stage1-brand-mark { display:block; flex:none; width:40px; height:40px; border-radius:12px; }
 .stage1-brand strong { display:block; white-space:nowrap; color:var(--v12-text-primary); font-size:20px; font-weight:700; line-height:1.3; }
 .stage1-brand small { display:block; margin-top:3px; color:var(--v12-text-secondary); font-size:8px; letter-spacing:.05em; }
 .stage1-navigation { display:flex; flex-direction:column; gap:8px; margin-top:36px; }

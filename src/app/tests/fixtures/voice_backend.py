@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fixture', required=True, type=Path)
     parser.add_argument('--root', required=True, type=Path)
-    parser.add_argument('action', choices=['list', 'preview'])
+    parser.add_argument('action', choices=['list', 'preview', 'music-preview'])
     parser.add_argument('--voice', default='zh-CN-XiaoxiaoNeural')
     parser.add_argument('--provider', default='edge', choices=['edge'])
     parser.add_argument('--rate', type=float, default=1.0)
@@ -19,6 +19,14 @@ def main():
     parser.add_argument('--stdin', action='store_true')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.action == 'music-preview':
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from audio_tempo import music_preview
+        request = json.loads(sys.stdin.buffer.read().decode('utf-8'))
+        if not Path(request['source']).resolve().is_relative_to(args.root.resolve()) or not args.output.resolve().is_relative_to(args.root.resolve()):
+            raise ValueError('Music preview must remain isolated')
+        music_preview(request['source'], args.output, request['volume'], request['speed'], request['fadeOut'])
+        return
     if args.stdin:
         request = json.load(sys.stdin)
         args.voice, args.rate = request['voice'], request['rate']

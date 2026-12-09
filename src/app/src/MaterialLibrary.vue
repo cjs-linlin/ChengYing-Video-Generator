@@ -34,6 +34,7 @@ const type=ref(tabs.some(tab=>tab.id===props.initialTab)?props.initialTab:'templ
 const loading=ref(false),saving=ref(false),mutating=ref(false),assetBusy=ref(false),musicBusy=ref(false),editing=ref(false),editId=ref(null),editRevision=ref(null),name=ref('');
 const draft=reactive({}),templateSettings=reactive(newTemplate()),selectedPreset=ref(''),imageFilter=ref('all'),notice = feedbackRef(''),error = feedbackRef(''),previewWarning = feedbackRef(''),baseline=ref('');
 const selectedMusic=ref(false),musicPreview=ref(''),voicePreview=ref(''),previewBusy=ref(false),voiceAudio=ref(null),musicAudio=ref(null),editorVersion=ref(0);
+const musicRenderedPreview=ref('');
 const connections=ref([]),connectionsOpen=ref(false),connectionsWarning=ref('');let connectionListRequest=0;
 const coverPreviewPlatform=ref('xiaohongshu'),renderedCover=ref(''),coverRenderBusy=ref(false),coverRenderError=ref('');
 let disposed=false,voiceRequest=0,musicRequest=0,fontRequest=0,listRequest=0,coverRevision=0,coverTimer=null,coverRunning=false,previewFace=null;
@@ -46,7 +47,8 @@ const current=computed(()=>isTemplate.value?data.value.templates:data.value.conf
 const presetOptions=computed(()=>data.value.configs.filter(item=>item.type===activeSection.value));
 const images=computed(()=>data.value.images.filter(item=>imageFilter.value==='all'||item.category===imageFilter.value));
 const currentPage=ref(1),listAudio=ref(null),listAudioUrl=ref(''),listAuditionBusy=ref(false),auditioningId=ref(''),imagePreview=ref(null);
-let listAuditionRequest=0;
+let listAuditionRequest=0,listMusicRequestId=null,editorMusicRequestId=null;
+function releaseMusicPreview(which){const id=which==='list'?listMusicRequestId:editorMusicRequestId;if(which==='list')listMusicRequestId=null;else editorMusicRequestId=null;if(id)window.studio.releaseLibraryMusic(id).catch(()=>{});}
 const listItems=computed(()=>type.value==='images'?images.value:current.value);
 const pageCount=computed(()=>Math.max(1,Math.ceil(listItems.value.length/8)));
 const visibleItems=computed(()=>listItems.value.slice((currentPage.value-1)*8,currentPage.value*8));
@@ -54,7 +56,7 @@ watch(pageCount,count=>{currentPage.value=Math.min(currentPage.value,count);},{f
 watch([type,imageFilter],()=>{currentPage.value=1;});
 watch(musicFilter,()=>{currentPage.value=1;});
 watch([type,currentPage,imageFilter],invalidateListAudio);
-function invalidateListAudio(){listAuditionRequest++;listAuditionBusy.value=false;auditioningId.value='';listAudioUrl.value='';listAudio.value?.pause();}
+function invalidateListAudio(){releaseMusicPreview('list');listAuditionRequest++;listAuditionBusy.value=false;auditioningId.value='';listAudioUrl.value='';listAudio.value?.pause();}
 function selectItem(item){if(locked.value)return;if(type.value==='images'){if(!item.missing)imagePreview.value=item;}else if(isTemplate.value)edit(item);else if(!item.unavailableReason&&!item.missingAssets?.length)emit('use',item);}
 function listUnavailable(item){return type.value==='images'?item.missing:isTemplate.value?templateUnavailable(item):!!(item.unavailableReason||item.missingAssets?.length);}
 function listStatus(item){return type.value==='images'?(item.missing?'文件缺失':''):isTemplate.value?(templateUnavailable(item)?templateIssue(item):''):item.unavailableReason|| (item.missingAssets?.length?'素材缺失':'');}
@@ -63,8 +65,9 @@ function listAuditionDisabled(item,kind){const settings=isTemplate.value?item.se
 async function auditionListItem(item,kind){
  if(listAuditionDisabled(item,kind))return;invalidateListAudio();stopAudio();const request=++listAuditionRequest;listAuditionBusy.value=true;auditioningId.value=item.id;error.value='';
  const settings=isTemplate.value?item.settings[kind]:item.settings;
+ const musicId=kind==='music'?crypto.randomUUID():null;if(musicId)listMusicRequestId=musicId;
  const valid=()=>!disposed&&!editing.value&&request===listAuditionRequest;
- try{let url=item.previewUrl;if(kind==='voice'){const result=await window.studio.previewVoice(settings.voice,settings.rate,ttsProfileFromVoice(settings));if(!valid())return;if(result.error)throw new Error(result.error);url=result.url;}if(!url)throw new Error('试听文件不可用');listAudioUrl.value=url;await nextTick();if(!valid())return;listAudio.value.volume=kind==='music'?Math.max(0,Math.min(1,settings.volume)):1;listAudio.value.playbackRate=kind==='music'?settings.speed:1;listAudio.value.preservesPitch=true;await listAudio.value.play();}
+ try{const result=kind==='voice'?await window.studio.previewVoice(settings.voice,settings.rate,ttsProfileFromVoice(settings)):await window.studio.previewLibraryMusic({id:musicId,url:item.previewUrl,volume:settings.volume,speed:settings.speed,fadeOut:settings.fadeOut ?? 1.5});if(!valid())return;if(result.error)throw new Error(result.error);if(!result.url)throw new Error('试听文件不可用');listAudioUrl.value=result.url;await nextTick();if(!valid())return;listAudio.value.volume=1;listAudio.value.playbackRate=1;await listAudio.value.play();}
  catch(e){if(valid()){error.value='试听失败：'+e.message;auditioningId.value='';}}
  finally{if(valid())listAuditionBusy.value=false;}
 }
@@ -84,7 +87,7 @@ watch(dirty,value=>emit('dirty',value));
 function alive(version){return !disposed&&editing.value&&version===editorVersion.value;}
 function stopAudio(){for(const player of [voiceAudio.value,musicAudio.value,listAudio.value])if(player){player.pause();try{player.currentTime=0;}catch{}}}
 function positionPreviewFrame(event){const player=event.target;try{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.min(.05,player.duration/2);}catch{}}
-function invalidateEditor(){invalidateListAudio();editorVersion.value++;voiceRequest++;musicRequest++;fontRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
+function invalidateEditor(){releaseMusicPreview('editor');musicRenderedPreview.value='';invalidateListAudio();editorVersion.value++;voiceRequest++;musicRequest++;fontRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
 function finishEdit(){editing.value=false;invalidateEditor();baseline.value='';emit('dirty',false);}
 async function confirmLeave(){
  if(locked.value)return false;if(!dirty.value)return true;const version=editorVersion.value;
@@ -207,17 +210,18 @@ async function previewVoice(){
  try{const result=await window.studio.previewVoice(settings.voice,settings.rate,ttsProfileFromVoice(settings));if(!alive(version)||request!==voiceRequest)return;if(result.error)throw new Error(result.error);voicePreview.value=result.url;await nextTick();if(!alive(version)||request!==voiceRequest)return;await voiceAudio.value?.play();if(!alive(version)||request!==voiceRequest)return;}
  catch(e){if(alive(version)&&request===voiceRequest)previewWarning.value=e.message||'配音试听暂不可用。';}finally{if(!disposed&&version===editorVersion.value&&request===voiceRequest)previewBusy.value=false;}
 }
-async function syncMusic(){
- const version=editorVersion.value;await nextTick();if(!alive(version)||!musicAudio.value)return;
- musicAudio.value.volume=Math.max(0,Math.min(1,music.value.volume));musicAudio.value.playbackRate=music.value.speed;musicAudio.value.preservesPitch=true;
-}
+function syncMusic(){releaseMusicPreview('editor');musicAudio.value?.pause();musicRenderedPreview.value='';}
 async function playMusic(){
- if(locked.value||!musicPreview.value)return;const version=editorVersion.value,request=++musicRequest;stopAudio();previewWarning.value='';
- try{await syncMusic();if(!alive(version)||request!==musicRequest)return;await musicAudio.value?.play();if(!alive(version)||request!==musicRequest)return;}
- catch(e){if(alive(version)&&request===musicRequest)previewWarning.value=e.message||'音乐试听暂不可用。';}
+ if(locked.value||previewBusy.value||!musicPreview.value)return;const version=editorVersion.value,request=++musicRequest;stopAudio();previewWarning.value='';previewBusy.value=true;
+ releaseMusicPreview('editor');const id=crypto.randomUUID();editorMusicRequestId=id;
+ const settings={url:musicPreview.value,volume:music.value.volume,speed:music.value.speed,fadeOut:music.value.fadeOut ?? 1.5},signature=JSON.stringify(settings);
+ const valid=()=>alive(version)&&request===musicRequest&&signature===JSON.stringify({url:musicPreview.value,volume:music.value.volume,speed:music.value.speed,fadeOut:music.value.fadeOut ?? 1.5});
+ try{const result=await window.studio.previewLibraryMusic({id,...settings});if(!valid())return;if(result.error)throw new Error(result.error);musicRenderedPreview.value=result.url;await nextTick();if(!valid())return;await musicAudio.value?.play();}
+ catch(e){if(valid())previewWarning.value=e.message||'音乐试听暂不可用。';}
+ finally{if(alive(version)&&request===musicRequest)previewBusy.value=false;}
 }
 watch(()=>[voice.value?.voice,voice.value?.rate,voice.value?.provider,voice.value?.connectionId],()=>{voiceRequest++;previewBusy.value=false;voicePreview.value='';stopAudio();},{flush:'sync'});
-watch(()=>[music.value.volume,music.value.speed,musicPreview.value,editing.value],syncMusic);
+watch(()=>[music.value.volume,music.value.speed,music.value.fadeOut,musicPreview.value,editing.value],syncMusic);
 const sampleTitleStyle=computed(()=>{
  const settings=cover.value,color=/^#[0-9a-f]{6}$/i.test(settings.titleColor||'')?settings.titleColor:'#161616',rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),light='#'+rgb.map(c=>Math.round(c*.45+255*.55).toString(16).padStart(2,'0')).join('');
  const shadow={plain:'none',shadow:'2px 2px 2px #0009',stereo:'3px 3px #1e2326',double:'-2px 0 #00b7ca, 2px 0 #ef4a6a',gradient:'none'};
@@ -322,7 +326,7 @@ useToastFeedback(previewWarning, { type: 'warning', enabled: editing });
         </div>
         <div v-if="(isTemplate && activeSection==='music') || type==='music'" class="preview-block sound-block">
           <div class="sound-illustration" aria-hidden="true"><StudioIcon name="music" :size="52"/><div class="sample-wave"><i v-for="(height,index) in [26,40,32,50,36,64,44,28,50,60,38,56,26,42,66,32,24,38,56,30]" :key="index" :style="{height:height+'%'}"></i></div></div><strong class="sound-title">{{ music.enabled?'背景音乐':'不使用背景音乐' }}</strong><p class="sample-script">{{ music.enabled?'音量 '+Math.round(music.volume*100)+'%':'' }}</p>
-          <div class="sound-preview"><el-button type="primary" :disabled="locked || !musicPreview" @click="playMusic"><StudioIcon name="play" :size="16"/>试听音乐</el-button><audio v-if="musicPreview" ref="musicAudio" :src="musicPreview" controls @loadedmetadata="syncMusic"/></div>
+          <div class="sound-preview"><el-button type="primary" :disabled="locked || !musicPreview" :loading="previewBusy" @click="playMusic"><StudioIcon name="play" :size="16"/>试听音乐</el-button><audio v-if="musicRenderedPreview" ref="musicAudio" :src="musicRenderedPreview" controls/></div>
         </div>
       </div>
     </section>

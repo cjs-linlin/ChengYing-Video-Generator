@@ -51,7 +51,7 @@ function roundEven(value) {
 function canonicalNarrationRequest(input) {
   const selection = requireImplemented(input?.tts);
   const text = normalizeText(input?.text), voice = input?.voice, rate = input?.rate;
-  if (!text || text.length > 30000 || typeof voice !== 'string' || !voice.trim() || voice.length > 200 || /[\x00-\x1f\x7f-\x9f]/.test(voice) || selection.provider === 'edge' && !EDGE_VOICE.test(voice) || !Number.isFinite(rate) || rate < .75 || rate > 1.5) throw projectError('口播、音色或语速无效。');
+  if (!text || text.length > 30000 || typeof voice !== 'string' || !voice.trim() || voice.length > 200 || /[\x00-\x1f\x7f-\x9f]/.test(voice) || selection.provider === 'edge' && !EDGE_VOICE.test(voice) || !Number.isFinite(rate) || rate < .75 || rate > 16) throw projectError('口播、音色或语速无效。');
   const actualVoice = selection.provider === 'connection' && SILICON_VOICES.includes(voice) ? `${selection.model}:${voice}` : voice;
   const request = {version:1,provider:selection.provider === 'edge' ? 'edge' : 'siliconflow',providerVersion:1,text,voice:actualVoice,ratePercent:roundEven((rate-1)*100),sampleRate:48000,channels:1,sampleFormat:'s16le',eventVersion:1};
   if (selection.provider === 'edge' && selection.pitch) request.pitchHz = selection.pitch;

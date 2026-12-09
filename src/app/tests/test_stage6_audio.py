@@ -155,7 +155,7 @@ class Stage6AudioTests(unittest.TestCase):
             plan = {**base, **change}
             with self.assertRaises(ValueError):
                 media.validate_audio_plan(plan)
-        for key, value in (('voiceVolume', 2.01), ('voiceVolume', True), ('volume', 1.01), ('musicSpeed', .4), ('musicFadeOut', 5.1)):
+        for key, value in (('voiceVolume', 5.01), ('voiceVolume', True), ('volume', 5.01), ('musicSpeed', .4), ('musicFadeOut', 5.1)):
             plan = copy.deepcopy(base)
             plan['settings'][key] = value
             with self.assertRaises(ValueError):

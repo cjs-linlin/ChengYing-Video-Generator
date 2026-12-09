@@ -1,4 +1,5 @@
 """Single-clip media proof of concept; original assets remain untouched."""
+from audio_tempo import tempo_filter
 import argparse
 import asyncio
 import json
@@ -235,16 +236,16 @@ def main():
     video, source, out = a.video.resolve(strict=True), a.text.resolve(strict=True), a.output.resolve()
     text = source.read_text(encoding='utf-8-sig').strip()
     bgm = a.bgm.resolve(strict=True) if a.bgm else None
-    if not math.isfinite(a.bgm_volume) or not 0 <= a.bgm_volume <= 1:
-        raise ValueError('背景音乐音量必须在 0–1 之间')
-    if not math.isfinite(a.bgm_speed) or not 0.5 <= a.bgm_speed <= 4:
-        raise ValueError('背景音乐速度必须在 0.5–4 倍之间')
+    if not math.isfinite(a.bgm_volume) or not 0 <= a.bgm_volume <= 5:
+        raise ValueError('背景音乐音量必须在 0–5 之间')
+    if not math.isfinite(a.bgm_speed) or not 0.5 <= a.bgm_speed <= 16:
+        raise ValueError('背景音乐速度必须在 0.5–16 倍之间')
     if not math.isfinite(a.music_fade_out) or not 0 <= a.music_fade_out <= 5:
         raise ValueError('背景音乐淡出必须在0–5秒之间')
     if not text:
         raise ValueError('口播稿为空')
-    if not math.isfinite(a.rate) or not 0.75 <= a.rate <= 1.5:
-        raise ValueError('语速须在 0.75–1.5 之间')
+    if not math.isfinite(a.rate) or not 0.75 <= a.rate <= 16:
+        raise ValueError('语速须在 0.75–16 之间')
     if out.exists():
         raise ValueError('输出目录已存在，请指定新的目录')
     if a.subtitle_mask_mode and (not re.fullmatch(r'#[0-9a-fA-F]{6}', a.subtitle_mask_color) or not math.isfinite(a.subtitle_mask_opacity) or not 0 <= a.subtitle_mask_opacity <= 100):
@@ -278,7 +279,7 @@ def main():
     command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(video), '-i', str(synthesis.audio_path)]
     if bgm:
         # Chaining avoids atempo > 2 skipping samples while reaching up to 4x.
-        tempo = f'atempo={min(a.bgm_speed, 2.0)},atempo={max(a.bgm_speed / 2.0, 1.0)}'
+        tempo = tempo_filter(a.bgm_speed)
         command += ['-stream_loop', '-1', '-i', str(bgm)]
     if custom_mask:
         # This generated list only contains constant local PNG names. safe=0

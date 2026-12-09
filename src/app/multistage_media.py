@@ -1,4 +1,5 @@
 """Execute a Node-owned sample/frame plan; this module never requests TTS."""
+from audio_tempo import tempo_filter
 import argparse
 import json
 import math
@@ -223,7 +224,7 @@ def render_legacy(plan, output):
     music_fade_out = number(settings.get('musicFadeOut', 1.5))
     if music_fade_out > 5:
         raise ValueError('背景音乐淡出必须在0–5秒之间')
-    if music and (not .5 <= number(music_speed, True) <= 4 or not 0 <= number(music_volume) <= .5):
+    if music and (not .5 <= number(music_speed, True) <= 16 or not 0 <= number(music_volume) <= 5):
         raise ValueError('背景音乐参数无效')
     output = Path(output).absolute()
     if output.exists():
@@ -287,7 +288,7 @@ def render_legacy(plan, output):
         video_chain += ',' + subtitle_filter(settings)
     chains.append(video_chain + ',format=yuv420p[v]')
     if music:
-        tempo = f'atempo={min(music_speed, 2)},atempo={max(music_speed / 2, 1)}'
+        tempo = tempo_filter(music_speed)
         music_fade = min(music_fade_out, plan['totalSamples'] / SAMPLE_RATE)
         fade_filter = f",afade=t=out:st={max(0, plan['totalSamples'] / SAMPLE_RATE - music_fade):.12f}:d={music_fade:.12f}" if music_fade else ''
         chains.append(f'[2:a]{tempo},volume={music_volume}{fade_filter}[music];[1:a][music]amix=inputs=2:duration=first:normalize=0[a]')

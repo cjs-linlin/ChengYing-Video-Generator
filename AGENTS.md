@@ -6,6 +6,14 @@
 
 ## 项目约定
 
+- 最新2026-12-09：用户明确授权将已验收成映正式安装并上传指定公开空仓库 `https://github.com/cjs-linlin/ChengYing-Video-Generator`。本轮沿当前feat/ui-stage7-delivery收尾，授权本地提交及push该功能分支，不合并main、不改写历史/删分支；此前“目标待指定/不覆盖正式包”为历史边界，现按本条安装授权执行。未找到旧NSIS登记/快捷方式，目标当前用户Programs/成映，安装不搬迁或清理用户数据。见docs/tasks/chengying-install-upload.md。
+
+- 本轮安装结果：NSIS构建及/currentuser安装均退出0；固定Programs/成映已登记「成映0.2.0」，桌面与开始菜单目标已验证。326个负载文件与验收包相同，529个正式/隔离资料文件核对无新增缺失或JSON变化。固定安装EXE以新隔离profile隐藏验证通过并退出0；不裸启动正式库。提交及远端状态以Git实际记录为准，保留原11条隔离任务，不迁入正式库。
+
+- 最新重启2026-12-08：用户再次明确要求关闭旧验收后重启。旧验收35724已正常退出；首次成映47580受启动器Hidden模式影响无可见窗口，用户再次授权重启后已清理该自有后台残留，以Normal模式打开唯一成映窗口PID27352/句柄2626424。原manual隔离profile继续使用，11任务保留、meta/task哈希不变；临时启动器同步修正Normal，未动正式数据或业务代码。重启证明在src/app/tests/.cache/chengying-restart-proof.json。Computer Use只用于本任务窗口选择/关闭/显示，用户中途Esc时已停止，收到新的明确重启指令后才恢复。
+
+- 最新2026-12-08：用户选定品牌「成映 / CHENGYING」及A连帧标志并明确启动实现；当前仍接续 `feat/ui-stage7-delivery` 的阶段7反馈（基线c045434），未提交合并push。品牌、标题/封面直接打开任务、新工程标签默认关、双500%音量及双16倍速度已实施，见 `docs/tasks/chengying-brand-audio.md`。Node204/204、Python89/89及追加短词专项4/4、隐藏UI6项、真实冻结Edge长短句/缓存/成片验证、独立复审通过。独立临时包 `C:/Users/陈俊森/AppData/Local/Temp/chengying-preview-3408db16-c0b0-4b4a-9578-e7d7680d4174/启动成映.cmd` 显式沿用原隔离manual profile，现11任务目录保留，不恢复用户删除项。仅运行自有隐藏测试实例；未关闭用户窗口或覆盖正式包。待人工验收，GitHub目标仍待用户指定。
+
 - 2026-12-08用户明确要求上传GitHub：授权将当前阶段7交付与修复提交到独立分支并上传，不据此合并main或发布正式安装包。上传前核对源码/历史，缓存、任务、密钥、构建包未进入候选；8个既有提交中的643个文本blob扫描无实际密钥（旧测试记录task-UUID误匹配已排除）。GitHub账号为cjs-linlin，本地尚无remote；shipin经核对是另一录屏项目，不擅自复用。已向用户询问新建私有short-video-studio或指定地址，目标确认前不配置远程或上传。
 
 - 最新2026-12-08：同stage7分支修发布页只播原片无配音，改受控完整低清muxed预览（真实稿件/BGM/变速/字幕/标签/转场），独立生命周期及原片选帧时钟。新增FFmpeg真实帧数/核验反馈；用户长等任务已completed，未证UI死锁。详见docs/tasks/ui-stage7-publish-audio.md及独立review。全量Node199/Python86、末端选帧增量19、最终源码UI4/真实Edge打包13通过；P3恢复后原片时长/尺寸可能待解析如实记录。最新隔离包C:/Users/陈俊森/AppData/Local/Temp/short-video-publish-fixed-2bdf6a5c-2d5f-4f87-8a00-1dd01ed806be，已显式复用原manual profile启动PID35724唯一窗口；9份meta哈希不变，10任务目录保留。未提交/合并/push、未覆盖正式包/数据。下条重启旧PID37660为沿革。

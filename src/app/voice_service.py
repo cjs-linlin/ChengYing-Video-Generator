@@ -7,11 +7,12 @@ import re
 import sys
 from pathlib import Path
 from tts_provider import get_provider
+from audio_tempo import music_preview
 
 
 async def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['list', 'preview'])
+    parser.add_argument('action', choices=['list', 'preview', 'music-preview'])
     parser.add_argument('--provider', default='edge')
     parser.add_argument('--voice', default='')
     parser.add_argument('--rate', type=float, default=1.0)
@@ -19,6 +20,14 @@ async def main():
     parser.add_argument('--stdin', action='store_true', dest='read_stdin')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.action == 'music-preview':
+        if not args.read_stdin or not args.output:
+            raise ValueError('音乐试听请求无效')
+        data = json.loads(sys.stdin.buffer.read().decode('utf-8'))
+        if not isinstance(data, dict) or set(data) != {'source', 'volume', 'speed', 'fadeOut'}:
+            raise ValueError('音乐试听请求无效')
+        await asyncio.to_thread(music_preview, data['source'], args.output, data['volume'], data['speed'], data['fadeOut'])
+        return
     if args.read_stdin:
         # Do not let frozen Windows' default pipe encoding corrupt the request.
         data = json.loads(sys.stdin.buffer.read().decode('utf-8'))
@@ -37,7 +46,7 @@ async def main():
         data = await asyncio.wait_for(provider.list_voices(), timeout=20)
         print(json.dumps(data, ensure_ascii=False))
     else:
-        if (not args.voice.strip() or not math.isfinite(args.rate) or not 0.75 <= args.rate <= 1.5 or not args.output
+        if (not args.voice.strip() or not math.isfinite(args.rate) or not 0.75 <= args.rate <= 16 or not args.output
                 or provider.id == 'edge' and not re.fullmatch(r'(?:zh|wuu|yue)-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*Neural', args.voice)):
             raise ValueError('无效的音色或语速')
         await asyncio.wait_for(provider.preview(args.voice, args.rate, args.output), timeout=45)

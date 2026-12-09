@@ -140,7 +140,7 @@ test('旧单项图片迁移可重复执行，不改写旧文件，缺失时提�
 
 test('配置范围、未知字段和图片引用均经过校验', async t => {
   const { lib } = await fixture(t);
-  await assert.rejects(lib.saveConfig({ type: 'voice', name: '超速', settings: { rate: 2 } }), /参数无效/);
+  await assert.rejects(lib.saveConfig({ type: 'voice', name: '超速', settings: { rate: 16.01 } }), /参数无效/);
   await assert.rejects(lib.saveConfig({ type: 'cover', name: '未知', settings: { accidental: true } }), /不支持/);
   await assert.rejects(lib.saveConfig({ type: 'subtitle', name: '空图片', settings: { maskMode: 'image' } }), /参数无效/);
   const item = await lib.saveConfig({ type: 'cover', name: '默认', settings: {} });

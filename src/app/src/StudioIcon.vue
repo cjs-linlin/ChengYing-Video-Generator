@@ -1,4 +1,5 @@
 <script setup>
+import brandIcon from './assets/chengying-icon.svg';
 defineProps({
   name: { type: String, default: 'video' },
   size: { type: [Number, String], default: 24 }
@@ -32,10 +33,7 @@ defineProps({
     <path v-else-if="name === 'star'" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
     <g v-else-if="name === 'volume'"><path d="M4 9h4l5-4v14l-5-4H4V9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g>
     <g v-else-if="name === 'upload'"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></g>
-    <g v-else-if="name === 'logo'">
-      <circle cx="12" cy="12" r="1.2" />
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" />
-    </g>
+    <image v-else-if="name === 'logo'" :href="brandIcon" width="24" height="24"/>
     <g v-else-if="name === 'video'">
       <rect x="2.7" y="5.5" width="13" height="13" rx="1.7" />
       <path d="m15.7 9 5.6-3v12l-5.6-3M6 8.5h4" />

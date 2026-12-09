@@ -8,7 +8,7 @@
 
 - 最新2026-12-09：用户明确授权将已验收成映正式安装并上传指定公开空仓库 `https://github.com/cjs-linlin/ChengYing-Video-Generator`。本轮沿当前feat/ui-stage7-delivery收尾，授权本地提交及push该功能分支，不合并main、不改写历史/删分支；此前“目标待指定/不覆盖正式包”为历史边界，现按本条安装授权执行。未找到旧NSIS登记/快捷方式，目标当前用户Programs/成映，安装不搬迁或清理用户数据。见docs/tasks/chengying-install-upload.md。
 
-- 本轮安装结果：NSIS构建及/currentuser安装均退出0；固定Programs/成映已登记「成映0.2.0」，桌面与开始菜单目标已验证。326个负载文件与验收包相同，529个正式/隔离资料文件核对无新增缺失或JSON变化。固定安装EXE以新隔离profile隐藏验证通过并退出0；不裸启动正式库。提交及远端状态以Git实际记录为准，保留原11条隔离任务，不迁入正式库。
+- 本轮交付结果：NSIS构建及/currentuser安装均退出0；固定Programs/成映已登记「成映0.2.0」，桌面与开始菜单目标已验证。326个负载文件与验收包相同，529个正式/隔离资料文件核对无新增缺失或JSON变化。固定安装EXE以新隔离profile隐藏验证通过并退出0；不裸启动正式库。源码检查点b93b42a已上传指定origin的feat/ui-stage7-delivery，远端SHA一致；该分支为GitHub默认分支，本地main仍60ac3fc未合并。最终提交以Git实际记录为准，保留原11条隔离任务，不迁入正式库。
 
 - 最新重启2026-12-08：用户再次明确要求关闭旧验收后重启。旧验收35724已正常退出；首次成映47580受启动器Hidden模式影响无可见窗口，用户再次授权重启后已清理该自有后台残留，以Normal模式打开唯一成映窗口PID27352/句柄2626424。原manual隔离profile继续使用，11任务保留、meta/task哈希不变；临时启动器同步修正Normal，未动正式数据或业务代码。重启证明在src/app/tests/.cache/chengying-restart-proof.json。Computer Use只用于本任务窗口选择/关闭/显示，用户中途Esc时已停止，收到新的明确重启指令后才恢复。
 

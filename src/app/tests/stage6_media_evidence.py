@@ -70,9 +70,14 @@ def inspect_label_boundaries(plan, target):
         if not (target / f'label-{index:03d}.png').exists():
             continue
         with Image.open(target / f'label-{index:03d}.png') as label:
-            masks.append({(x, y) for y in range(round(height * .05), round(height * .18))
-                          for x in range(round(width * .04), round(width * .5))
-                          if all(value > 220 for value in label.getpixel((x, y)))})
+            # Locate the actual new centered cream badge, then compare its
+            # dark glyphs. No old top-left ROI or white-on-black assumption.
+            label = label.convert('RGBA')
+            bounds = label.getchannel('A').getbbox()
+            assert bounds, 'Missing stage label raster'
+            masks.append({(x, y) for y in range(bounds[1], bounds[3])
+                          for x in range(bounds[0], bounds[2])
+                          if label.getpixel((x, y))[3] > 200 and max(label.getpixel((x, y))[:3]) < 120})
             label_ids.append(index)
     union = set.union(*masks)
     x0, y0 = min(x for x, _ in union), min(y for _, y in union)
@@ -92,7 +97,7 @@ def inspect_label_boundaries(plan, target):
     rows = []
     for position, frame in enumerate(frames):
         block = raw[position * size:(position + 1) * size]
-        actual = {(x, y) for x, y in union if min(block[((y - y0) * crop_width + x - x0) * 3:((y - y0) * crop_width + x - x0) * 3 + 3]) > 200}
+        actual = {(x, y) for x, y in union if max(block[((y - y0) * crop_width + x - x0) * 3:((y - y0) * crop_width + x - x0) * 3 + 3]) < 130}
         errors = [len(actual ^ mask) for mask in masks]
         selected = label_ids[min(range(len(errors)), key=errors.__getitem__)]
         expected = next(index for index, stage in enumerate(plan['stages']) if stage['startFrame'] <= frame < stage['endFrame'])

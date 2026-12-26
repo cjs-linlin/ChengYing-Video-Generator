@@ -16,7 +16,7 @@ export function newStage() {
 }
 
 export function newProject() {
-  return { version: 2, showTags: false, tagPosition: 'left', stages: [newStage()] };
+  return { version: 2, showTags: false, tagPosition: 'center', stages: [newStage()] };
 }
 
 export function upgradeProject(input) {

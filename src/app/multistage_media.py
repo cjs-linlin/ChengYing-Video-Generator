@@ -19,6 +19,7 @@ from subtitle_timing import to_srt
 from stage6_audio import mix as mix_audio, settings_values as audio_settings, copy_window, pcm_facts
 from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_chunks, chunks_for
 from encoder_progress import encode_with_progress
+from caption_layout import caption_char_limit, split_timed_cues, stage_tag_top
 
 SAMPLE_RATE = 48000
 FPS = 30
@@ -91,7 +92,18 @@ def video_facts(file):
     width, height = stream.get('width'), stream.get('height')
     if not duration or duration <= 0 or not width or not height:
         raise ValueError('视频流有效时长或画面尺寸无效')
-    return {'version': 1, 'duration': duration, 'width': width, 'height': height, 'streamIndex': stream['index']}
+    try:
+        sar = float(Fraction(stream.get('sample_aspect_ratio', '1:1').replace(':', '/')))
+        if not math.isfinite(sar) or sar <= 0: sar = 1
+    except (ValueError, ZeroDivisionError):
+        sar = 1
+    rotation = next((row.get('rotation', 0) for row in stream.get('side_data_list', []) if 'rotation' in row), stream.get('tags', {}).get('rotate', 0))
+    try:
+        rotated = round(float(rotation)) % 180 == 90
+    except (ValueError, TypeError):
+        rotated = False
+    display_width, display_height = (height, width * sar) if rotated else (width * sar, height)
+    return {'version': 1, 'duration': duration, 'width': width, 'height': height, 'displayWidth': display_width, 'displayHeight': display_height, 'streamIndex': stream['index']}
 
 
 def load_artifact(narration, text):
@@ -173,17 +185,15 @@ def concatenate_pcm(prepared, output):
     return count
 
 
-def label_image(text, width, height, position, output, reference_size=None):
+def label_image(text, width, height, position, output, reference_size=None, source_size=None):
     canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(canvas)
     font_path = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'msyhbd.ttc'
-    reference_width, reference_height = reference_size or (width, height)
-    preview_scale = height / reference_height
-    font = ImageFont.truetype(str(font_path), max(1, round(max(18, round(reference_height * .026)) * preview_scale)))
-    spacing = 8 * preview_scale
-    max_width, lines, line = width * .8, [], ''
+    scale = height / 384
+    font = ImageFont.truetype(str(font_path), max(1, round(10 * scale * 4)))
+    px, py, line_height = 6 * scale, 4 * scale, 14 * scale
+    max_width, lines, line = width * .8 - px * 2, [], ''
     for char in text.strip():
-        if char == '\n' or draw.textlength(line + char, font=font) > max_width and line:
+        if char == '\n' or font.getlength(line + char) / 4 > max_width and line:
             lines.append(line)
             line = '' if char == '\n' else char
         else:
@@ -192,14 +202,20 @@ def label_image(text, width, height, position, output, reference_size=None):
         lines.append(line)
     if len(lines) > 6:
         raise ValueError('阶段标签过长，请缩短标签')
-    rendered = '\n'.join(lines)
-    bounds = draw.multiline_textbbox((0, 0), rendered, font=font, spacing=spacing)
-    text_width, text_height, padding = bounds[2] - bounds[0], bounds[3] - bounds[1], max(10, round(reference_width * .016)) * preview_scale
-    box_width, box_height = text_width + padding * 2, text_height + padding * 2
-    x = round(width * .06) if position == 'left' else round((width - box_width) / 2) if position == 'center' else round(width * .94 - box_width)
-    y = round(height * .065)
-    draw.rounded_rectangle((x, y, x + box_width, y + box_height), radius=padding, fill=(20, 20, 20, 195))
-    draw.multiline_text((x + padding - bounds[0], y + padding - bounds[1]), rendered, font=font, fill='white', spacing=spacing)
+    box_width = max((font.getlength(line) / 4 for line in lines), default=0) + px * 2
+    box_height = len(lines) * line_height + py * 2
+    # Legacy left/right values remain valid stored data, but presentation now
+    # follows the confirmed globally centered safe placement for every stage.
+    x = (width - box_width) / 2
+    y = stage_tag_top(width, height, box_height, *(source_size or (None, None)))
+    box = Image.new('RGBA', (max(1, round(box_width * 4)), max(1, round(box_height * 4))))
+    draw = ImageDraw.Draw(box)
+    draw.rounded_rectangle((0, 0, box.width - 1, box.height - 1), radius=6 * scale * 4, fill=(255, 249, 233, 245))
+    ascent, descent = font.getmetrics()
+    baseline = (line_height * 4 - ascent - descent) / 2 + ascent
+    for index, line in enumerate(lines):
+        draw.text(((box.width - font.getlength(line)) / 2, py * 4 + baseline + index * line_height * 4), line, font=font, fill=(37, 41, 43), anchor='ls')
+    canvas.paste(box.resize((max(1, round(box_width)), max(1, round(box_height))), Image.Resampling.LANCZOS), (round(x), round(y)))
     canvas.save(output)
 
 
@@ -235,8 +251,8 @@ def render_legacy(plan, output):
         raise ValueError('实际拼接配音样本数不一致')
     cues = []
     for stage, _paths, events, _facts in prepared:
-        for cue in events['cues']:
-            cues.append({'text': cue['text'], 'start': math.floor((cue['startSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5),
+        for cue in split_timed_cues(events['cues'], caption_char_limit(width, height, settings.get('subtitleSize', 14))):
+            cues.append({'text': cue['text'].strip(), 'start': math.floor((cue['startSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5),
                          'end': math.floor((cue['endSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5)})
     subtitles = settings.get('subtitle', True)
     if subtitles:
@@ -264,7 +280,7 @@ def render_legacy(plan, output):
         segment_command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(source['path'])]
         if plan['showTags']:
             filename = output / f'label-{index:03d}.png'
-            label_image(stage['label'], width, height, plan['tagPosition'], filename)
+            label_image(stage['label'], width, height, plan['tagPosition'], filename, source_size=(facts['displayWidth'], facts['displayHeight']))
             segment_command += ['-loop', '1', '-i', str(filename), '-filter_complex_threads', '1', '-filter_complex',
                 f"[0:{facts['streamIndex']}]{filters}[base];[base][1:v]overlay=0:0:shortest=1[v]", '-map', '[v]']
         else:
@@ -500,9 +516,9 @@ def render_v2(plan, output, boundary=False):
     audio_file = 'audio.wav' if boundary else 'mix.wav'
     if boundary:
         copy_window(output / 'mix.wav', output / audio_file, window['startSample'], window['endSample'])
-    global_cues = [{'text': cue['text'], 'start': math.floor((cue['startSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5),
+    global_cues = [{'text': cue['text'].strip(), 'start': math.floor((cue['startSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5),
                     'end': math.floor((cue['endSample'] + stage['startSample']) * 1000 / SAMPLE_RATE + .5)}
-                   for stage, _, events, _ in prepared for cue in events['cues']]
+                   for stage, _, events, _ in prepared for cue in split_timed_cues(events['cues'], caption_char_limit(width, height, settings.get('subtitleSize', 14)))]
     subtitles = settings.get('subtitle', True)
     mask = (settings.get('subtitleMaskStyle') or {'mode': 'color', 'color': '#000000', 'opacity': 50}) if subtitles and settings.get('subtitleMask', True) else None
     # Keep the global centisecond subtitle phase: render global assets and shift
@@ -524,13 +540,13 @@ def render_v2(plan, output, boundary=False):
     video_chain = f'[0:v]settb=1/{fps},setpts=N'
     if plan['showTags']:
         labels = []
-        for index, (stage, *_) in enumerate(prepared):
+        for index, (stage, _paths, _events, source_facts) in enumerate(prepared):
             start, end = max(stage['startFrame'], window['startFrame']), min(stage['endFrame'], window['endFrame'])
             if end <= start:
                 continue
             filename = f'label-{index:03d}.png'
             reference = OUTPUT_SIZES[settings.get('outputResolution', '1080p')][settings.get('videoAspect', '9:16')]
-            label_image(stage['label'], width, height, plan['tagPosition'], output / filename, reference)
+            label_image(stage['label'], width, height, plan['tagPosition'], output / filename, reference, (source_facts['displayWidth'], source_facts['displayHeight']))
             labels.append((filename, end - start))
         listing = 'ffconcat version 1.0\n' + ''.join(f"file '{name}'\noption framerate {fps}\nduration {frames / fps:.12f}\n" for name, frames in labels)
         listing += f"file '{labels[-1][0]}'\noption framerate {fps}\n"

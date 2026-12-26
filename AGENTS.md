@@ -6,6 +6,8 @@
 
 ## 项目约定
 
+- 当前修复：用户要求标签居中避开顶部安全区、字幕按时序短句淡入淡出，并追加要求验证后直接本机迭代。自e28fb35建立fix/stage-label-subtitle-timing（main旧60ac3fc未合并）。实现/验证完成：Node209、Python93、隐藏UI8、独立媒体3及冻结包运行通过，详见docs/tasks/caption-layout-timing.md。更新包在C:/Users/陈俊森/AppData/Local/Temp/chengying-caption-preview-0j9uqu；当前正式窗口仍开着，已问本次关闭/重启与未生成文案处理确认，未确认不控制窗口或执行替换。用户未授权本轮提交合并/push，前一上传授权不自动扩大到本轮。
+
 - 最新2026-12-09：用户明确授权将已验收成映正式安装并上传指定公开空仓库 `https://github.com/cjs-linlin/ChengYing-Video-Generator`。本轮沿当前feat/ui-stage7-delivery收尾，授权本地提交及push该功能分支，不合并main、不改写历史/删分支；此前“目标待指定/不覆盖正式包”为历史边界，现按本条安装授权执行。未找到旧NSIS登记/快捷方式，目标当前用户Programs/成映，安装不搬迁或清理用户数据。见docs/tasks/chengying-install-upload.md。
 
 - 本轮交付结果：NSIS构建及/currentuser安装均退出0；固定Programs/成映已登记「成映0.2.0」，桌面与开始菜单目标已验证。326个负载文件与验收包相同，529个正式/隔离资料文件核对无新增缺失或JSON变化。固定安装EXE以新隔离profile隐藏验证通过并退出0；不裸启动正式库。源码检查点b93b42a已上传指定origin的feat/ui-stage7-delivery，远端SHA一致；该分支为GitHub默认分支，本地main仍60ac3fc未合并。最终提交以Git实际记录为准，保留原11条隔离任务，不迁入正式库。

@@ -153,9 +153,9 @@ class TightSubtitleMaskTests(unittest.TestCase):
             media_prototype.write_subtitle_assets([{'text':text,'start':0,'end':1000}],root,360,640,size,'bottom',font_name,'white',
                 {'mode':'color','color':'#000000','opacity':60})
             frame_file = root / 'frame.png'
-            self.run_ffmpeg('-f','lavfi','-i','color=c=0xc0c0c0:s=360x640:r=30:d=0.1','-f','concat','-safe','0','-i',root / 'subtitle-mask.ffconcat',
+            self.run_ffmpeg('-f','lavfi','-i','color=c=0xc0c0c0:s=360x640:r=30:d=0.4','-f','concat','-safe','0','-i',root / 'subtitle-mask.ffconcat',
                 '-filter_complex','[0:v][1:v]overlay=0:0:eof_action=pass,ass=subtitle.ass',
-                '-frames:v','1',frame_file,cwd=root)
+                '-ss','0.2','-frames:v','1',frame_file,cwd=root)
             box = media_prototype.subtitle_box_layout(360,640,size,'bottom',text,font_name)
             with Image.open(frame_file) as image:
                 rgb = image.convert('RGB')

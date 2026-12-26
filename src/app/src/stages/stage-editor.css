@@ -78,3 +78,4 @@
 @media(max-width:940px){.stage5-page-toolbar{gap:8px}.stage5-toolbar-tools{gap:4px}.stage5-toolbar-tools .stage5-template{width:150px}.stage5-toolbar-tools>.stage5-icon-button{width:27px;height:27px;min-height:27px}.stage5-style-tiles button{min-height:39px}.stage5-style-tiles button>.studio-icon{width:14px;height:14px;padding:1px}}
 @media(max-height:780px){.stage5-editor{--stage5-rows:minmax(27px,.75fr) minmax(34px,1fr) minmax(64px,1.5fr)}.stage5-timeline{height:250px}}
 @media(max-height:680px){.stage5-timeline{height:244px}}
+.stage5-media-canvas>.stage5-phone-tag{left:50%;right:auto;transform:translateX(-50%);max-width:80%;width:max-content;box-sizing:border-box;padding:calc(4 / 384 * 100cqh) calc(6 / 384 * 100cqh);border-radius:calc(6 / 384 * 100cqh);font:700 calc(10 / 384 * 100cqh)/1.4 "Microsoft YaHei",sans-serif;color:#25292b;background:rgba(255,249,233,.96);white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;pointer-events:none}

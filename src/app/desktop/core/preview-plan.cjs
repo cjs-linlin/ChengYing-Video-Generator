@@ -63,6 +63,6 @@ function previewKey(snapshot,plan,kind) {
   const audio={mixVersion:1,mode:plan.mode,durationBasis:plan.durationBasis||'project',totalSamples:plan.totalSamples,window:plan.window,settings:audioSettings(plan.settings),music:plan.mode==='voice'?null:snapshot.assetHashes.music,
     stages:plan.stages.map(row=>({id:row.id,key:row.narration.key,sampleCount:row.narration.sampleCount,pcm:snapshot.narrations[row.id]?.hashes?.pcm}))};
   if(kind==='audio')return requestKey({version:1,kind,...audio});
-  return requestKey({version:1,renderVersion:1,kind,...audio,project:snapshot.project,settings:plan.settings,fps:plan.fps,width:plan.width,height:plan.height,transitions:plan.transitions,sourceHashes:Object.values(snapshot.sources).map(row=>({token:row.token,sha256:row.sha256})),subtitleMask:snapshot.assetHashes.subtitleMask});
+  return requestKey({version:1,renderVersion:2,kind,...audio,project:snapshot.project,settings:plan.settings,fps:plan.fps,width:plan.width,height:plan.height,transitions:plan.transitions,sourceHashes:Object.values(snapshot.sources).map(row=>({token:row.token,sha256:row.sha256})),subtitleMask:snapshot.assetHashes.subtitleMask});
 }
 module.exports={audioFacts,buildAudioPlan,buildBoundaryPlan,buildPublishPlan,previewKey};

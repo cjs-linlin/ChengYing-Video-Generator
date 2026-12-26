@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Back, CopyDocument, MoreFilled, Right, Scissor, VideoPause, RefreshLeft, RefreshRight, Loading } from '@element-plus/icons-vue';
 import StudioIcon from '../StudioIcon.vue';
 import { voiceLabel } from '../voice-label.js';
@@ -9,7 +9,8 @@ import ProductionTransitions from './ProductionTransitions.vue';
 import { cloneProject, copySource, formatClock, formatSeconds, indexedValue, MAX_STAGES, newStage, pasteSource, projectError, projectMetrics, stageMetrics } from './stage-model.mjs';
 import './stage-editor.css';
 import { subtitleBoxPreviewStyle, subtitleMaskPreviewStyle, bottomSubtitleMaskPreset } from '../subtitle-mask.mjs';
-import { subtitlePreviewText } from './subtitle-preview.mjs';
+import { subtitlePreviewFrame, subtitlePresentationCues } from './subtitle-preview.mjs';
+import { captionCharLimit, stageTagTop } from './subtitle-presentation.mjs';
 import { VOICE_SPEEDS, MUSIC_SPEEDS } from '../audio-options.mjs';
 
 const props = defineProps({
@@ -41,6 +42,10 @@ const selectedIndex = computed(() => props.project.stages.findIndex(stage => sta
 const appliedId = computed(() => typeof props.appliedTemplateRef === 'string' ? props.appliedTemplateRef : props.appliedTemplateRef?.id || '');
 const timeline = ref(null), viewport = ref(null), video = ref(null), audio = ref(null);
 const copied = ref(null), audioStageId = ref(''), audioPlaying = ref(false), videoPlaying = ref(false), playbackSample = ref(0), videoSeconds = ref(0);
+const clockMode = ref('idle'), mediaCanvas = ref(null), stageTag = ref(null);
+const tagBounds = ref({ width: 0, height: 0, boxHeight: 0 });
+const sourceDisplay = ref(null);
+let resizeObserver, animationFrame = 0;
 const waitingStageId = ref(''), continuous = ref(false);
 let videoIntent = false, playbackGeneration = 0, syncVideoRate = false, requestedStageId = '';
 const SOURCE_MIME = 'application/x-studio-stage-source+json';
@@ -55,8 +60,37 @@ const previewAspect = computed(() => {
   const [width, height] = (props.settings.videoAspect || '9:16').split(':').map(Number);
   return width > 0 && height > 0 ? width / height : 9 / 16;
 });
-const subtitlePreview = computed(() => subtitlePreviewText({ text: selected.value.text,
-  narration: currentNarration.value, sample: playbackSample.value, started: audioStageId.value === selected.value.id }));
+// Segmentation is memoized independently from the per-animation-frame clock.
+const captionCues = computed(() => subtitlePresentationCues({ text: selected.value.text, narration: currentNarration.value,
+  fallbackSampleCount: Math.round((currentMetrics.value.sourceSeconds || 0) * 48000), limit: captionCharLimit(previewAspect.value, props.settings.subtitleSize || 14) }));
+const subtitleFrame = computed(() => {
+  const sourceSeconds = currentMetrics.value.sourceSeconds || 0;
+  const relative = Math.max(0, videoSeconds.value - (selected.value.source?.inSeconds || 0));
+  const count = currentNarration.value.status === 'ready' ? currentNarration.value.sampleCount : Math.round(sourceSeconds * 48000);
+  const sample = clockMode.value === 'narration' ? playbackSample.value : sourceSeconds > 0 ? Math.round(relative / sourceSeconds * count) : 0;
+  return subtitlePreviewFrame({ text: selected.value.text, narration: currentNarration.value, sample,
+    started: clockMode.value !== 'idle', fallbackSampleCount: Math.round(sourceSeconds * 48000),
+    limit: captionCharLimit(previewAspect.value, props.settings.subtitleSize || 14), presentationCues: captionCues.value });
+});
+const subtitlePreview = computed(() => subtitleFrame.value.text);
+const tagStyle = computed(() => ({ top: tagBounds.value.height ? stageTagTop({ ...tagBounds.value,
+  sourceWidth: sourceDisplay.value?.width || currentSource.value?.width, sourceHeight: sourceDisplay.value?.height || currentSource.value?.height }) + 'px' : '14%' }));
+function sourceMetadata() { sourceDisplay.value = { width: video.value?.videoWidth, height: video.value?.videoHeight }; seekAndPlayVideo(); }
+function measureTag() {
+  const rect = mediaCanvas.value?.getBoundingClientRect(); if (!rect) return;
+  const next = { width: rect.width, height: rect.height, boxHeight: stageTag.value?.getBoundingClientRect().height || 0 };
+  if (Object.keys(next).some(key => Math.abs(next[key] - tagBounds.value[key]) > .01)) tagBounds.value = next;
+}
+function observeTag() { resizeObserver?.disconnect(); for (const node of [mediaCanvas.value, stageTag.value]) if (node) resizeObserver?.observe(node); measureTag(); }
+onMounted(() => { resizeObserver = new ResizeObserver(measureTag); observeTag(); });
+watch([mediaCanvas, stageTag], observeTag, { flush: 'post' });
+function frameClock() {
+  animationFrame = 0;
+  if (audioPlaying.value && audioStageId.value === selected.value.id && audio.value) playbackSample.value = Math.min(currentNarration.value.sampleCount || 0, Math.max(0, Math.floor(audio.value.currentTime * 48000)));
+  else if (videoPlaying.value) videoTimeUpdate();
+  if (audioPlaying.value || videoPlaying.value) animationFrame = requestAnimationFrame(frameClock);
+}
+watch([audioPlaying, videoPlaying], () => { cancelAnimationFrame(animationFrame); animationFrame = 0; if (audioPlaying.value || videoPlaying.value) animationFrame = requestAnimationFrame(frameClock); });
 const subtitleStyle = computed(() => subtitleBoxPreviewStyle({ size: props.settings.subtitleSize, position: props.settings.subtitlePosition,
   font: props.settings.subtitleFont, color: props.settings.subtitleColor }));
 const maskStyle = computed(() => {
@@ -163,7 +197,7 @@ async function playSource(stage) {
   emit('stop-preview');
   stopPlayback(); requestedStageId = stage.id; emit('update:selectedStageId', stage.id);
   if (!stage.source || !sourceFor(stage)?.url) { pasteOrChoose(stage); return; }
-  videoIntent = true; await nextTick();
+  clockMode.value = 'source'; videoIntent = true; await nextTick();
   if (video.value?.readyState >= 1) seekAndPlayVideo();
 }
 async function seekAndPlayVideo() {
@@ -184,11 +218,16 @@ async function toggleVideo() {
   if (props.locked || !selected.value.source) return;
   if (audioPlaying.value) { stopPlayback(); return; }
   if (video.value && !video.value.paused) { video.value.pause(); videoIntent = false; }
-  else await playSource(selected.value);
+  else if (video.value?.readyState >= 1) {
+    emit('stop-preview'); clockMode.value = 'source'; videoIntent = true;
+    video.value.playbackRate = 1;
+    if (video.value.currentTime >= selected.value.source.outSeconds) video.value.currentTime = selected.value.source.inSeconds;
+    try { await video.value.play(); } catch { report('视频暂时无法播放，请检查原文件。'); }
+  } else await playSource(selected.value);
 }
 function seekSource(event) {
   if (!video.value || !selected.value.source || props.locked) return;
-  stopPlayback(); video.value.currentTime = Number(event.target.value); videoSeconds.value = Number(event.target.value);
+  stopPlayback(); clockMode.value = 'source'; video.value.currentTime = Number(event.target.value); videoSeconds.value = Number(event.target.value);
 }
 async function auditionStage(id = selected.value.id, sequential = false) {
   if (props.locked) return;
@@ -207,7 +246,7 @@ async function startAudio(id) {
   if (props.locked || selected.value.id !== id || requestedStageId !== id) return;
   const narration = narrationFor(id), generation = ++playbackGeneration;
   if (narration.status !== 'ready' || !narration.audioUrl) return;
-  waitingStageId.value = ''; audioStageId.value = id; playbackSample.value = 0;
+  waitingStageId.value = ''; audioStageId.value = id; playbackSample.value = 0; clockMode.value = 'narration';
   await nextTick();
   const node = audio.value; if (!node || generation !== playbackGeneration) return;
   node.src = narration.audioUrl;
@@ -242,7 +281,7 @@ async function audioEnded() {
 function seekNarration(event) {
   if (!audio.value || audioStageId.value !== selected.value.id || props.locked) return;
   emit('stop-preview');
-  audio.value.currentTime = Number(event.target.value) / 48000; syncVideoFromAudio(true);
+  clockMode.value = 'narration'; audio.value.currentTime = Number(event.target.value) / 48000; syncVideoFromAudio(true);
   if (!audioPlaying.value) video.value?.pause();
 }
 function splitStage() {
@@ -258,7 +297,7 @@ watch(() => [selected.value.id, selected.value.text, props.settings.voice, props
   const sameStageEdited = value[0] === old[0] && value[1] !== old[1];
   const voiceEdited = value.slice(2).some((item, index) => item !== old[index + 2]);
   const unrequestedSelection = value[0] !== old[0] && value[0] !== requestedStageId;
-  if (sameStageEdited || voiceEdited || unrequestedSelection) { stopPlayback(); audioStageId.value = ''; playbackSample.value = 0; if(unrequestedSelection&&props.productionPreview?.basis!=='sample')emit('stop-preview'); }
+  if (sameStageEdited || voiceEdited || unrequestedSelection) { stopPlayback(); clockMode.value = 'idle'; audioStageId.value = ''; playbackSample.value = 0; if(unrequestedSelection&&props.productionPreview?.basis!=='sample')emit('stop-preview'); }
 });
 watch(() => [waitingStageId.value, narrationFor(waitingStageId.value).status, narrationFor(waitingStageId.value).audioUrl], ([id, status]) => {
   if (!id || props.locked) return;
@@ -269,10 +308,11 @@ watch(() => [selected.value.id, JSON.stringify(selected.value.source)], (value, 
   videoSeconds.value = selected.value.source?.inSeconds || 0;
   if (value[0] === old[0] && value[1] !== old[1]) stopPlayback();
 });
+watch(() => currentSource.value?.url, () => { sourceDisplay.value = null; }, { flush: 'sync' });
 watch(() => [currentNarration.value.status, currentNarration.value.key, currentNarration.value.audioUrl], (value, old) => {
   if (audioPlaying.value && (value[0] !== 'ready' || value[1] !== old[1] || value[2] !== old[2])) stopPlayback();
 });
-onBeforeUnmount(stopPlayback);
+onBeforeUnmount(() => { stopPlayback(); cancelAnimationFrame(animationFrame); resizeObserver?.disconnect(); });
 defineExpose({ stopPlayback });
 </script>
 
@@ -292,11 +332,11 @@ defineExpose({ stopPlayback });
         <div class="stage5-phone">
           <div class="stage5-phone-screen">
             <div class="stage5-phone-media-viewport">
-              <div class="stage5-media-canvas" :style="{ '--stage5-aspect': previewAspect }">
-            <video v-if="boundaryUrl" ref="transitionPlayer" class="stage6-boundary-player" :src="boundaryUrl" controls playsinline preload="metadata" aria-label="真实转场预览" @error="emit('error','转场预览暂不可用，请重试。')"/><video v-else-if="currentSource?.url" :key="currentSource.url" ref="video" :src="currentSource.url" muted playsinline preload="metadata" @loadedmetadata="seekAndPlayVideo" @timeupdate="videoTimeUpdate" @play="videoPlaying = true" @pause="videoPlaying = false" @ended="videoPlaying = false" @error="emit('source-preview-error', { token: currentSource.token, url: $event.currentTarget.currentSrc || $event.currentTarget.src })" />
+              <div ref="mediaCanvas" class="stage5-media-canvas" :style="{ '--stage5-aspect': previewAspect }">
+            <video v-if="boundaryUrl" ref="transitionPlayer" class="stage6-boundary-player" :src="boundaryUrl" controls playsinline preload="metadata" aria-label="真实转场预览" @error="emit('error','转场预览暂不可用，请重试。')"/><video v-else-if="currentSource?.url" :key="currentSource.url" ref="video" :src="currentSource.url" muted playsinline preload="metadata" @loadedmetadata="sourceMetadata" @timeupdate="videoTimeUpdate" @play="videoPlaying = true" @pause="videoPlaying = false" @ended="videoPlaying = false" @error="emit('source-preview-error', { token: currentSource.token, url: $event.currentTarget.currentSrc || $event.currentTarget.src })" />
             <button v-else type="button" class="stage5-empty-player" :disabled="locked" @click="emit('select-video', { stageId: selected.id })"><StudioIcon name="video" :size="30" /><span>选择本段视频</span></button>
-            <div v-if="!boundaryUrl && project.showTags && selected.label" class="stage5-phone-tag" :class="project.tagPosition">{{ selected.label }}</div>
-            <div v-if="!boundaryUrl && settings.subtitle && subtitlePreview" class="stage5-phone-subtitle" :style="subtitleStyle"><span v-if="settings.subtitleMask" class="stage5-subtitle-band" :style="maskStyle" aria-hidden="true" />{{ subtitlePreview }}</div>
+            <div v-if="!boundaryUrl && project.showTags && selected.label" ref="stageTag" class="stage5-phone-tag" :style="tagStyle">{{ selected.label }}</div>
+            <div v-if="!boundaryUrl && settings.subtitle && subtitlePreview" class="stage5-phone-subtitle" :style="subtitleStyle"><span v-if="settings.subtitleMask" class="stage5-subtitle-band" :style="maskStyle" aria-hidden="true" /><span class="stage5-subtitle-words" :style="{ opacity: subtitleFrame.opacity }">{{ subtitlePreview }}</span></div>
               </div>
             </div>
             <div v-if="boundaryUrl" class="stage5-phone-controls"><button type="button" class="stage5-text-button" @click="emit('stop-preview')">返回本段</button><span>转场预览</span></div><div v-else class="stage5-phone-controls">
@@ -341,7 +381,6 @@ defineExpose({ stopPlayback });
           <label class="stage5-field"><span>字号</span><el-select popper-class="stage5-floating library-floating" :model-value="settings.subtitleSize" :disabled="locked || !settings.subtitle" @change="updateSetting('subtitleSize', $event)"><el-option v-for="value in [12,14,17,20,24,28,32]" :key="value" :label="String(value)" :value="value" /></el-select></label>
           <label class="stage5-field"><span>位置</span><el-select popper-class="stage5-floating library-floating" :model-value="settings.subtitlePosition" :disabled="locked || !settings.subtitle" @change="updateSetting('subtitlePosition', $event)"><el-option label="更低" value="low" /><el-option label="标准" value="bottom" /><el-option label="稍高" value="raised" /><el-option label="更高" value="higher" /></el-select></label>
           <div class="stage5-switch-row"><span>阶段标签</span><el-switch aria-label="显示阶段标签" :model-value="project.showTags" :disabled="locked" @update:model-value="updateProjectSetting('showTags', $event)" /></div>
-          <label class="stage5-field"><span>标签</span><el-select popper-class="stage5-floating library-floating" :model-value="project.tagPosition" :disabled="locked || !project.showTags" @change="updateProjectSetting('tagPosition', $event)"><el-option label="顶部靠左" value="left" /><el-option label="顶部居中" value="center" /><el-option label="顶部靠右" value="right" /></el-select></label>
           <label class="stage5-field"><span>画幅</span><el-select popper-class="stage5-floating library-floating" :model-value="settings.videoAspect" :disabled="locked" @change="updateSetting('videoAspect', $event)"><el-option v-for="aspect in ['9:16','16:9','4:3','1:1','3:4']" :key="aspect" :label="aspect" :value="aspect" /></el-select></label>
         </div>
         <div class="stage5-selection-summary"><span>{{ project.stages.length }} 个阶段</span><span>{{ metrics.totalSeconds === null ? '配音待计算' : '总长 ' + formatSeconds(metrics.totalSeconds) }}</span></div>

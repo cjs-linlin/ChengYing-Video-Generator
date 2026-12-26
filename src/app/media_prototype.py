@@ -16,6 +16,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 from runtime_tools import tool_path
 from subtitle_timing import build_cues, to_srt
 from tts_provider import get_provider
+from caption_layout import caption_char_limit, split_timed_cues, subtitle_fade_ms
 
 VIDEO_RESOLUTIONS = {'9:16': (1080, 1920), '16:9': (1920, 1080), '4:3': (1440, 1080), '1:1': (1080, 1080), '3:4': (1080, 1440)}
 SUBTITLE_MARGINS = {'low': 12, 'bottom': 25, 'raised': 45, 'higher': 65}
@@ -120,6 +121,11 @@ def render_subtitle_mask(width, height, size, position, mode, color, opacity, im
     return canvas
 
 
+def display_subtitle_cues(cues, width, height, size):
+    return [{'text': cue['text'].strip(), 'start': cue['startSample'], 'end': cue['endSample']}
+            for cue in split_timed_cues([{'text': c['text'], 'startSample': c['start'], 'endSample': c['end']} for c in cues], caption_char_limit(width, height, size))]
+
+
 def write_subtitle_assets(cues, output, width, height, size, position, font_name, color, mask_style=None, image_path=None):
     """Share cue layout between local masks and explicit ASS text positioning.
 
@@ -127,6 +133,7 @@ def write_subtitle_assets(cues, output, width, height, size, position, font_name
     durations or frame counts are changed by this visual-only rendering path.
     """
     output = Path(output)
+    cues = display_subtitle_cues(cues, width, height, size)
     header = f'''[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -154,6 +161,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         ass_size = font.size / SUBTITLE_FONT_MEASURE_SCALE * subtitle_ass_font_scale(font.path)
         leading = (layout['lineHeight'] - ass_size) / 2
         start, end = time(cue['start']), time(cue['end'])
+        begin_ms, finish_ms = math.floor(cue['start'] / 10 + .5) * 10, math.floor(cue['end'] / 10 + .5) * 10
+        fade = subtitle_fade_ms(finish_ms - begin_ms)
+        transition = f'\\fad({fade},{fade})' if fade else ''
         for line_index, line in enumerate(layout['lines']):
             x = (width - subtitle_text_width(font, line)) / 2
             y = layout['top'] + layout['paddingY'] + leading + line_index * layout['lineHeight']
@@ -164,7 +174,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             for fragment in re.split(r'([\\{}])', line):
                 if fragment:
                     fragment_x = x + subtitle_text_width(font, prefix)
-                    events.append(f'Dialogue: 0,{start},{end},Default,,0,0,0,,{{\\an7\\q2\\fs{ass_size:.6f}\\pos({fragment_x:.4f},{y:.4f})}}{fragment}\n')
+                    events.append(f'Dialogue: 0,{start},{end},Default,,0,0,0,,{{\\an7\\q2\\fs{ass_size:.6f}\\pos({fragment_x:.4f},{y:.4f}){transition}}}{fragment}\n')
                 prefix += fragment
         if mask_style:
             begin, finish = math.floor(cue['start'] / 10 + .5) * 10, math.floor(cue['end'] / 10 + .5) * 10
@@ -258,7 +268,7 @@ def main():
     synthesis = asyncio.run(provider.synthesize(text, a.voice, a.rate, out / 'voice.mp3', need_timings=not a.no_subtitle))
     events = 0
     if not a.no_subtitle:
-        cues = build_cues(text, synthesis.events)
+        cues = display_subtitle_cues(build_cues(text, synthesis.events), *VIDEO_RESOLUTIONS[a.aspect], a.subtitle_size)
         (out / 'subtitle.srt').write_text(to_srt(cues), encoding='utf-8')
         events = len(cues)
     audio_duration = duration(synthesis.audio_path)

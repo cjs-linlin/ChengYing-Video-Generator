@@ -18,7 +18,7 @@ test('计时保留返回值/异常，嵌套关联且仅写入允许的无文案�
 });
 test('并行任务保留各自trace，日志目录写入失败不影响业务结果',async()=>{
   const dir=root();
-  await Promise.all([1,2].map(index=>withTiming(dir,'test.parallel',{stageCount:index},async()=>{await new Promise(done=>setTimeout(done,index*2));return timed('test.child',{stageCount:index},async()=>index);}))); 
+  await Promise.all([1,2].map(index=>withTiming(dir,'test.parallel',{stageCount:index},async()=>{await new Promise(done=>setTimeout(done,index*2));return timed('test.child',{stageCount:index},async()=>index);})));
   const rows=(await read(dir)).filter(row=>row.event==='end');
   assert.notEqual(rows.find(row=>row.operation==='test.parallel'&&row.details.stageCount===1).traceId,rows.find(row=>row.operation==='test.parallel'&&row.details.stageCount===2).traceId);
   const blocked=root();await fs.mkdir(blocked,{recursive:true});await fs.writeFile(path.join(blocked,'logs'),'not-a-directory');

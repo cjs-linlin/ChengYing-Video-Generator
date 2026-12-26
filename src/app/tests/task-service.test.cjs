@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -12,7 +13,7 @@ const arg = (spec, name) => spec.args[spec.args.indexOf(name) + 1];
 
 async function fixture(t, override) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-task-core-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const sourceVideo = path.join(root, '原片 with space.mp4');
   await fs.writeFile(sourceVideo, 'original bytes');
   const taskRoot = path.join(root, 'tasks'), userDataDir = path.join(root, 'user');

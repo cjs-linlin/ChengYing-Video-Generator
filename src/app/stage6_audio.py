@@ -13,6 +13,7 @@ from pathlib import Path
 
 from runtime_tools import tool_path
 from audio_tempo import tempo_filter
+from performance_timing import measure, timed_run
 
 SAMPLE_RATE = 48000
 MIX_VERSION = 1
@@ -87,6 +88,7 @@ def copy_window(source, target, start, end):
             remaining -= len(block) // 2
 
 
+@measure('audio.mix')
 def mix(prepared, settings, assets, output, total_samples, regular_path, mode='mix'):
     """Return actual PCM facts. All callers render a full mix before slicing.
 
@@ -119,7 +121,7 @@ def mix(prepared, settings, assets, output, total_samples, regular_path, mode='m
         source = 'voice'
     chains.append(f'[{source}]alimiter=limit=0.95:level=false:latency=true,apad=whole_len={total_samples},'
                   f'atrim=end_sample={total_samples},asetpts=N/SR/TB[a]')
-    subprocess.run([*command, '-filter_complex_threads', '1', '-filter_complex', ';'.join(chains), '-map', '[a]',
+    timed_run([*command, '-filter_complex_threads', '1', '-filter_complex', ';'.join(chains), '-map', '[a]',
                     '-ar', str(SAMPLE_RATE), '-ac', '1', '-c:a', 'pcm_s16le', str(output / 'mix.wav')],
                    check=True, capture_output=True)
     count, peak, digest = pcm_facts(output / 'mix.wav')

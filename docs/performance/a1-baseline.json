@@ -1,0 +1,1040 @@
+{
+  "version": 1,
+  "phase": "A1",
+  "baseCommit": "76265ee",
+  "branch": "perf/a1-timing-baseline",
+  "date": "2026-12-26",
+  "cpu": "Intel Core i7-12800HX (16 cores / 24 threads)",
+  "gpuAvailable": "NVIDIA RTX 4060 Laptop; not enabled in A1",
+  "activeEncoder": "libx264",
+  "ffmpegVersion": "9.0.2 essentials",
+  "pythonVersion": "3.12.10",
+  "edgeTtsVersion": "7.3.1",
+  "limits": [
+    "Single serial measurement per scenario, real service chain; no UI click/first-audible-sample latency.",
+    "320x480 low-complexity diagnostic source, 1080x1920 30fps output; no 4K or real screen-recording performance promise.",
+    "Fixture speech is a controlled sine signal with synthetic timing events, never real Edge speech.",
+    "Timing operation totals are inclusive; parent and descendant durations must not be added.",
+    "tts.network logicalRequestCount counts Provider stream invocations, not actual HTTP requests."
+  ],
+  "samples": [
+    {
+      "evidenceDirectory": "src/app/tests/.cache/a1-performance/cd9dda41-a92e-483d-b14d-2e73bdf05cd6/fixture-15",
+      "material": "controlled-diagnostic-fixture",
+      "passedRows": 23,
+      "actualNarrationSeconds": 15,
+      "actualVideoSeconds": 15,
+      "outputFacts": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "total_samples": 720000,
+        "total_frames": 450,
+        "video_frame_count": 450,
+        "tail_error_seconds": 0,
+        "voice_volume": 1,
+        "bgm_volume": 0.15
+      },
+      "measurements": [
+        {
+          "name": "fixture.setup",
+          "ok": true,
+          "wallMs": 2469.232,
+          "ffmpegCalls": 3,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "source.authorize",
+          "ok": true,
+          "wallMs": 1569.722,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "tts.fixture.cache-miss",
+          "ok": true,
+          "wallMs": 1450.914,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "tts.fixture.cache-hit",
+          "ok": true,
+          "wallMs": 7.182,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.1",
+          "ok": true,
+          "wallMs": 5.76,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.2",
+          "ok": true,
+          "wallMs": 1329.058,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.3",
+          "ok": true,
+          "wallMs": 1483.194,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.4",
+          "ok": true,
+          "wallMs": 1528.702,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-miss",
+          "ok": true,
+          "wallMs": 3179.934,
+          "ffmpegCalls": 2,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-hit",
+          "ok": true,
+          "wallMs": 18.545,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.after-current-text-edit",
+          "ok": true,
+          "wallMs": 21.835,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-miss",
+          "ok": true,
+          "wallMs": 1703.376,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-hit",
+          "ok": true,
+          "wallMs": 63.578,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.cache-miss",
+          "ok": true,
+          "wallMs": 6649.992,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "publish.cache-hit",
+          "ok": true,
+          "wallMs": 70.284,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.volume-change",
+          "ok": true,
+          "wallMs": 6417.512,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "export.multistage",
+          "ok": true,
+          "wallMs": 28193.168,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 17
+        },
+        {
+          "name": "export.verify",
+          "ok": true,
+          "wallMs": 2039.605,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.bundle.copy",
+          "ok": true,
+          "wallMs": 16.736,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "cover.xiaohongshu",
+          "ok": true,
+          "wallMs": 983.588,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.douyin",
+          "ok": true,
+          "wallMs": 899.144,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.shipinhao",
+          "ok": true,
+          "wallMs": 1005.522,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.covers.copy",
+          "ok": true,
+          "wallMs": 14.616,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        }
+      ],
+      "generationSpans": {
+        "io.hash": {
+          "count": 29,
+          "totalMs": 15.306999999999999
+        },
+        "tts.cache.validate": {
+          "count": 8,
+          "totalMs": 35.57
+        },
+        "ffprobe.scan": {
+          "count": 17,
+          "totalMs": 4839.214
+        },
+        "backend.stage-media": {
+          "count": 2,
+          "totalMs": 28000.88
+        },
+        "task.narration": {
+          "count": 1,
+          "totalMs": 17.183
+        },
+        "archive.copy": {
+          "count": 1,
+          "totalMs": 27.247
+        },
+        "archive.verify": {
+          "count": 1,
+          "totalMs": 11.946
+        },
+        "archive.total": {
+          "count": 1,
+          "totalMs": 52.428
+        },
+        "ffmpeg.audio": {
+          "count": 2,
+          "totalMs": 169.623
+        },
+        "audio.mix": {
+          "count": 1,
+          "totalMs": 139.027
+        },
+        "assets.subtitle": {
+          "count": 1,
+          "totalMs": 16.579
+        },
+        "ffmpeg.encode": {
+          "count": 12,
+          "totalMs": 19870.118
+        },
+        "assets.label": {
+          "count": 4,
+          "totalMs": 113.76499999999999
+        },
+        "media.render_video": {
+          "count": 1,
+          "totalMs": 25064.798
+        },
+        "task.generate": {
+          "count": 1,
+          "totalMs": 28171.778
+        },
+        "baseline.export.multistage": {
+          "count": 1,
+          "totalMs": 28193.106
+        }
+      },
+      "network": []
+    },
+    {
+      "evidenceDirectory": "src/app/tests/.cache/a1-performance/cd9dda41-a92e-483d-b14d-2e73bdf05cd6/fixture-30",
+      "material": "controlled-diagnostic-fixture",
+      "passedRows": 23,
+      "actualNarrationSeconds": 30,
+      "actualVideoSeconds": 30,
+      "outputFacts": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "total_samples": 1440000,
+        "total_frames": 900,
+        "video_frame_count": 900,
+        "tail_error_seconds": 0,
+        "voice_volume": 1,
+        "bgm_volume": 0.15
+      },
+      "measurements": [
+        {
+          "name": "fixture.setup",
+          "ok": true,
+          "wallMs": 2602.454,
+          "ffmpegCalls": 3,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "source.authorize",
+          "ok": true,
+          "wallMs": 1404.756,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "tts.fixture.cache-miss",
+          "ok": true,
+          "wallMs": 1497.189,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "tts.fixture.cache-hit",
+          "ok": true,
+          "wallMs": 5.206,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.1",
+          "ok": true,
+          "wallMs": 4.332,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.2",
+          "ok": true,
+          "wallMs": 1447.764,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.3",
+          "ok": true,
+          "wallMs": 1475.765,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.4",
+          "ok": true,
+          "wallMs": 1409.876,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-miss",
+          "ok": true,
+          "wallMs": 3018.1,
+          "ffmpegCalls": 2,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-hit",
+          "ok": true,
+          "wallMs": 32.923,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.after-current-text-edit",
+          "ok": true,
+          "wallMs": 19.234,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-miss",
+          "ok": true,
+          "wallMs": 1767.335,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-hit",
+          "ok": true,
+          "wallMs": 79.966,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.cache-miss",
+          "ok": true,
+          "wallMs": 10033.716,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "publish.cache-hit",
+          "ok": true,
+          "wallMs": 67.94,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.volume-change",
+          "ok": true,
+          "wallMs": 9762.917,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "export.multistage",
+          "ok": true,
+          "wallMs": 52000.765,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 17
+        },
+        {
+          "name": "export.verify",
+          "ok": true,
+          "wallMs": 3388.129,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.bundle.copy",
+          "ok": true,
+          "wallMs": 18.123,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "cover.xiaohongshu",
+          "ok": true,
+          "wallMs": 917.469,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.douyin",
+          "ok": true,
+          "wallMs": 833.448,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.shipinhao",
+          "ok": true,
+          "wallMs": 844.827,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.covers.copy",
+          "ok": true,
+          "wallMs": 13.948,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        }
+      ],
+      "generationSpans": {
+        "io.hash": {
+          "count": 29,
+          "totalMs": 23.464
+        },
+        "tts.cache.validate": {
+          "count": 8,
+          "totalMs": 53.815
+        },
+        "ffprobe.scan": {
+          "count": 17,
+          "totalMs": 9498.282
+        },
+        "backend.stage-media": {
+          "count": 2,
+          "totalMs": 51788.658
+        },
+        "task.narration": {
+          "count": 1,
+          "totalMs": 33.611
+        },
+        "archive.copy": {
+          "count": 1,
+          "totalMs": 46.506
+        },
+        "archive.verify": {
+          "count": 1,
+          "totalMs": 17.647
+        },
+        "archive.total": {
+          "count": 1,
+          "totalMs": 78.212
+        },
+        "ffmpeg.audio": {
+          "count": 2,
+          "totalMs": 270.58
+        },
+        "audio.mix": {
+          "count": 1,
+          "totalMs": 292.03
+        },
+        "assets.subtitle": {
+          "count": 1,
+          "totalMs": 23.799
+        },
+        "ffmpeg.encode": {
+          "count": 12,
+          "totalMs": 38403.247
+        },
+        "assets.label": {
+          "count": 4,
+          "totalMs": 130.486
+        },
+        "media.render_video": {
+          "count": 1,
+          "totalMs": 48438.512
+        },
+        "task.generate": {
+          "count": 1,
+          "totalMs": 51976.855
+        },
+        "baseline.export.multistage": {
+          "count": 1,
+          "totalMs": 52000.706
+        }
+      },
+      "network": []
+    },
+    {
+      "evidenceDirectory": "src/app/tests/.cache/a1-performance/cd9dda41-a92e-483d-b14d-2e73bdf05cd6/fixture-60",
+      "material": "controlled-diagnostic-fixture",
+      "passedRows": 23,
+      "actualNarrationSeconds": 60,
+      "actualVideoSeconds": 60,
+      "outputFacts": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "total_samples": 2880000,
+        "total_frames": 1800,
+        "video_frame_count": 1800,
+        "tail_error_seconds": 0,
+        "voice_volume": 1,
+        "bgm_volume": 0.15
+      },
+      "measurements": [
+        {
+          "name": "fixture.setup",
+          "ok": true,
+          "wallMs": 3359.405,
+          "ffmpegCalls": 3,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "source.authorize",
+          "ok": true,
+          "wallMs": 1412.86,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "tts.fixture.cache-miss",
+          "ok": true,
+          "wallMs": 1445.721,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "tts.fixture.cache-hit",
+          "ok": true,
+          "wallMs": 5.364,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.1",
+          "ok": true,
+          "wallMs": 6.62,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.2",
+          "ok": true,
+          "wallMs": 1506.082,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.3",
+          "ok": true,
+          "wallMs": 1455.345,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.4",
+          "ok": true,
+          "wallMs": 1476.294,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-miss",
+          "ok": true,
+          "wallMs": 3333.351,
+          "ffmpegCalls": 2,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-hit",
+          "ok": true,
+          "wallMs": 30.839,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.after-current-text-edit",
+          "ok": true,
+          "wallMs": 41.727,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-miss",
+          "ok": true,
+          "wallMs": 1844.245,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-hit",
+          "ok": true,
+          "wallMs": 72.889,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.cache-miss",
+          "ok": true,
+          "wallMs": 15155.997,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "publish.cache-hit",
+          "ok": true,
+          "wallMs": 85.073,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.volume-change",
+          "ok": true,
+          "wallMs": 14739.604,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "export.multistage",
+          "ok": true,
+          "wallMs": 90206.831,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 17
+        },
+        {
+          "name": "export.verify",
+          "ok": true,
+          "wallMs": 6917.647,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.bundle.copy",
+          "ok": true,
+          "wallMs": 31.723,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "cover.xiaohongshu",
+          "ok": true,
+          "wallMs": 982.263,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.douyin",
+          "ok": true,
+          "wallMs": 941.364,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.shipinhao",
+          "ok": true,
+          "wallMs": 930.648,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.covers.copy",
+          "ok": true,
+          "wallMs": 13.515,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        }
+      ],
+      "generationSpans": {
+        "io.hash": {
+          "count": 29,
+          "totalMs": 25.516
+        },
+        "tts.cache.validate": {
+          "count": 8,
+          "totalMs": 42.507000000000005
+        },
+        "ffprobe.scan": {
+          "count": 17,
+          "totalMs": 18274.119
+        },
+        "backend.stage-media": {
+          "count": 2,
+          "totalMs": 89965.279
+        },
+        "task.narration": {
+          "count": 1,
+          "totalMs": 20.246
+        },
+        "archive.copy": {
+          "count": 1,
+          "totalMs": 64.442
+        },
+        "archive.verify": {
+          "count": 1,
+          "totalMs": 19.962
+        },
+        "archive.total": {
+          "count": 1,
+          "totalMs": 92.713
+        },
+        "ffmpeg.audio": {
+          "count": 2,
+          "totalMs": 254.06900000000002
+        },
+        "audio.mix": {
+          "count": 1,
+          "totalMs": 268.179
+        },
+        "assets.subtitle": {
+          "count": 1,
+          "totalMs": 17.193
+        },
+        "ffmpeg.encode": {
+          "count": 12,
+          "totalMs": 68200.247
+        },
+        "assets.label": {
+          "count": 4,
+          "totalMs": 128.045
+        },
+        "media.render_video": {
+          "count": 1,
+          "totalMs": 86981.978
+        },
+        "task.generate": {
+          "count": 1,
+          "totalMs": 90180.852
+        },
+        "baseline.export.multistage": {
+          "count": 1,
+          "totalMs": 90206.596
+        }
+      },
+      "network": []
+    },
+    {
+      "evidenceDirectory": "src/app/tests/.cache/a1-performance/55626883-3375-4524-8518-26521e969cfe/edge-15",
+      "material": "real-edge-natural-speech",
+      "passedRows": 23,
+      "actualNarrationSeconds": 14.808,
+      "actualVideoSeconds": 14.833333333333334,
+      "outputFacts": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "total_samples": 710784,
+        "total_frames": 445,
+        "video_frame_count": 445,
+        "tail_error_seconds": 0.025333333333334096,
+        "voice_volume": 1,
+        "bgm_volume": 0.15
+      },
+      "measurements": [
+        {
+          "name": "fixture.setup",
+          "ok": true,
+          "wallMs": 1753.271,
+          "ffmpegCalls": 2,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "source.authorize",
+          "ok": true,
+          "wallMs": 1449.431,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "tts.real-edge.cold",
+          "ok": true,
+          "wallMs": 3913.283,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "tts.real-edge.warm",
+          "ok": true,
+          "wallMs": 6.81,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.1",
+          "ok": true,
+          "wallMs": 6.757,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.2",
+          "ok": true,
+          "wallMs": 3355.522,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.3",
+          "ok": true,
+          "wallMs": 3841.699,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "stage.prepare.4",
+          "ok": true,
+          "wallMs": 4185.106,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-miss",
+          "ok": true,
+          "wallMs": 4907.209,
+          "ffmpegCalls": 2,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.cache-hit",
+          "ok": true,
+          "wallMs": 24.176,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "sample.sync.after-current-text-edit",
+          "ok": true,
+          "wallMs": 27.451,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-miss",
+          "ok": true,
+          "wallMs": 1679.674,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "track.audio.cache-hit",
+          "ok": true,
+          "wallMs": 47.259,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.cache-miss",
+          "ok": true,
+          "wallMs": 6664.506,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "publish.cache-hit",
+          "ok": true,
+          "wallMs": 50.786,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "publish.volume-change",
+          "ok": true,
+          "wallMs": 6917.27,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 16
+        },
+        {
+          "name": "export.multistage",
+          "ok": true,
+          "wallMs": 29276.49,
+          "ffmpegCalls": 14,
+          "ffprobeCalls": 17
+        },
+        {
+          "name": "export.verify",
+          "ok": true,
+          "wallMs": 2054.65,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.bundle.copy",
+          "ok": true,
+          "wallMs": 18.37,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        },
+        {
+          "name": "cover.xiaohongshu",
+          "ok": true,
+          "wallMs": 929.586,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.douyin",
+          "ok": true,
+          "wallMs": 932.037,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "cover.shipinhao",
+          "ok": true,
+          "wallMs": 854.542,
+          "ffmpegCalls": 1,
+          "ffprobeCalls": 1
+        },
+        {
+          "name": "export.covers.copy",
+          "ok": true,
+          "wallMs": 12.262,
+          "ffmpegCalls": 0,
+          "ffprobeCalls": 0
+        }
+      ],
+      "generationSpans": {
+        "io.hash": {
+          "count": 29,
+          "totalMs": 13.975000000000001
+        },
+        "tts.cache.validate": {
+          "count": 8,
+          "totalMs": 32.942
+        },
+        "ffprobe.scan": {
+          "count": 17,
+          "totalMs": 4964.36
+        },
+        "backend.stage-media": {
+          "count": 2,
+          "totalMs": 29094.927
+        },
+        "task.narration": {
+          "count": 1,
+          "totalMs": 18.936
+        },
+        "archive.copy": {
+          "count": 1,
+          "totalMs": 27.653
+        },
+        "archive.verify": {
+          "count": 1,
+          "totalMs": 12.555
+        },
+        "archive.total": {
+          "count": 1,
+          "totalMs": 53.783
+        },
+        "ffmpeg.audio": {
+          "count": 2,
+          "totalMs": 149.926
+        },
+        "audio.mix": {
+          "count": 1,
+          "totalMs": 119.769
+        },
+        "assets.subtitle": {
+          "count": 1,
+          "totalMs": 15.218
+        },
+        "ffmpeg.encode": {
+          "count": 12,
+          "totalMs": 20963.728000000003
+        },
+        "assets.label": {
+          "count": 4,
+          "totalMs": 131.672
+        },
+        "media.render_video": {
+          "count": 1,
+          "totalMs": 26274.166
+        },
+        "task.generate": {
+          "count": 1,
+          "totalMs": 29259.513
+        },
+        "baseline.export.multistage": {
+          "count": 1,
+          "totalMs": 29276.427
+        }
+      },
+      "network": [
+        {
+          "durationMs": 2418.819,
+          "status": "ok",
+          "logicalRequestCount": 1
+        },
+        {
+          "durationMs": 1887.844,
+          "status": "ok",
+          "logicalRequestCount": 1
+        },
+        {
+          "durationMs": 2213.213,
+          "status": "ok",
+          "logicalRequestCount": 1
+        },
+        {
+          "durationMs": 2636.095,
+          "status": "ok",
+          "logicalRequestCount": 1
+        },
+        {
+          "durationMs": 1685.591,
+          "status": "ok",
+          "logicalRequestCount": 1
+        }
+      ]
+    }
+  ]
+}

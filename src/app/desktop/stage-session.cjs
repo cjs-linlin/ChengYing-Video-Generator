@@ -10,13 +10,14 @@ const { validateArtifact } = require('./core/narration-service.cjs');
 const { hashFile } = require('./core/asset-integrity.cjs');
 const { buildTimeline } = require('./core/timeline-plan.cjs');
 const { productionSettings } = require('./core/output-spec.cjs');
+const { withTiming } = require('./core/performance-timing.cjs');
 const SETTINGS = ['voice','rate','tts','voiceVolume','music','volume','musicSpeed','musicFadeOut','videoAspect','outputResolution','outputFps','subtitle','subtitleMask','subtitleMaskStyle','subtitleFont','subtitleSize','subtitleColor','subtitlePosition'];
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fail = (message, code = 'INVALID_STAGE_REQUEST') => Object.assign(new Error(message), { code });
 const clone = value => JSON.parse(JSON.stringify(value));
 
-function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = mediaUrl, revokeUrl, getEpoch, send }) {
+function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl, sourceUrl = mediaUrl, revokeUrl, getEpoch, send }) {
   const sources = new Map(), requests = new Map(), adopted = new Map(), audioUrls = new Map();
   let current = null;
   function draftContent(request, owner) {
@@ -230,7 +231,9 @@ function createStageSession({ runtime, runner, narration, mediaUrl, sourceUrl = 
     for (const url of audioUrls.values()) revokeUrl?.(url);
     audioUrls.clear();
   }
-  return { authorize, adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll, timeline, resolveNarrations, restore, retire,previewSnapshot,sameSnapshot };
+  return { authorize:(...args)=>withTiming(userDataDir,'stage.authorize',{},()=>authorize(...args)), adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll,
+    timeline:(...args)=>withTiming(userDataDir,'stage.timeline',{},()=>timeline(...args)), resolveNarrations, restore, retire,
+    previewSnapshot:(...args)=>withTiming(userDataDir,'stage.snapshot',{},()=>previewSnapshot(...args)),sameSnapshot };
 }
 
 module.exports = { createStageSession };

@@ -5,6 +5,7 @@ import wave
 from pathlib import Path
 
 from runtime_tools import tool_path
+from performance_timing import timed_run
 
 
 def tempo_filter(speed):
@@ -24,12 +25,12 @@ def accelerate_speech(source, target, factor):
     # budget first, pad only for processing, then trim to that exact sped budget.
     decoded = Path(source).with_suffix('.native.wav')
     try:
-        subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(source), '-map', '0:a:0',
+        timed_run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(source), '-map', '0:a:0',
                         '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', str(decoded)], check=True, capture_output=True, timeout=90)
         with wave.open(str(decoded), 'rb') as audio:
             count = max(1, round(audio.getnframes() / factor))
         chain = f'apad=pad_dur=2,{tempo_filter(factor)},apad=whole_len={count},atrim=end_sample={count},asetpts=N/SR/TB'
-        subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(decoded), '-map', '0:a:0',
+        timed_run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(decoded), '-map', '0:a:0',
                         '-af', chain, '-c:a', 'libmp3lame', '-q:a', '2', str(target)], check=True, capture_output=True, timeout=90)
     finally:
         decoded.unlink(missing_ok=True)
@@ -46,6 +47,6 @@ def music_preview(source, target, volume, speed, fade):
     if fade:
         chain += f',afade=t=out:st={10-fade:.15g}:d={fade:.15g}'
     chain += ',alimiter=limit=0.95:level=false:latency=true,apad=whole_len=480000,atrim=end_sample=480000,asetpts=N/SR/TB'
-    subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-stream_loop', '-1', '-i', str(source),
+    timed_run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-stream_loop', '-1', '-i', str(source),
                     '-af', chain, '-t', '10', '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', str(target)],
                    check=True, capture_output=True, timeout=90)

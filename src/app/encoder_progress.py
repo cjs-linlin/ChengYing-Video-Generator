@@ -3,9 +3,16 @@ import subprocess
 import sys
 import tempfile
 import time
+from performance_timing import timing, command_details
 
 
 def encode_with_progress(command, cwd=None):
+    operation, details = command_details(command)
+    with timing(operation, **details):
+        return _encode_with_progress(command, cwd)
+
+
+def _encode_with_progress(command, cwd=None):
     total = int(command[command.index('-frames:v') + 1])
     # Stdout is reserved for FFmpeg's progress protocol. Backend stdout remains
     # its final JSON contract; error readback is limited to the last 16 KiB.

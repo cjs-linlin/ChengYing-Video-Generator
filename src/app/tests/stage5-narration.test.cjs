@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -9,7 +10,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const input = text => ({ text,voice:'zh-CN-XiaoxiaoNeural',rate:1,tts:{provider:'edge'} });
 async function fixture(t, control = {}) {
   const root=path.join(__dirname,'.cache','stage5-narration',randomUUID()); await fs.mkdir(root,{recursive:true});
-  t.after(()=>fs.rm(root,{recursive:true,force:true})); let calls=0;
+  let calls=0,service;
+  t.after(async()=>{await service?.close();await removeTimedFixture(root,{recursive:true,force:true});});
   const runner=async(spec,{input:body,signal})=>{
     calls++; control.started?.();
     if(body.request.text===control.failText)throw new Error('受控单段网络失败');
@@ -22,8 +24,8 @@ async function fixture(t, control = {}) {
     const manifest={version:1,key:body.key,request:body.request,sampleRate:48000,channels:1,sampleFormat:'s16le',sampleCount:count,files:Object.fromEntries(Object.keys(payloads).map(role=>[role,{size:payloads[role].length,sha256:sha(payloads[role])}]))};
     await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify(manifest));return JSON.stringify(manifest);
   };
-  const service=createNarrationService({userDataDir:root,runtime:{backend:(_kind,args)=>({args})},runner});
-  t.after(()=>service.close());return {service,root,calls:()=>calls};
+  service=createNarrationService({userDataDir:root,runtime:{backend:(_kind,args)=>({args})},runner});
+  return {service,root,calls:()=>calls};
 }
 test('同键单队列仅调用一次，局部文字失效、缓存重启与坏缓存重建',async t=>{
   assert.equal(typeof createNarrationService,'function');const f=await fixture(t),a=input('第一句。');

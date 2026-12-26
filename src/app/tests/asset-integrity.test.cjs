@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -6,7 +7,7 @@ const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 const { hashFile, copyVerified } = require('../desktop/core/asset-integrity.cjs');
 const { createTaskService } = require('../desktop/core/task-service.cjs');
-async function fixture(t) { const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-integrity-test-')); t.after(() => fs.rm(root, { recursive: true, force: true })); return root; }
+async function fixture(t) { const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-integrity-test-')); t.after(() => removeTimedFixture(root, { recursive: true, force: true })); return root; }
 test('verified copy hashes target and cannot overwrite/delete pre-existing files', async t => {
   const root = await fixture(t), source = path.join(root, 'source.png'), target = path.join(root, 'target.png'); await fs.writeFile(source, 'original');
   const hash = await hashFile(source); assert.match(hash, /^[a-f0-9]{64}$/);

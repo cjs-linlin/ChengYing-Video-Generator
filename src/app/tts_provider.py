@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import edge_tts
+from performance_timing import measure, timing
 from audio_tempo import accelerate_speech
 
 
@@ -85,6 +86,7 @@ class EdgeProvider(TtsProvider):
         return [{'id': voice['ShortName'], 'gender': voice['Gender'], 'locale': voice['Locale']}
                 for voice in voices if voice['Locale'].lower().startswith(('zh-', 'wuu-', 'yue-'))]
 
+    @measure('tts.synthesis', provider='edge')
     async def synthesize(self, text, voice, rate, output_path, need_timings=True):
         if isinstance(rate, bool) or not math.isfinite(rate) or not 0.75 <= rate <= 16:
             raise ValueError('语速须在 0.75–16 之间')
@@ -100,7 +102,7 @@ class EdgeProvider(TtsProvider):
         downloaded = audio_path.with_suffix('.native.mp3') if factor > 1 else audio_path
         events = []
         try:
-            with downloaded.open('wb') as audio:
+            with downloaded.open('wb') as audio, timing('tts.network', provider='edge', logicalRequestCount=1):
                 async for chunk in communicate.stream():
                     if chunk['type'] == 'audio':
                         audio.write(chunk['data'])
@@ -148,6 +150,7 @@ class SiliconFlowProvider(TtsProvider):
                 or len(self.api_key) > 4096 or re.search(r'[\x00-\x1f\x7f-\x9f]', self.api_key)):
             raise ProviderUnavailable()
 
+    @measure('tts.synthesis', provider='siliconflow')
     async def synthesize(self, text, voice, rate, output_path, need_timings=True):
         if need_timings:
             raise ProviderCapabilityUnavailable()
@@ -177,7 +180,7 @@ class SiliconFlowProvider(TtsProvider):
             'Authorization': 'Bearer ' + self.api_key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
         try:
             opener = urllib.request.build_opener(_NoRedirect())
-            with opener.open(request, timeout=60) as response, output.open('wb') as stream:
+            with timing('tts.network', provider='siliconflow', logicalRequestCount=1), opener.open(request, timeout=60) as response, output.open('wb') as stream:
                 total = 0
                 while block := response.read(256 * 1024):
                     total += len(block)

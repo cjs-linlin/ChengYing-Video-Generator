@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -8,7 +9,7 @@ const { normalizeCoverSource, canonicalPlatform, resolveCoverImage } = require('
 const { hashFile } = require('../desktop/core/asset-integrity.cjs');
 const source = (kind = 'original', extra = {}) => ({ version: 1, kind, source_id: 'single-source', original_seconds: .7, final_seconds: .3, image_ref: null, snapshot: { ignored: 'renderer' }, ...extra });
 async function fixture(t) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-stage3-cover-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-stage3-cover-')); t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const input = path.join(root, 'original.mp4'); await fs.writeFile(input, 'original');
   const calls = []; let failure = false;
   const runner = async (spec, options) => {

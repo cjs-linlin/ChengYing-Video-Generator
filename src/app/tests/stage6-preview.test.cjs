@@ -1,4 +1,5 @@
 'use strict';
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {randomUUID,createHash}=require('node:crypto');
 const {createPreviewService}=require('../desktop/core/preview-service.cjs');
@@ -29,7 +30,7 @@ async function fixture(t){
     await fs.writeFile(path.join(output,'report.json'),JSON.stringify(report));return JSON.stringify(report);
   };
   const service=createPreviewService({userDataDir:root,runtime,runner,getEpoch:()=>epoch,isBusy:()=>busy,resolveSnapshot,mediaUrl:file=>{urls.push(file);return 'media://'+urls.length;},revokeUrl:url=>revoked.push(url),send:(owner,event)=>events.push({owner,...event})});
-  t.after(async()=>{await service.close();await fs.rm(root,{recursive:true,force:true});});
+  t.after(async()=>{await service.close();await removeTimedFixture(root,{recursive:true,force:true});});
   return {root,service,current,stages,urls,revoked,events,request:extra=>({draftEpoch:epoch,requestId:randomUUID(),previewRevision:current.previewRevision,mode:'mix',scope:'full',...extra}),setBusy:b=>busy=b,setEpoch:n=>epoch=n,setBlock:b=>block=b,calls:()=>calls,releases:()=>closedCount};
 }
 test('缓存核验复用，输出/转场不重混，篡改实际WAV会重建',async t=>{

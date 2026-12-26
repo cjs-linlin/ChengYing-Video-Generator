@@ -5,6 +5,7 @@ const { createTaskRepository } = require('./task-repository.cjs');
 const { constants } = require('node:fs');
 const { exportName, createUniqueExportDirectory } = require('../export-name.cjs');
 const names = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
+const { withTiming } = require('./performance-timing.cjs');
 
 function createExportService({ userDataDir, settings, repository, chooseDirectory, lockTask, openFolder = async () => '', io = fs }) {
   settings ??= createWorkspaceSettings({ userDataDir, defaultArchiveRoot: path.join(userDataDir, 'tasks'), io });
@@ -76,6 +77,6 @@ function createExportService({ userDataDir, settings, repository, chooseDirector
       return { error: `导出未完成：${error.message}${residue ? `；未完成的文件位于：${residue}` : ''}`, code: error.code || 'EXPORT_FAILED', retryable: true, ...(residue ? { folder: residue } : {}), ...(directory ? { directory } : {}) };
     } finally { if (release) await release().catch(() => {}); }
   }
-  return { getDirectory, selectDirectory, saveDirectory, exportArtifacts };
+  return { getDirectory, selectDirectory, saveDirectory, exportArtifacts:request=>withTiming(userDataDir,'export.copy',{taskId:request?.taskId,kind:request?.kind},()=>exportArtifacts(request)) };
 }
 module.exports = { createExportService };

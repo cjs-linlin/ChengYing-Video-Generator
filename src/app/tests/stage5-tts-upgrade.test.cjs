@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -41,7 +42,7 @@ test('完整中文Edge/音调合同与旧零音调key兼容；第三方模型/�
 
 test('旧reserved不迁移；SilFlow秘密仅本地私有resolve，新修订拒绝旧绑定',async t=>{
   const folder=await fs.mkdtemp(path.join(root,'tests','.cache','tts-upgrade-'));
-  t.after(()=>fs.rm(folder,{recursive:true,force:true}));
+  t.after(()=>removeTimedFixture(folder,{recursive:true,force:true}));
   const store=createTtsConnections(folder);
   const old=await store.save({name:'旧连接',baseUrl:'https://old.invalid/v1',keyAction:'set',apiKey:CANARY});
   const before=await fs.readFile(path.join(folder,'secrets.json'));
@@ -58,23 +59,22 @@ test('旧reserved不迁移；SilFlow秘密仅本地私有resolve，新修订拒�
 
 test('本地HTTP实配音合同：逐句真实PCM、缓存、严格边界、凭据stdin隔离和失败不泄密',async t=>{
   const folder=await fs.mkdtemp(path.join(root,'tests','.cache','tts-http-'));
-  t.after(()=>fs.rm(folder,{recursive:true,force:true}));
+  let server,service;
+  t.after(async()=>{await service?.close();if(server?.listening)await new Promise(done=>server.close(done));await removeTimedFixture(folder,{recursive:true,force:true});});
   const runtime=createRuntimeLocator({appRoot:root});
   const mp3=path.join(folder,'fixture.mp3');
   await exec(runtime.tool('ffmpeg'),['-nostdin','-v','error','-f','lavfi','-i','sine=frequency=340:duration=0.321','-c:a','libmp3lame',mp3],{windowsHide:true});
   const bytes=await fs.readFile(mp3),calls=[];let fail=false;
-  const server=http.createServer(async(req,res)=>{
+  server=http.createServer(async(req,res)=>{
     let raw='';for await(const part of req)raw+=part;
     calls.push({url:req.url,auth:req.headers.authorization,body:JSON.parse(raw)});
     if(fail){res.writeHead(401,{'Content-Type':'application/json'});res.end(JSON.stringify({error:CANARY}));}
     else{res.writeHead(200,{'Content-Type':'audio/mpeg'});res.end(bytes);}
   });
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
-  t.after(()=>new Promise(done=>server.close(done)));
   const baseUrl=`http://127.0.0.1:${server.address().port}/v1`;
   const connectionId=randomUUID();
-  const service=createNarrationService({userDataDir:folder,runtime,runner:fixtureRunner,resolveConnection:async()=>({provider:'siliconflow',baseUrl,apiKey:CANARY,revision:1})});
-  t.after(()=>service.close());
+  service=createNarrationService({userDataDir:folder,runtime,runner:fixtureRunner,resolveConnection:async()=>({provider:'siliconflow',baseUrl,apiKey:CANARY,revision:1})});
   const input={text:'😀第一句。第二句！',voice:'alex',rate:1.25,tts:{provider:'connection',connectionId,connectionRevision:1}};
   const artifact=await service.prepare(input);
   assert.equal(calls.length,2);assert.equal(calls[0].url,'/v1/audio/speech');assert.equal(calls[0].auth,'Bearer '+CANARY);

@@ -5,6 +5,8 @@ const { canonicalNarrationRequest, narrationKey, requestKey } = require('./proje
 const { runBackend, throwIfAborted, notify } = require('./backend-runner.cjs');
 const { ordinaryDirectory, samePath } = require('./workspace-settings.cjs');
 const { hashFile } = require('./asset-integrity.cjs');
+const { performance } = require('node:perf_hooks');
+const { withTiming, timed } = require('./performance-timing.cjs');
 const HASH = /^[a-f0-9]{64}$/;
 const invalid = () => Object.assign(new Error('配音缓存不完整或校验失败。'), { code:'INVALID_NARRATION_CACHE' });
 const names = { raw:'raw.mp3',pcm:'voice.wav',events:'events.json',manifest:'manifest.json' };
@@ -65,6 +67,9 @@ function validateEvents(events,request,count) {
   }
 }
 async function validateArtifact({ key,rawPath,pcmPath,eventsPath,manifestPath }, expectedRequest) {
+  return timed('tts.cache.validate', { key:typeof key==='string'?key.slice(0,16):undefined }, () => validateArtifactChecked({key,rawPath,pcmPath,eventsPath,manifestPath},expectedRequest));
+}
+async function validateArtifactChecked({ key,rawPath,pcmPath,eventsPath,manifestPath }, expectedRequest) {
   if(!HASH.test(key))throw invalid();
   for(const file of [rawPath,pcmPath,eventsPath,manifestPath]){
     if(typeof file!=='string'||!path.isAbsolute(file))throw invalid();await ordinaryDirectory(fs,path.dirname(file));
@@ -90,13 +95,15 @@ function createNarrationService({userDataDir,runtime,runner=runBackend,resolveCo
     if(!HASH.test(key))return null;
     try{await ordinaryDirectory(fs,root);const folder=path.join(root,key);await ordinaryDirectory(fs,folder);return await validateArtifact(paths(folder,key));}catch{return null;}
   }
-  function prepare(input,{signal,onProgress}={}) {
+  function prepare(input,{signal,onProgress}={},timingDetails={}) {
+    const queuedAt=performance.now();
     if(closed)return Promise.reject(new Error('配音服务已关闭。'));
     let request,key;
     try{request=canonicalNarrationRequest(input);key=requestKey(request);throwIfAborted(signal);}catch(error){return Promise.reject(error);}
     const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();controllers.add(controller);
     notify(onProgress,{status:'queued',key});
     const work=tail.then(async()=>{
+      timingDetails.queueMs=+(performance.now()-queuedAt).toFixed(3);
       let temporary, commitLock;
       try{
         throwIfAborted(controller.signal);
@@ -148,6 +155,14 @@ function createNarrationService({userDataDir,runtime,runner=runBackend,resolveCo
   }
   function hold(keys){const unique=[...new Set(keys)];for(const key of unique){if(!HASH.test(key))throw invalid();holds.set(key,(holds.get(key)||0)+1);}let released=false;return()=>{if(released)return;released=true;for(const key of unique){const remaining=holds.get(key)-1;if(remaining)holds.set(key,remaining);else holds.delete(key);}};}
   async function close(){closed=true;for(const controller of controllers)controller.abort();await tail;}
-  return {keyFor:narrationKey,prepare,resolve,hold,close};
+  function prepareTimed(input,options){
+    const details={};
+    return withTiming(userDataDir,'tts.prepare',details,async()=>{
+      const result=await prepare(input,options,details);
+      Object.assign(details,{key:result.key.slice(0,16),cacheHit:result.cacheHit,sampleCount:result.sampleCount});
+      return result;
+    });
+  }
+  return {keyFor:narrationKey,prepare:prepareTimed,resolve,hold,close};
 }
 module.exports={createNarrationService,validateArtifact,wavSamples};

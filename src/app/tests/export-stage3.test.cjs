@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -7,7 +8,7 @@ const { createExportService } = require('../desktop/core/export-service.cjs');
 
 async function fixture(t, exportScript = true) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-stage3-export-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const folder = path.join(root, 'tasks', '2026-01-01T00-00-00-000Z-12345678'), userDataDir = path.join(root, 'user');
   const a = path.join(root, 'A'), b = path.join(root, 'B');
   await fs.mkdir(folder, { recursive: true });

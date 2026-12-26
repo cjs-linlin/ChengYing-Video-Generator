@@ -9,6 +9,7 @@ const {runBackend,throwIfAborted}=require('./backend-runner.cjs');
 const {hashFile}=require('./asset-integrity.cjs');
 const {wavSamples}=require('./narration-service.cjs');
 const {ordinaryDirectory}=require('./workspace-settings.cjs');
+const {withTiming,timed}=require('./performance-timing.cjs');
 
 const HASH=/^[a-f0-9]{64}$/;
 const fail=(message,code='INVALID_PREVIEW')=>Object.assign(new Error(message),{code});
@@ -78,7 +79,7 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
     let snapshot,temp;
     try{
       await item.previous;check(item);progress(item,'preparing','正在核对当前试听内容…');
-      snapshot=await resolveSnapshot(item.request,item.owner,{signal:item.controller.signal,onProgress:event=>progress(item,'preparing',event.message||'正在准备示例声音…')});check(item,snapshot);
+      snapshot=await timed('preview.snapshot',{phase:'initial'},()=>resolveSnapshot(item.request,item.owner,{signal:item.controller.signal,onProgress:event=>progress(item,'preparing',event.message||'正在准备示例声音…')}));check(item,snapshot);
       if(snapshot.owner!==item.owner||snapshot.draftEpoch!==item.request.draftEpoch||snapshot.previewRevision!==item.request.previewRevision||!HASH.test(snapshot.snapshotKey)||typeof snapshot.isCurrent!=='function')throw fail('试听快照身份无效。');
       let trackSamples;
       if(kind==='audio'&&item.request.mode==='music'&&!Object.keys(snapshot.narrations||{}).length){
@@ -91,7 +92,7 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
       }
       const plan=kind==='audio'?buildAudioPlan(snapshot,item.request,{trackSamples}):kind==='publish'?buildPublishPlan(snapshot,item.request):buildBoundaryPlan(snapshot,item.request);
       const key=previewKey(snapshot,plan,kind);item.cacheKey=key;check(item,snapshot);
-      await ensureRoot();let hit=await readCache(key,kind,plan),cacheHit=Boolean(hit);
+      await ensureRoot();let hit=await timed('preview.cache.lookup',{},()=>readCache(key,kind,plan)),cacheHit=Boolean(hit);
       if(!hit){
         temp=path.join(root,'.prepare-'+randomUUID());await fs.mkdir(temp);await ordinaryDirectory(fs,temp);
         const planPath=path.join(temp,'plan.json'),output=path.join(temp,'output');await fs.writeFile(planPath,JSON.stringify(plan),{flag:'wx'});
@@ -115,7 +116,7 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
       check(item,snapshot);
       // Re-resolve the current contents before exposing a playable URL. This
       // catches same-revision file/config changes as well as renderer revisions.
-      const latest=await resolveSnapshot(item.request,item.owner,{signal:item.controller.signal,readOnly:true});
+      const latest=await timed('preview.snapshot',{phase:'recheck'},()=>resolveSnapshot(item.request,item.owner,{signal:item.controller.signal,readOnly:true}));
       try{check(item,snapshot);if(latest.snapshotKey!==snapshot.snapshotKey||!latest.isCurrent())throw fail('试听内容已改变。','STALE_PREVIEW');}finally{latest.release?.();}
       check(item,snapshot);
       const name=kind==='audio'?'audio.wav':'final.mp4',url=mediaUrl(path.join(hit.folder,name));item.urls.push(url);
@@ -133,7 +134,11 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
     if(isBusy())return Promise.reject(fail('正式任务运行时暂不可试听。','TASK_BUSY'));
     if(request.basis!==undefined&&!['sample','project'].includes(request.basis)||kind!=='audio'&&request.basis==='sample')return Promise.reject(fail('试听内容类型无效。'));
     const previous=active.get(owner),item={owner,request:{...request},controller:new AbortController(),urls:[],cacheKey:null};
-    active.set(owner,item);item.previous=stop(previous);item.promise=work(item,kind);return item.promise;
+    active.set(owner,item);item.previous=stop(previous);
+    const details={kind,basis:request.basis||'project',mode:request.mode||'mix'};
+    item.promise=withTiming(userDataDir,'preview.prepare',details,async()=>{
+      const result=await work(item,kind);Object.assign(details,{cacheHit:result.cacheHit,key:result.cacheKey.slice(0,16),sampleCount:result.sampleCount,frameCount:result.frameCount});return result;
+    });return item.promise;
   }
   async function cancel(request,owner){const item=active.get(owner);if(item&&(!request?.requestId||request.requestId===item.request.requestId)){active.delete(owner);await stop(item);}return {ok:true};}
   async function retire(owner){const items=owner===undefined?[...active.values()]:[active.get(owner)].filter(Boolean);for(const item of items)if(active.get(item.owner)===item)active.delete(item.owner);await Promise.all(items.map(stop));}

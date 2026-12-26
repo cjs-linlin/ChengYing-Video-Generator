@@ -4,6 +4,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { throwIfAborted, notify } = require('./backend-runner.cjs');
 const { ordinaryDirectory } = require('./workspace-settings.cjs');
 const { fileParts } = require('./task-repository.cjs');
+const { timed } = require('./performance-timing.cjs');
 
 const BLOCK = 512 * 1024;
 const sameIdentity = (a, b) => a.dev === b.dev && a.ino === b.ino && a.birthtimeMs === b.birthtimeMs;
@@ -82,6 +83,7 @@ function createArchiveService({ repository, io = fs }) {
       await io.writeFile(path.join(folder, '.studio-owner'), marker, { flag: 'wx' });
       owned.marked = true;
       const facts = [];
+      await timed('archive.copy',{fileCount:manifest.length,totalBytes},async()=>{
       for (const item of manifest) {
         throwIfAborted(signal);
         currentFile = path.basename(item.source);
@@ -114,7 +116,9 @@ function createArchiveService({ repository, io = fs }) {
         if (item.expectedSha256 !== undefined && digest !== item.expectedSha256) throw fail('素材 hash 不一致，文件可能已被改写。', 'ASSET_UNAVAILABLE');
         facts.push({ role: item.role, relative: item.parts.join('/'), name: currentFile, size: item.stat.size, sha256: digest });
       }
+      });
       progress('copying', true);
+      await timed('archive.verify',{fileCount:facts.length,totalBytes},async()=>{
       for (const fact of facts) {
         currentFile = fact.name; progress('verifying', true); throwIfAborted(signal);
         const hash = createHash('sha256'), source = await io.open(path.join(folder, ...fileParts(fact.relative)), 'r');
@@ -129,6 +133,7 @@ function createArchiveService({ repository, io = fs }) {
         } finally { await source.close(); }
         if (size !== fact.size || hash.digest('hex') !== fact.sha256) throw fail('归档副本大小或 hash 校验失败。', 'ASSET_UNAVAILABLE');
       }
+      });
       throwIfAborted(signal);
       await io.writeFile(path.join(folder, '口播稿.txt'), script, { flag: 'wx' });
       record = await buildRecord(facts);
@@ -162,6 +167,6 @@ function createArchiveService({ repository, io = fs }) {
       throw Object.assign(error, { jobId, id, committed });
     }
   }
-  return { prepareAndCommit, retryCleanup };
+  return { prepareAndCommit:(input,options)=>timed('archive.total',{taskId:input?.id,jobId:input?.jobId,fileCount:input?.files?.length},()=>prepareAndCommit(input,options)), retryCleanup };
 }
 module.exports = { createArchiveService };

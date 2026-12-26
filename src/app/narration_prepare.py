@@ -12,6 +12,7 @@ from pathlib import Path
 from runtime_tools import tool_path
 from subtitle_timing import prepare_events, utf16_index
 from tts_provider import get_provider
+from performance_timing import measure, timed_run
 
 
 def file_fact(file):
@@ -131,7 +132,7 @@ def validate_speech_events(events, text, sample_count, request=None):
 
 
 def decode_mp3(raw, pcm):
-    subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(raw), '-map', '0:a:0',
+    timed_run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(raw), '-map', '0:a:0',
                     '-vn', '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', str(pcm)], check=True, capture_output=True)
     return read_pcm(pcm)
 
@@ -162,6 +163,7 @@ async def prepare_sentences(request, provider, output):
     return validate_speech_events(events, request['text'], sample_cursor, request)
 
 
+@measure('tts.artifact')
 async def prepare(payload, output):
     request = validate_request(payload)
     output = Path(output).absolute()

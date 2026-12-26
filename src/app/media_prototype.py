@@ -17,6 +17,7 @@ from runtime_tools import tool_path
 from subtitle_timing import build_cues, to_srt
 from tts_provider import get_provider
 from caption_layout import caption_char_limit, split_timed_cues, subtitle_fade_ms
+from performance_timing import measure, timed_run
 
 VIDEO_RESOLUTIONS = {'9:16': (1080, 1920), '16:9': (1920, 1080), '4:3': (1440, 1080), '1:1': (1080, 1080), '3:4': (1080, 1440)}
 SUBTITLE_MARGINS = {'low': 12, 'bottom': 25, 'raised': 45, 'higher': 65}
@@ -126,6 +127,7 @@ def display_subtitle_cues(cues, width, height, size):
             for cue in split_timed_cues([{'text': c['text'], 'startSample': c['start'], 'endSample': c['end']} for c in cues], caption_char_limit(width, height, size))]
 
 
+@measure('assets.subtitle')
 def write_subtitle_assets(cues, output, width, height, size, position, font_name, color, mask_style=None, image_path=None):
     """Share cue layout between local masks and explicit ASS text positioning.
 
@@ -197,7 +199,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def run(cmd, **kwargs):
-    return subprocess.run(cmd, check=True, **kwargs)
+    return timed_run(cmd, check=True, **kwargs)
 
 
 def probe(path):

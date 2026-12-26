@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -9,7 +10,7 @@ const { makeMediaFixture, offlineRuntime } = require('./helpers/media-fixture.cj
 
 test('隔离环境下任务合成、快照恢复、封面与取消', { timeout: 120000 }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-job-test-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const dirs = { appData: root, documents: path.join(root, 'docs'), temp: root };
   const sample = path.join(root, 'sample');
   const fixture = await makeMediaFixture(sample), fixtureControl = { delaySeconds: 0 };

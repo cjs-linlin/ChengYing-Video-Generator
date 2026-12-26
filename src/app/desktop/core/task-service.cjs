@@ -14,6 +14,7 @@ const { buildTimeline } = require('./timeline-plan.cjs');
 const { productionSettings, outputSpec } = require('./output-spec.cjs');
 const { createNarrationService, validateArtifact, wavSamples } = require('./narration-service.cjs');
 const { DEFAULT_COVER_MASK_MODE, DEFAULT_COVER_MASK_COLOR, COVER_MASK_MODES, isImageCoverMask } = require('./cover-mask.cjs');
+const { withTiming, timed } = require('./performance-timing.cjs');
 
 const platformNames = { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' };
 const coverDefaults = { frame_seconds: 0, mask_mode: DEFAULT_COVER_MASK_MODE, mask_color: DEFAULT_COVER_MASK_COLOR, mask_opacity: 50, logo_position: 'right', logo_size: 22, title_position: 'middle', title_color: '#FFFFFF', title_align: 'center', title_font: DEFAULT_COVER_FONT, title_size: 84, title_weight: 'bold', title_outline: true, title_effect: 'plain' };
@@ -103,6 +104,9 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     return { source, file };
   }
   async function savePlatformLocked({ taskId, platform, row: inputRow, assets = {} }, options, frozenHashes) {
+    return timed('cover.generate',{taskId,kind:platform},()=>savePlatformLockedChecked({taskId,platform,row:inputRow,assets},options,frozenHashes));
+  }
+  async function savePlatformLockedChecked({ taskId, platform, row: inputRow, assets = {} }, options, frozenHashes) {
     throwIfAborted(options.signal);
     if (!Object.hasOwn(platformNames, platform)) throw new Error('平台无效。');
     const entry = await repository.locate(taskId);
@@ -342,6 +346,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
       normalizeProject(project,{sources:trusted});
       const voices={},voiceInputs=Object.fromEntries(project.stages.map(stage=>[stage.id,{text:stage.text,voice:s.voice,rate:s.rate,tts:s.tts}]));
       releaseAudio=narration.hold(project.stages.map(stage=>narration.keyFor(voiceInputs[stage.id])));
+      await timed('task.narration',{stageCount:project.stages.length},async()=>{
       for(const stage of project.stages){
         throwIfAborted(options.signal);const voiceInput=voiceInputs[stage.id],key=narration.keyFor(voiceInput),adopted=adoptedNarration[stage.id];
         if(adopted?.key===key)try{voices[stage.id]=await validateArtifact(adopted,canonicalNarrationRequest(voiceInput));}catch{}
@@ -350,6 +355,7 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
           catch(error){notify(options.onNarrationProgress,{stageId:stage.id,status:'failed',key,error:error.message});throw Object.assign(error,{stageId:stage.id});}
         }
       }
+      });
       const timeline=buildTimeline({project,narrations:voices,fps:s.outputFps}), dimensions=outputSpec(s);
       // Cue payloads belong to the archived per-stage events. Keep the task's
       // bounded metadata to the sample/frame facts needed to reopen it.
@@ -400,7 +406,10 @@ function createTaskService({ taskRoot, userDataDir, runtime, runner = runBackend
     }catch(error){if(folder&&!mediaComplete)await repository.updateCurrent(id,{status:options.signal?.aborted||error.name==='AbortError'?'cancelled':'failed',error:error.message}).catch(()=>{});throw Object.assign(error,{jobId,id,committed:Boolean(folder)});}
     finally{if(planPath)await fs.rm(planPath,{force:true}).catch(()=>{});releaseAudio?.();if(release)await release().catch(()=>{});}
   }
-  return { runTask, savePlatform, lockTask, retryCleanup: archiveService.retryCleanup };
+  return { runTask:(input,options)=>{
+    const details={stageCount:input?.project?.stages?.length||1,platformCount:input?.settings?.platforms?.length||0,fps:input?.settings?.outputFps};
+    return withTiming(userDataDir,'task.generate',details,async()=>{const result=await runTask(input,options);details.taskId=result.id;details.jobId=result.jobId;return result;});
+  }, savePlatform:(input,options)=>withTiming(userDataDir,'cover.save',{taskId:input?.taskId,kind:input?.platform},()=>savePlatform(input,options)), lockTask, retryCleanup: archiveService.retryCleanup };
 }
 
 module.exports = { createTaskService, taskAsset };

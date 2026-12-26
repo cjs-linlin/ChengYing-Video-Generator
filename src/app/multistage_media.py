@@ -20,6 +20,7 @@ from stage6_audio import mix as mix_audio, settings_values as audio_settings, co
 from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_chunks, chunks_for
 from encoder_progress import encode_with_progress
 from caption_layout import caption_char_limit, split_timed_cues, stage_tag_top
+from performance_timing import measure, timed_run
 
 SAMPLE_RATE = 48000
 FPS = 30
@@ -27,7 +28,7 @@ UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a
 
 
 def run(args, **kwargs):
-    return subprocess.run(args, check=True, capture_output=True, **kwargs)
+    return timed_run(args, check=True, capture_output=True, **kwargs)
 
 
 def probe(file, count_frames=False):
@@ -185,6 +186,7 @@ def concatenate_pcm(prepared, output):
     return count
 
 
+@measure('assets.label')
 def label_image(text, width, height, position, output, reference_size=None, source_size=None):
     canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
     font_path = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / 'msyhbd.ttc'
@@ -490,6 +492,7 @@ def validate_audio_plan(plan):
     return prepared
 
 
+@measure('media.render_audio')
 def render_audio(plan, output):
     prepared = validate_audio_plan(plan)
     output = fresh_output(output, plan)
@@ -504,6 +507,7 @@ def render_audio(plan, output):
     return report
 
 
+@measure('media.render_video')
 def render_v2(plan, output, boundary=False):
     prepared = validate_plan(plan, boundary)
     output = fresh_output(output, plan)

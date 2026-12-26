@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -10,7 +11,7 @@ const { hashFile } = require('../desktop/core/asset-integrity.cjs');
 
 test('外部音乐显式同路径重选冻结新字节，未重选和取消仍拒绝变化', async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-music-reselect-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const dirs = { appData: path.join(root, 'data'), documents: path.join(root, 'docs'), temp: root };
   const handlers = new Map(), selections = []; let captured;
   const mock = {

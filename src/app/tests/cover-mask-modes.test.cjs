@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -10,7 +11,7 @@ const { createTemplateResolver } = require('../desktop/core/template-resolver.cj
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-cover-modes-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   return { root, library: createLibrary(root) };
 }
 

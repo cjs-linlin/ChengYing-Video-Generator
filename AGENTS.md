@@ -6,6 +6,8 @@
 
 ## 项目约定
 
+- 当前2026-12-26快速出片：用户确认A1→A2→A3→B→C，每阶段实测汇报后停止。A1日志/基准完成：Node214/Python96/媒体92通过及独立复审；15/30/60秒诊断成片生成28.193/52.001/90.207s，真实Edge冷3.913s/热6.8ms。既有字幕修复先独立提交76265ee（本轮明确授权），A1从干净交付检查点新建perf/a1-timing-baseline；main旧60ac3fc保持。A2模板固定示例、编辑/发布实际轨道+BGM；A3硬编yuv420p兼容/体积；B去封面及平台选择、留稿件；C共享PNG输入防抖。见docs/tasks/fast-export-a1.md和development-plan当前增量。现停在A1待用户启动A2；不操作正式数据/窗口或替换正式包，不合并main或push。
+
 - 当前修复：用户要求标签居中避开顶部安全区、字幕按时序短句淡入淡出，并追加要求验证后直接本机迭代。自e28fb35建立fix/stage-label-subtitle-timing（main旧60ac3fc未合并）。实现/验证完成：Node209、Python93、隐藏UI8、独立媒体3及冻结包运行通过，详见docs/tasks/caption-layout-timing.md。更新包在C:/Users/陈俊森/AppData/Local/Temp/chengying-caption-preview-0j9uqu；当前正式窗口仍开着，已问本次关闭/重启与未生成文案处理确认，未确认不控制窗口或执行替换。用户未授权本轮提交合并/push，前一上传授权不自动扩大到本轮。
 
 - 最新2026-12-09：用户明确授权将已验收成映正式安装并上传指定公开空仓库 `https://github.com/cjs-linlin/ChengYing-Video-Generator`。本轮沿当前feat/ui-stage7-delivery收尾，授权本地提交及push该功能分支，不合并main、不改写历史/删分支；此前“目标待指定/不覆盖正式包”为历史边界，现按本条安装授权执行。未找到旧NSIS登记/快捷方式，目标当前用户Programs/成映，安装不搬迁或清理用户数据。见docs/tasks/chengying-install-upload.md。

@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -22,7 +23,7 @@ test('旧配音保持规范，秘密字段与未知选择明确拒绝', () => {
 
 test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼容', { timeout: 120000 }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-tts-integration-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const fixture = await makeMediaFixture(path.join(root, 'fixtures'));
   const dirs = { appData: path.join(root, 'data'), documents: path.join(root, 'docs'), temp: path.join(root, 'temp') };
   const handlers = new Map(), selections = [], calls = [], progress = [];

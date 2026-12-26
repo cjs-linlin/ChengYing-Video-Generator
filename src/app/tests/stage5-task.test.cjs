@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {randomUUID,createHash}=require('node:crypto');
 const {createTaskService}=require('../desktop/core/task-service.cjs');
@@ -9,7 +10,8 @@ const {createExportService}=require('../desktop/core/export-service.cjs');
 const {makeMediaFixture}=require('./helpers/media-fixture.cjs');
 const digest=b=>createHash('sha256').update(b).digest('hex');
 async function fixture(t,{denseCues=false}={}){
-  const root=path.join(__dirname,'.cache','stage5-task',randomUUID());await fs.mkdir(root,{recursive:true});t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const root=path.join(__dirname,'.cache','stage5-task',randomUUID());await fs.mkdir(root,{recursive:true});let narration;
+  t.after(async()=>{await narration?.close();await removeTimedFixture(root,{recursive:true,force:true});});
   const calls=[],runtime={backend:(kind,args)=>({kind,args})};
   const runner=async(spec,options={})=>{
     calls.push(spec.kind);
@@ -30,7 +32,7 @@ async function fixture(t,{denseCues=false}={}){
     throw Error('unexpected '+spec.kind);
   };
   const settings=createWorkspaceSettings({userDataDir:root,defaultArchiveRoot:path.join(root,'tasks')}),repository=createTaskRepository({settings,userDataDir:root});
-  const narration=createNarrationService({userDataDir:root,runtime,runner});t.after(()=>narration.close());
+  narration=createNarrationService({userDataDir:root,runtime,runner});
   const service=createTaskService({userDataDir:root,settings,repository,runtime,runner,narration});
   const sources={},stages=[];for(let i=0;i<3;i++){const token=randomUUID(),file=path.join(root,'source'+i+'.mp4');await fs.writeFile(file,'source-'+i);sources[token]={token,file,name:'原片'+i,duration:999,width:999,height:999};stages.push({id:randomUUID(),label:'阶段'+i,text:'句子'+i+'。',source:{token,inSeconds:i,outSeconds:i+1}});}
   const request={project:{version:1,showTags:true,tagPosition:'left',stages},sources,settings:{voice:'zh-CN-XiaoxiaoNeural',rate:1,tts:{provider:'edge'},subtitle:true,subtitleMask:false,music:false,volume:.1,musicSpeed:1.5,subtitleFont:'Microsoft YaHei',subtitleSize:14,subtitleColor:'white',subtitlePosition:'bottom',videoAspect:'9:16',coverTitle:'',platforms:[],coverSource:{version:2,kind:'original',stage_id:stages[1].id,source_id:stages[1].source.token,original_seconds:1.2,final_seconds:0,image_ref:null,snapshot:{}}},assets:{}};

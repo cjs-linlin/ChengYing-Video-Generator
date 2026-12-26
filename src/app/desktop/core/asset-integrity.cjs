@@ -2,13 +2,19 @@ const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
 const { createHash } = require('node:crypto');
 const path = require('node:path');
+const { timed } = require('./performance-timing.cjs');
 
 const HASH = /^[a-f0-9]{64}$/;
 const unavailable = message => Object.assign(new Error(message), { code: 'ASSET_UNAVAILABLE' });
 async function hashFile(file) {
+  const details={};
+  return timed('io.hash',details,()=>hashFileChecked(file,details));
+}
+async function hashFileChecked(file,details) {
   try {
     if (typeof file !== 'string' || !path.isAbsolute(file) || file.includes('\0')) throw new Error('路径无效');
     const stat = await fs.lstat(file);
+    details.bytes=stat.size;
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('文件无效或包含链接');
     const hash = createHash('sha256'), handle = await fs.open(file, 'r'), buffer = Buffer.allocUnsafe(512 * 1024);
     try {

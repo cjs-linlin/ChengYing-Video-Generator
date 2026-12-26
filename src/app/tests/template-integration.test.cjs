@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -10,7 +11,7 @@ const { makeMediaFixture, offlineRuntime, appRoot } = require('./helpers/media-f
 
 test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭环', { timeout: 120000 }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-template-ipc-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const fixture = await makeMediaFixture(path.join(root, 'inputs'));
   const handlers = new Map(), selections = []; let delayedDialog;
   const dirs = { appData: path.join(root, 'app-data'), documents: path.join(root, 'docs'), temp: path.join(root, 'temp') };

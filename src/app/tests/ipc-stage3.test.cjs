@@ -1,3 +1,4 @@
+const { removeTimedFixture } = require('./helpers/timing-cleanup.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -10,7 +11,7 @@ const { makeMediaFixture, offlineRuntime } = require('./helpers/media-fixture.cj
 const coverSource = (kind = 'original', extra = {}) => ({ version: 1, kind, source_id: 'single-source', original_seconds: .2, final_seconds: .4, image_ref: null, snapshot: {}, ...extra });
 
 test('真实IPC/媒体链路：图片授权、重开/新任务副本、缺原片final、平台只读及三导出', { timeout: 120000 }, async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-stage3-ipc-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-stage3-ipc-')); t.after(() => removeTimedFixture(root, { recursive: true, force: true }));
   const fixture = await makeMediaFixture(path.join(root, 'media')), dirs = { appData: root, documents: path.join(root, 'docs'), temp: root };
   const png = path.join(root, '上传红图.png'), spec = fixture.runtime.backend('platform');
   execFileSync(spec.command, ['-B', '-c', 'from PIL import Image;import sys;Image.new("RGB",(64,96),(240,20,20)).save(sys.argv[1])', png], { windowsHide: true, env: spec.env });

@@ -23,6 +23,7 @@ const { createTtsConnections } = require('./tts-connections.cjs');
 const { normalizeVoiceSettings, normalizeSelection, selectionFromVoice, requireImplemented, EDGE_VOICE } = require('./core/tts-selection.cjs');
 const { createTtsMutation } = require('./core/tts-mutation.cjs');
 const { createNarrationService, validateArtifact } = require('./core/narration-service.cjs');
+const { flushTimings } = require('./core/performance-timing.cjs');
 const { splitStage, normalizeProject, canonicalNarrationRequest } = require('./core/project-model.cjs');
 const { createStageSession } = require('./stage-session.cjs');
 const { createPreviewService } = require('./core/preview-service.cjs');
@@ -76,7 +77,7 @@ const taskRepository = createTaskRepository({ settings: workspaceSettings, userD
 const archiveService = createArchiveService({ repository: taskRepository });
 const runtime = createRuntimeLocator({ appRoot: path.join(__dirname, '..'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
 const narrationService = createNarrationService({ userDataDir: app.getPath('userData'), runtime, runner: ownedBackend, resolveConnection: id => ttsConnections.resolve(id) });
-const stageSession = createStageSession({ runtime, runner: ownedBackend, narration: narrationService,
+const stageSession = createStageSession({ userDataDir: app.getPath('userData'), runtime, runner: ownedBackend, narration: narrationService,
   mediaUrl, sourceUrl: sourceVideoUrl, revokeUrl: url => { const token = new URL(url).pathname.slice(1); files.delete(token); videoSourceTokens.delete(token); },
   getEpoch: () => draftEpoch, send: (owner, channel, value) => sendTo(BrowserWindow.getAllWindows().find(win => win.webContents.id === owner)?.webContents, channel, value) });
 const {authorizePreviewAssets}=require('./preview-assets.cjs');
@@ -123,6 +124,7 @@ function ownedBackend(spec, options = {}) {
   ownedWork.add(work); return work;
 }
 async function stopOwnedWork() {
+  try {
   activeJobController?.abort(); platformController?.abort();
   await libraryMusicPreview.close();
   await previewService.close();
@@ -131,6 +133,7 @@ async function stopOwnedWork() {
   await narrationService.close();
   await Promise.allSettled([activeJob, activePlatform, ...ownedWork].filter(Boolean));
   await clearCoverSession();
+  } finally { await flushTimings(1000); }
 }
 
 const pendingThumbnails = new Map();

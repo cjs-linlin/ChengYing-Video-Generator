@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 from runtime_tools import tool_path
+from performance_timing import measure, timed_run
 
 PLATFORMS = {'xiaohongshu': ('小红书', (1080, 1440)), 'douyin': ('抖音', (1080, 1920)), 'shipinhao': ('视频号', (1080, 1920))}
 FONTS = {'Microsoft YaHei': 'msyh.ttc', 'SimHei': 'simhei.ttf', 'SimSun': 'simsun.ttc', 'KaiTi': 'simkai.ttf', 'FangSong': 'simfang.ttf', 'LiSu': 'SIMLI.TTF', 'YouYuan': 'SIMYOU.TTF', 'STCaiyun': 'STCAIYUN.TTF', 'STHupo': 'STHUPO.TTF', 'STLiti': 'STLITI.TTF', 'STXinwei': 'STXINWEI.TTF', 'STXingkai': 'STXINGKA.TTF'}
@@ -135,6 +136,7 @@ def validate_cover_source(value):
     return source
 
 
+@measure('assets.cover')
 def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
           mask_opacity=50, logo_position='right', title_position='middle', title_color='#FFFFFF', title_align='center',
           title_font=DEFAULT_COVER_FONT, title_size=84, title_weight='bold', title_outline=True, logo_size=22,
@@ -145,7 +147,7 @@ def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
         with Image.open(background_image) as source:
             background = ImageOps.exif_transpose(source).convert('RGB')
     else:
-        probe = subprocess.run([tool_path('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(video)], check=True, capture_output=True, timeout=60)
+        probe = timed_run([tool_path('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(video)], check=True, capture_output=True, timeout=60)
         try:
             duration = float(probe.stdout)
         except ValueError:
@@ -154,7 +156,7 @@ def cover(video, output, title, timestamp, dimensions, logo=None, mask=None,
             raise ValueError('封面视频时长无效')
         if timestamp >= duration:
             raise ValueError('封面时间超出视频时长，请选择更早的时间')
-        result = subprocess.run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
+        result = timed_run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-ss', str(timestamp), '-i', str(video), '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], check=True, capture_output=True, timeout=60)
         if not result.stdout:
             raise ValueError('无法在该时间取得画面，请选择更早的时间')
         with Image.open(io.BytesIO(result.stdout)) as source:

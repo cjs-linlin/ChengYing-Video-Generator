@@ -11,6 +11,7 @@ const { hashFile } = require('./core/asset-integrity.cjs');
 const { buildTimeline } = require('./core/timeline-plan.cjs');
 const { productionSettings } = require('./core/output-spec.cjs');
 const { withTiming } = require('./core/performance-timing.cjs');
+const {ordinaryDirectory,samePath}=require('./core/workspace-settings.cjs');
 const SETTINGS = ['voice','rate','tts','voiceVolume','music','volume','musicSpeed','musicFadeOut','videoAspect','outputResolution','outputFps','subtitle','subtitleMask','subtitleMaskStyle','subtitleFont','subtitleSize','subtitleColor','subtitlePosition'];
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -220,6 +221,48 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
         snapshotKey:requestKey({project:state.project,settings:state.settings,narrations:Object.entries(narrations).map(([id,a])=>({id,key:a.key,hashes:a.hashes,sampleCount:a.sampleCount})),sources}),isCurrent,release};
     } catch(error) {release();throw error;}
   }
+  // Transport identity deliberately excludes overlays and live mix controls.
+  // Existing render snapshots keep their stricter all-settings signature.
+  function frontendSignature(state) {
+    return requestKey({version:state.project.version,stages:state.project.stages.map(stage=>({id:stage.id,text:stage.text,source:stage.source,transition:stage.transition})),
+      voice:state.settings.voice,rate:state.settings.rate,tts:state.settings.tts,outputFps:state.settings.outputFps,
+      music:state.settings.music,musicSpeed:state.settings.musicSpeed});
+  }
+  async function frontendSnapshot(request,owner) {
+    checkEpoch(request?.draftEpoch);
+    const content=draftContent(request,owner),state=current,signature=frontendSignature(content),epoch=getEpoch();
+    if(!state||state.owner!==owner||frontendSignature(state)!==signature)throw fail('前端预览内容已改变，请先同步当前稿件。','STALE_PREVIEW');
+    const isCurrent=()=>getEpoch()===epoch&&current?.owner===owner&&frontendSignature(current)===signature;
+    const project=clone(content.project);
+    if(request.scope==='stage'){
+      const selected=project.stages.find(stage=>stage.id===request.stageId);
+      if(!selected)throw fail('试听阶段不存在。');
+      // A stage audition has its own honest zero-based duration. Unfinished
+      // neighbours cannot prevent listening to an already prepared stage.
+      if(project.version===2)selected.transition={mode:'none',durationSeconds:.5};
+      project.stages=[selected];
+    }
+    const keys=[...new Set(project.stages.map(stage=>keyForStage(stage,state.config)).filter(Boolean))];
+    const release=narration.hold?.(keys)||(()=>{}),resolved=new Map(),narrations={},missingStageIds=[],available=sourceMap(owner),authorized={};
+    try{
+      for(const stage of project.stages){
+        const key=keyForStage(stage,state.config);
+        if(key&&!resolved.has(key))resolved.set(key,await resolveArtifact({...state.config,text:stage.text},owner));
+        const artifact=key&&resolved.get(key);
+        if(artifact)narrations[stage.id]=artifact;else missingStageIds.push(stage.id);
+        if(!isCurrent())throw fail('前端预览内容已改变。','STALE_PREVIEW');
+        if(stage.source&&!authorized[stage.source.token]){
+          const item=available[stage.source.token];if(!item)throw fail('原片引用已失效。','ASSET_UNAVAILABLE');
+          await ordinaryDirectory(fs,path.dirname(item.file));const stat=await fs.lstat(item.file);
+          if(!stat.isFile()||stat.isSymbolicLink()||!samePath(item.file,await fs.realpath(item.file)))throw fail('预览原片不可用。','ASSET_UNAVAILABLE');
+          authorized[item.token]={token:item.token,file:item.file,url:item.url,width:item.width,height:item.height,duration:item.duration};
+        }
+      }
+      const timeline=!missingStageIds.length&&project.stages.every(stage=>stage.source)?buildTimeline({project,narrations,fps:project.version===2?content.settings.outputFps:30}):null;
+      if(!isCurrent())throw fail('前端预览内容已改变。','STALE_PREVIEW');
+      return {owner,draftEpoch:epoch,signature,previewRevision:request.previewRevision,project,settings:clone(content.settings),sources:authorized,narrations,missingStageIds,timeline,isCurrent,release,...(request.scope==='stage'?{durationBasis:'stage-preview'}:{})};
+    }catch(error){release();throw error;}
+  }
   function cancelAll() {
     for (const item of requests.values()) item.controller.abort();
     requests.clear();
@@ -233,7 +276,8 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
   }
   return { authorize:(...args)=>withTiming(userDataDir,'stage.authorize',{},()=>authorize(...args)), adopt, describeArtifact, resolveArtifact, publicSources, resolveSources, sync, prepare, cancel, cancelAll,
     timeline:(...args)=>withTiming(userDataDir,'stage.timeline',{},()=>timeline(...args)), resolveNarrations, restore, retire,
-    previewSnapshot:(...args)=>withTiming(userDataDir,'stage.snapshot',{},()=>previewSnapshot(...args)),sameSnapshot };
+    previewSnapshot:(...args)=>withTiming(userDataDir,'stage.snapshot',{},()=>previewSnapshot(...args)),
+    frontendSnapshot:(...args)=>withTiming(userDataDir,'stage.frontend-snapshot',{},()=>frontendSnapshot(...args)),sameSnapshot };
 }
 
 module.exports = { createStageSession };

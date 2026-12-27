@@ -17,7 +17,10 @@ function within(root, target) {
   return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep));
 }
 function isolatedCacheParent(root) {
-  return [cacheRoot, stage7CacheRoot].find(parent => root !== parent && within(parent, root));
+  // Explicit CLI-only shorter fixture parent avoids Win32 FFmpeg MAX_PATH.
+  // The same root/realpath/write guards still confine every app write.
+  const shortParent=process.env.STUDIO_UI_SHORT_CACHE_PARENT;
+  return [cacheRoot, stage7CacheRoot, ...(shortParent?[path.resolve(shortParent)]:[])].find(parent => root !== parent && within(parent, root));
 }
 function inRoot(root, target) {
   if (target instanceof URL) target = fileURLToPath(target);
@@ -174,7 +177,7 @@ async function runElectronChild() {
   const config = JSON.parse(process.env.STUDIO_UI_HARNESS || '{}');
   const root = path.resolve(config.root || '');
   if (!isolatedCacheParent(root)) throw new Error('Invalid isolated UI test root.');
-  const audit = { writes: new Set(), outsideWrites: [], shell: [], dialogs: [], blockedNetwork: [], skippedLegacyMusicReads: 0, errors: [], backendCalls: [], toolCalls: [], taskIpc: [], windowOptions: [] };
+  const audit = { writes: new Set(), outsideWrites: [], shell: [], dialogs: [], blockedNetwork: [], skippedLegacyMusicReads: 0, errors: [], consoleMessages: [], backendCalls: [], toolCalls: [], taskIpc: [], windowOptions: [] };
   const dirs = { appData: path.join(root, 'app-data'), documents: path.join(root, 'documents'), temp: path.join(root, 'temp'), userData: path.join(root, 'app-data', 'short-video-desktop'), sessionData: path.join(root, 'chromium'), crashDumps: path.join(root, 'crashes'), logs: path.join(root, 'logs') };
   for (const folder of Object.values(dirs)) fs.mkdirSync(folder, { recursive: true });
   for (const [key, value] of Object.entries(dirs)) app.setPath(key, value);
@@ -229,6 +232,7 @@ async function runElectronChild() {
       this.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       this.webContents.on('console-message', (_event, ...args) => {
         const detail = typeof args[0] === 'object' ? args[0] : { level: args[0], message: args[1] };
+        audit.consoleMessages.push({level:detail.level,message:detail.message});
         if (detail.level === 'error' || detail.level === 3) audit.errors.push(detail.message);
       });
       this.webContents.on('render-process-gone', (_event, detail) => audit.errors.push(`Renderer gone: ${detail.reason}`));
@@ -283,20 +287,27 @@ async function runElectronChild() {
       callback({ cancel: blocked });
     });
   });
-  const taskChannels = new Set(['inspect-task', 'load-task', 'load-platforms']);
+  const taskChannels = new Set(['inspect-task', 'load-task', 'load-platforms', 'prepare-frontend-preview', 'read-frontend-pcm', 'release-frontend-preview', 'warm-frontend-music', 'sync-stage-draft', 'prepare-stage-narration', 'prepare-audio-preview', 'prepare-publish-preview']);
   const observedIpc = new Proxy(electron.ipcMain, { get(target, key) {
     if (key !== 'handle') return Reflect.get(target, key);
     return (channel, handler) => target.handle(channel, !taskChannels.has(channel) ? handler : async (...args) => {
       const started = performance.now(), result = await handler(...args);
       const json = JSON.stringify(result);
       const hasBinary = value => !!value && (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || (typeof value === 'object' && Object.values(value).some(hasBinary)));
-      audit.taskIpc.push({ channel, milliseconds: performance.now() - started, bytes: Buffer.byteLength(json || ''), hasBinary: hasBinary(result), hasDataUrl: /data:[^;]+;base64,/.test(json || '') });
+      const request=args[1]||{};
+      const facts=channel==='prepare-frontend-preview'?{status:result?.status,mode:result?.mode,window:result?.window,timeline:result?.timeline,music:result?.music&&{status:result.music.status,key:result.music.key,sampleCount:result.music.sampleCount},stages:result?.stages?.map(row=>({id:row.id,key:row.key,sampleCount:row.sampleCount})),totalSamples:result?.timeline?.totalSamples}:channel==='read-frontend-pcm'?{sampleCount:request.sampleCount,pcmAssetKey:request.pcmAssetKey}:channel==='prepare-publish-preview'?{request:{...request,tts:{provider:request.tts?.provider||'edge'}},sampleCount:result?.sampleCount}:undefined;
+      audit.taskIpc.push({ channel, started, milliseconds: performance.now() - started, bytes: Buffer.byteLength(json || ''), hasBinary: hasBinary(result), hasDataUrl: /data:[^;]+;base64,/.test(json || ''), facts });
       return result;
     });
   } });
   const originalLoad = Module._load;
+  const probeProtocol=process.env.STUDIO_UI_MEDIA_GRAPH_CORS==='1'?new Proxy(electron.protocol,{get(target,key){
+    if(key==='registerSchemesAsPrivileged')return schemes=>target.registerSchemesAsPrivileged(schemes.map(row=>row.scheme==='studio-media'?{...row,privileges:{...row.privileges,corsEnabled:true}}:row));
+    if(key==='handle')return (scheme,handler)=>target.handle(scheme,scheme!=='studio-media'?handler:async request=>{const response=await handler(request),headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin','*');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});});
+    return Reflect.get(target,key);
+  }}):electron.protocol;
   Module._load = function(request, parent, ...args) {
-    if (request === 'electron') return new Proxy(electron, { get: (target, key) => key === 'BrowserWindow' ? HiddenBrowserWindow : key === 'dialog' ? dialog : key === 'shell' ? shell : key === 'clipboard' ? clipboard : key === 'ipcMain' ? observedIpc : target[key] });
+    if (request === 'electron') return new Proxy(electron, { get: (target, key) => key === 'BrowserWindow' ? HiddenBrowserWindow : key === 'dialog' ? dialog : key === 'shell' ? shell : key === 'clipboard' ? clipboard : key === 'ipcMain' ? observedIpc : key==='protocol'?probeProtocol:target[key] });
     if (request === './core/runtime-locator.cjs' && parent?.filename === path.join(appRoot, 'desktop', 'main.cjs')) return locator;
     return originalLoad.call(this, request, parent, ...args);
   };

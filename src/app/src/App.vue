@@ -4,6 +4,7 @@ import MaterialLibrary from './MaterialLibrary.vue';
 import TaskHome from './home/TaskHome.vue';
 import StudioSidebar from './home/StudioSidebar.vue';
 import MediaPreview from './cover/MediaPreview.vue';
+import FrontendMediaPreview from './cover/FrontendMediaPreview.vue';
 import { originalFrameAt, previewSecondsAt } from './cover/publish-clock.mjs';
 import StorageSettings from './settings/StorageSettings.vue';
 import ArchiveProgress from './settings/ArchiveProgress.vue';
@@ -313,16 +314,16 @@ async function openPublish() {
   const problem = stageProjectError(stageProject.value);
   const missing = stageProject.value.stages.findIndex(stage => !stage.source || !stage.text.trim() || stageProject.value.showTags && !stage.label.trim());
   if (problem || missing >= 0) { error.value = problem || `请补齐阶段${missing + 1}的标签、视频和口播。`; if (missing >= 0) stageSelectedId.value = stageProject.value.stages[missing].id; return; }
-  if (!await prepareStageNarration({ all: true })) return;
   if (coverSource.value.kind === 'original') {
     if (coverSource.value.version !== 2) selectPublishCoverStage(stageSelectedId.value || publishCoverStages.value[0]?.id);
     else if (!publishCoverStageId.value) {
       video.value = null; sourceDuration.value = 0; sourceSize.value = { width: 0, height: 0 };
       error.value = '封面阶段已删除或替换视频，请在发布设置重新选择原片阶段。';
-      page.value = 'publish'; return;
+      page.value = 'publish'; void prepareStageNarration({all:true}); return;
     }
   }
-  error.value = ''; page.value = 'publish';
+  error.value = ''; publishAutoPlay.value=false; page.value = 'publish';
+  void prepareStageNarration({all:true});
 }
 function resetSettingsDraft() {
   const { archiveRoot, exportDirectory, fieldErrors } = settingsSaved.value;
@@ -1076,36 +1077,45 @@ async function playFinishedFullscreen() {
   }
 }
 
+// Voice identities/transport and live mixer controls have distinct lifetimes.
+const transportSignature=()=>JSON.stringify([stageProject.value.version,stageProject.value.stages.map(({id,text,source,transition})=>({id,text,source,transition})),voice.value,rate.value,ttsProfile.value,music.value?.url,musicSpeed.value,outputFps.value,draftEpoch.value]);
+const narrationReadySignature=()=>JSON.stringify(stageProject.value.stages.map(stage=>{const item=stageNarrations.value[stage.id];return item?.status==='ready'?[stage.id,item.key,item.sampleCount]:[stage.id,null];}));
+const preparePreviewNarrations=options=>prepareStageNarration(options?.scope==='stage'?{stageId:options.stageId}:{all:true});
 const productionPreview = useProductionPreview({
-  api:()=>window.studio, revision:productionRevision, getRequest:stageRequest,
-  getSignature:()=>JSON.stringify([stageProject.value,stageSettings.value,music.value?.url,musicSpeed.value,musicFadeOut.value,draftEpoch.value,subtitleMaskImage.value?.url]),
-  getSampleSignature:()=>JSON.stringify([voice.value,rate.value,ttsProfile.value,voiceVolume.value,!!music.value,music.value?.url,volume.value,musicSpeed.value,musicFadeOut.value,draftEpoch.value]),
-  prepare:()=>prepareStageNarration({all:true}), isBusy:()=>draftLocked.value, enabled:()=>page.value==='create',
+  api:()=>window.studio,revision:productionRevision,getRequest:stageRequest,getSignature:transportSignature,
+  prepare:preparePreviewNarrations,isBusy:()=>draftLocked.value,enabled:()=>page.value==='create',
 });
-const publishRevision=ref(1),publishMediaFailed=ref(false);
-const publishSignature=()=>JSON.stringify([stageProject.value,stageSettings.value,music.value?.url,musicSpeed.value,musicFadeOut.value,draftEpoch.value,subtitleMaskImage.value?.url]);
-const publishPreview=useProductionPreview({api:()=>window.studio,revision:publishRevision,getRequest:stageRequest,getSignature:publishSignature,
-  prepare:()=>prepareStageNarration({all:true}),isBusy:()=>draftLocked.value,enabled:()=>page.value==='publish'&&!draftLocked.value});
+const publishRevision=ref(1),publishMediaFailed=ref(false),publishAutoPlay=ref(false);
+const publishPreview=useProductionPreview({api:()=>window.studio,revision:publishRevision,getRequest:stageRequest,getSignature:transportSignature,
+  prepare:preparePreviewNarrations,isBusy:()=>draftLocked.value,enabled:()=>page.value==='publish'&&!draftLocked.value});
 const publishSeek=computed(()=>previewSecondsAt(stageProject.value,publishPreview.state.value.timeline,coverSource.value.stage_id,coverSource.value.original_seconds||0));
-async function refreshPublishPreview(){publishMediaFailed.value=false;await publishPreview.request('publish',{mode:'mix',scope:'full'});}
+async function refreshPublishPreview(background=true){publishMediaFailed.value=false;await publishPreview.request('publish',{mode:'mix',scope:'full',background,prepareMusic:!background});}
+function requestPublishPlayback(){publishAutoPlay.value=true;void refreshPublishPreview(false);}
 function capturePublishFrame(){
   const frame=originalFrameAt(stageProject.value,publishPreview.state.value.timeline,originalPicker.value?.currentTime()||0);
-  if(!frame){error.value='请等待音画预览准备完成。';return;}
+  if(!frame){error.value='请等待本段配音准备完成。';return;}
   selectPublishCoverStage(frame.stageId);
   const range=publishCoverRange.value;
   coverSource.value.original_seconds=Math.max(range.inSeconds,Math.min(range.outSeconds,Number(frame.seconds.toFixed(2))));
 }
-let publishTimer;
-watch(()=>[page.value,publishSignature(),draftLocked.value],()=>{
-  clearTimeout(publishTimer);
-  if(page.value==='publish'&&!draftLocked.value)publishTimer=setTimeout(refreshPublishPreview,150);
+let publishRefresh=0;
+watch(()=>[page.value,transportSignature(),narrationReadySignature(),draftLocked.value],()=>{
+  const turn=++publishRefresh;
+  if(page.value==='publish'&&!draftLocked.value)queueMicrotask(()=>{if(turn===publishRefresh&&page.value==='publish')void refreshPublishPreview(true);});
 },{flush:'post'});
-onUnmounted(()=>clearTimeout(publishTimer));
+onUnmounted(()=>{publishRefresh++;});
 useToastFeedback(()=>publishPreview.state.value.error||'',{type:'error'});
-async function requestProductionPreview(kind,options) { stageEditor.value?.stopPlayback?.();await productionPreview.request(kind,options); }
+async function requestProductionPreview(kind,options) { await productionPreview.request(kind,options); }
 async function selectStageMusic(id) { if(id==='__none__'){music.value=null;chosenConfigs.value.music='';return;} const item=libraryConfigs.value.find(row=>row.id===id&&row.type==='music');if(item)await applyLibraryConfig(item,false); }
+// Only an actual source/speed change warms neutral music. Next and the three
+// live controls never enter this watcher or request an offline mixed preview.
+watch(()=>[music.value?.url,musicSpeed.value],([url,speed])=>{
+  if(!url||initializingDraft.value||stageRestore||processing.value||!window.studio.warmFrontendMusic)return;
+  const epoch=draftEpoch.value;
+  void window.studio.warmFrontendMusic({draftEpoch:epoch,requestId:crypto.randomUUID(),musicSpeed:speed}).catch(()=>{});
+},{flush:'post'});
 let productionTimelineRequest=0;
-watch(()=>JSON.stringify([stageProject.value,stageSettings.value,stageNarrations.value,draftEpoch.value]),async()=>{
+watch(()=>JSON.stringify([stageProject.value.version,stageProject.value.stages.map(({id,text,source,transition})=>({id,text,source,transition})),voice.value,rate.value,ttsProfile.value,narrationReadySignature(),outputFps.value,draftEpoch.value]),async()=>{
   const current=++productionTimelineRequest;
   productionTimeline.value=null;
   if(initializingDraft.value||processing.value||!window.studio.stageTimeline||stageProject.value.stages.some(stage=>!stage.source||stageNarrations.value[stage.id]?.status!=='ready'))return;
@@ -1170,12 +1180,7 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
   </header>
   <ArchiveProgress v-if="page === 'publish'" v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/>
   <div class="stage3-workspace">
-    <MediaPreview v-if="page==='publish'" ref="originalPicker" :src="publishPreview.state.value.status==='ready'?publishPreview.state.value.videoUrl:''" title="画面预览" tag="音画预览" :aspect="videoAspect" :seek="publishSeek" :metrics="stage3Metrics" @error="publishMediaFailed=true">
-      <template #empty>
-        <StudioIcon name="video"/><span>{{ publishPreview.state.value.status==='failed'||publishMediaFailed?'音画预览暂不可用':'正在准备音画预览…' }}</span>
-        <button v-if="publishPreview.state.value.status==='failed'||publishMediaFailed" class="stage3-button" @click="refreshPublishPreview">重试预览</button>
-      </template>
-    </MediaPreview>
+    <FrontendMediaPreview v-if="page==='publish'" ref="originalPicker" :preview="publishPreview.state.value" :project="stageProject" :settings="stageSettings" :sources="stageSources" :selected-id="stageSelectedId" :subtitle-mask-image-url="subtitleMaskImage?.url||''" :autoplay="publishAutoPlay" :seek="publishSeek" :metrics="stage3Metrics" :locked="draftLocked" @error="error=$event" @prepare="requestPublishPlayback"/>
     <MediaPreview v-else-if="page==='result'" :src="result?.video" title="视频预览" tag="成片" :metrics="stage3Metrics" @metadata="readFinishedVideoMetadata"/>
     <MediaPreview v-else ref="coverPicker" :src="result?.video" title="成片选帧" tag="成片" :seek="coverPickTime" @metadata="readFinishedVideoMetadata" @time="coverPickTime=$event">
       <template #footer><div class="stage3-source-picker"><label for="stage3-final-time">成片时间 <output>{{ coverPickTime.toFixed(2) }} 秒</output></label><el-slider id="stage3-final-time" v-model="coverPickTime" :min="0" :max="Math.max(.1,(finishedVideoMetadata.duration||result?.report?.output_seconds||1)-.05)" :step=".01" :disabled="draftLocked"/><div class="stage3-actions"><span class="stage3-hint">本任务成片</span><button class="stage3-button primary" @click="captureFinalFrame" :disabled="draftLocked || currentPlatform?.readOnly">使用当前画面</button></div></div></template>

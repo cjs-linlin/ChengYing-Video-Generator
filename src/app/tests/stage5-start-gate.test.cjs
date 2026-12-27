@@ -45,6 +45,8 @@ test('SiliconFlow连接异步校验完成后重查门禁，并发启动只制作
     ttsConnections: { resolve: () => { const pending = deferred(); connections.push(pending); return pending.promise; } },
     stageSession: { sync() {}, resolveSources: () => ({}), cancelAll() {}, resolveNarrations: async () => ({}) },
     previewService: {retire:async()=>{retiredPreviews++;}},
+    frontendPreviewService: {retire:async()=>{}},
+    clearVoicePreviews:async()=>{},
     normalizeProject: value => value,
     workspaceSettings: { read: async () => ({ archiveRoot: 'fake-owned-root' }) },
     resolveCoverAuthorization: async () => ({}),

@@ -27,6 +27,7 @@ const { flushTimings } = require('./core/performance-timing.cjs');
 const { splitStage, normalizeProject, canonicalNarrationRequest } = require('./core/project-model.cjs');
 const { createStageSession } = require('./stage-session.cjs');
 const { createPreviewService } = require('./core/preview-service.cjs');
+const { createFrontendPreviewService } = require('./core/frontend-preview-service.cjs');
 const { statSync } = require('node:fs');
 const { videoPath, readVideoClipboard } = require('./core/video-clipboard.cjs');
 const { listBuiltinCoverFonts, readBuiltinCoverFont } = require('./cover-fonts.cjs');
@@ -97,6 +98,12 @@ const previewService = createPreviewService({ userDataDir:app.getPath('userData'
     catch(error){snapshot.release?.();throw error;}
   },
 });
+const frontendPreviewService=createFrontendPreviewService({userDataDir:app.getPath('userData'),runtime,runner:ownedBackend,getEpoch:()=>draftEpoch,
+  isBusy:()=>running||platformBusy||draftMutationBusy||quitting,resolveSnapshot:(request,owner)=>stageSession.frontendSnapshot(request,owner),
+  getAssets:()=>({musicPath:selectedMusic,subtitleMaskPath:selectedSubtitleMask,musicHash:selectedAssetHashes.music,subtitleMaskHash:selectedAssetHashes.subtitleMask}),
+  mediaUrl,revokeUrl:url=>files.delete(new URL(url).pathname.slice(1))});
+const voicePreviewUrls=new Map(),voicePreviewTurns=new Map();
+function clearVoicePreviews(owner){for(const [id,item]of voicePreviewUrls)if(owner===undefined||id===owner){files.delete(new URL(item.url).pathname.slice(1));item.release?.();voicePreviewUrls.delete(id);}}
 const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, narration: narrationService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
 const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, activePlatform = null, platformController = null, quitting = false;
@@ -128,6 +135,7 @@ async function stopOwnedWork() {
   activeJobController?.abort(); platformController?.abort();
   await libraryMusicPreview.close();
   await previewService.close();
+  await frontendPreviewService.close();clearVoicePreviews();
   await stageSession.retire(-1);
   for (const controller of ownedControllers) controller.abort();
   await narrationService.close();
@@ -250,6 +258,7 @@ function handleDraft(name, handler) {
     const before = draftPaths(), hashes = { ...selectedAssetHashes }, reference = appliedTemplateRef;
     try {
       await previewService.retire();
+      await frontendPreviewService.retire();clearVoicePreviews();
       const response = await handler(...args);
       if (response?.error) { assignDraftPaths(before); selectedAssetHashes = hashes; appliedTemplateRef = reference; return response; }
       if (!['library-use-template', 'new-draft', 'load-task'].includes(name)) {
@@ -290,7 +299,7 @@ function makeWindow() {
   const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, ...(launchProfile?.headless ? { show: false, skipTaskbar: true } : {}), autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '成映', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   if (launchProfile?.headless) win.webContents.setAudioMuted(true);
   const musicPreviewOwner=win.webContents?.id;
-  win.on('closed',()=>{if(musicPreviewOwner!==undefined)libraryMusicPreview.release(musicPreviewOwner).catch(()=>{});});
+  win.on('closed',()=>{if(musicPreviewOwner!==undefined){libraryMusicPreview.release(musicPreviewOwner).catch(()=>{});frontendPreviewService.retire(musicPreviewOwner).catch(()=>{});clearVoicePreviews(musicPreviewOwner);}});
   win.removeMenu();
   win.setMenuBarVisibility(false);
   let confirmingClose = false, allowClose = false;
@@ -586,6 +595,10 @@ app.whenReady().then(() => {
   handleOwned('prepare-audio-preview', stageCall((event,request)=>previewService.prepareAudio(request,event.sender.id)));
   handleOwned('prepare-boundary-preview', stageCall((event,request)=>previewService.prepareBoundary(request,event.sender.id)));
   handleOwned('prepare-publish-preview', stageCall((event,request)=>previewService.preparePublish(request,event.sender.id)));
+  handleOwned('prepare-frontend-preview',stageCall((event,request)=>frontendPreviewService.prepare(request,event.sender.id)));
+  handleOwned('read-frontend-pcm',stageCall((event,request)=>frontendPreviewService.readPcm(request,event.sender.id)));
+  handleOwned('warm-frontend-music',stageCall((event,request)=>frontendPreviewService.warmMusic(request,event.sender.id)));
+  handleOwned('release-frontend-preview',async(event,request)=>{try{return await frontendPreviewService.release(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   // Cancellation must remain available during generation and epoch changes.
   handleOwned('cancel-preview', async(event,request)=>{try{return await previewService.cancel(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   handleOwned('sync-stage-draft', stageCall((event, request) => stageSession.sync(request, event.sender.id)));
@@ -782,21 +795,21 @@ app.whenReady().then(() => {
   });
   handleOwned('preview-library-music', async (event,request)=>{try{return await libraryMusicPreview.prepare(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   handleOwned('release-library-music', (event,id)=>libraryMusicPreview.release(event.sender.id,id));
-  ipcMain.handle('preview-voice', async (_event, voice, rate, tts) => {
+  handleOwned('preview-voice', async (event, voice, rate, tts) => {
     try {
+      const epoch=draftEpoch;
+      const turn=(voicePreviewTurns.get(event.sender.id)||0)+1;voicePreviewTurns.set(event.sender.id,turn);
       const selection = requireImplemented(tts);
       normalizeVoiceSettings({ ...selection, voice, rate });
       if (selection.provider === 'edge' && !availableVoices.some(v => v.id === voice)) return { error: '音色暂不可用，请刷新音色列表。' };
-      const folder = path.join(app.getPath('temp'), 'short-video-studio-previews');
-      await fs.mkdir(folder, { recursive: true });
-      const file = path.join(folder, `${randomUUID()}.mp3`);
-      if (selection.provider === 'edge') await voiceProcess(['preview', '--provider', 'edge', '--voice', voice, '--rate', String(rate), ...(selection.pitch ? ['--pitch', String(selection.pitch)] : []), '--output', file]);
-      else {
-        const connection = await ttsConnections.resolve(selection.connectionId);
-        if (connection.revision !== selection.connectionRevision) throw new Error('服务连接已更新，请重新选用配音配置。');
-        await ownedBackend(backendCommand('voice', ['preview', '--stdin', '--output', file]), { input: { version:1, provider:'siliconflow', voice, rate, model:selection.model, providerConfig:{baseUrl:connection.baseUrl}, credentials:{apiKey:connection.apiKey} } });
+      const artifact=await narrationService.prepare({text:'这是我的声音。',voice,rate,tts:selection});
+      if(quitting||event.sender.isDestroyed?.()||epoch!==draftEpoch||voicePreviewTurns.get(event.sender.id)!==turn)return{error:'试听内容已切换。',code:'STALE_DRAFT'};
+      let saved=voicePreviewUrls.get(event.sender.id);
+      if(!saved||saved.key!==artifact.key||saved.epoch!==draftEpoch){
+        clearVoicePreviews(event.sender.id);
+        saved={key:artifact.key,epoch:draftEpoch,url:mediaUrl(artifact.pcmPath),release:narrationService.hold([artifact.key])};voicePreviewUrls.set(event.sender.id,saved);
       }
-      return { url: mediaUrl(file) };
+      return {url:saved.url,cacheHit:artifact.cacheHit,sampleText:'这是我的声音。'};
     } catch (error) { return { error: error.message, code: error.code }; }
   });
   ipcMain.handle('start-job', async (event, job) => {
@@ -835,6 +848,7 @@ app.whenReady().then(() => {
     // The entire operation, including authorization and rollback, belongs to this promise.
     activeJob = (async () => {
       await previewService.retire();
+      await frontendPreviewService.retire();clearVoicePreviews();
       const request = { ...(project ? { project, sources, narration: await stageSession.resolveNarrations(project, job, event.sender.id), name: job.name } : { sourceVideo: selectedVideo }), sourceMusic: selectedMusic, script: project ? project.stages.map(stage => stage.text.trim()).join('\n\n') : job.script,
         settings: JSON.parse(JSON.stringify(job)),
         assets: { logo: selectedLogo, mask: selectedMask, font: selectedFont, subtitleMask: selectedSubtitleMask },

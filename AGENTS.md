@@ -6,7 +6,11 @@
 
 ## 项目约定
 
-- 当前2026-12-26快速出片：用户确认A1→A2→A3→B→C，每阶段实测汇报后停止。A1日志/基准完成：Node214/Python96/媒体92通过及独立复审；15/30/60秒诊断成片生成28.193/52.001/90.207s，真实Edge冷3.913s/热6.8ms。既有字幕修复先独立提交76265ee（本轮明确授权），A1从干净交付检查点新建perf/a1-timing-baseline；main旧60ac3fc保持。A2模板固定示例、编辑/发布实际轨道+BGM；A3硬编yuv420p兼容/体积；B去封面及平台选择、留稿件；C共享PNG输入防抖。见docs/tasks/fast-export-a1.md和development-plan当前增量。现停在A1待用户启动A2；不操作正式数据/窗口或替换正式包，不合并main或push。
+- 最新交接：用户明确要求当前检查点提交合并并推送GitHub、建立接续分支，后续转其他平台开发。A2未完成最终验收；以docs/tasks/platform-handoff-a2.md为最新状态，下面历史“禁止合并/push”仅为此前授权边界。
+
+- 当前A2已由用户放行，独立分支perf/a2-frontend-preview从干净A1/ee9014a接续；L3双独立分析/裁决已完成，受控清单+有界PCM/单WebAudio时钟+双video实施中。三实时参数前端生效、Next立即切页后台补缺TTS；模板固定示例缓存，编辑/发布真实轨道。见docs/tasks/fast-export-a2.md。当前Vite构建、全量Node244/244与Python98/98通过；隐藏静音UI的15/30秒三轮通过，60秒、旧A1同探针与兼容专项仍在验证，尚不能标A2完成。严禁提前A3/B/C、操作正式窗口/资料或替换正式包、合并main/push。
+
+- 当前2026-12-26快速出片：用户确认A1→A2→A3→B→C，每阶段实测汇报后停止。A1日志/基准完成：Node214/Python96/媒体92通过及独立复审；15/30/60秒诊断成片生成28.193/52.001/90.207s，真实Edge冷3.913s/热6.8ms。既有字幕修复先独立提交76265ee（本轮明确授权），A1从干净交付检查点新建perf/a1-timing-baseline；main旧60ac3fc保持。A2模板固定示例、编辑/发布实际轨道+BGM；A3硬编yuv420p兼容/体积；B去封面及平台选择、留稿件；C共享PNG输入防抖。见docs/tasks/fast-export-a1.md和development-plan当前增量。本条保留A1原始出口记录；用户已放行A2，最新状态见首条；不操作正式数据/窗口或替换正式包，不合并main或push。
 
 - 当前修复：用户要求标签居中避开顶部安全区、字幕按时序短句淡入淡出，并追加要求验证后直接本机迭代。自e28fb35建立fix/stage-label-subtitle-timing（main旧60ac3fc未合并）。实现/验证完成：Node209、Python93、隐藏UI8、独立媒体3及冻结包运行通过，详见docs/tasks/caption-layout-timing.md。更新包在C:/Users/陈俊森/AppData/Local/Temp/chengying-caption-preview-0j9uqu；当前正式窗口仍开着，已问本次关闭/重启与未生成文案处理确认，未确认不控制窗口或执行替换。用户未授权本轮提交合并/push，前一上传授权不自动扩大到本轮。
 

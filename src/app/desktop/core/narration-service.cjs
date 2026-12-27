@@ -88,18 +88,18 @@ async function validateArtifactChecked({ key,rawPath,pcmPath,eventsPath,manifest
   return {key,rawPath,pcmPath,eventsPath,manifestPath,sampleRate:48000,sampleCount:manifest.sampleCount,text:request.text,splitPoints:events.splitPoints,cues:events.cues,hashes:Object.fromEntries(['raw','pcm','events'].map(role=>[role,manifest.files[role].sha256])),cacheHit:true};
 }
 function createNarrationService({userDataDir,runtime,runner=runBackend,resolveConnection}) {
-  const root=path.resolve(userDataDir,'narration-cache'),controllers=new Set(),holds=new Map();let tail=Promise.resolve(),closed=false;
+  const root=path.resolve(userDataDir,'narration-cache'),controllers=new Set(),holds=new Map(),lookups=new Set();let tail=Promise.resolve(),closed=false;
   const paths=(folder,key)=>({key,...Object.fromEntries(Object.entries(names).map(([role,name])=>[role+'Path',path.join(folder,name)]))});
   async function ensureRoot(){await fs.mkdir(root,{recursive:true});await ordinaryDirectory(fs,root);}
   async function resolve(key){
     if(!HASH.test(key))return null;
     try{await ordinaryDirectory(fs,root);const folder=path.join(root,key);await ordinaryDirectory(fs,folder);return await validateArtifact(paths(folder,key));}catch{return null;}
   }
-  function prepare(input,{signal,onProgress}={},timingDetails={}) {
+  function prepareQueued(input,{signal,onProgress}={},timingDetails={},initiallyChecked=false) {
     const queuedAt=performance.now();
     if(closed)return Promise.reject(new Error('配音服务已关闭。'));
     let request,key;
-    try{request=canonicalNarrationRequest(input);key=requestKey(request);throwIfAborted(signal);}catch(error){return Promise.reject(error);}
+    try{request=canonicalNarrationRequest(input);key=requestKey(request);if(!initiallyChecked)throwIfAborted(signal);}catch(error){return Promise.reject(error);}
     const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();controllers.add(controller);
     notify(onProgress,{status:'queued',key});
     const work=tail.then(async()=>{
@@ -153,8 +153,28 @@ function createNarrationService({userDataDir,runtime,runner=runBackend,resolveCo
     tail=work.catch(()=>{});
     return work.finally(()=>{controllers.delete(controller);signal?.removeEventListener('abort',abort);});
   }
+  // A verified hit must not sit behind an unrelated slow provider request.
+  // Misses still enter the established serial writer/commit/cancellation path.
+  function prepare(input,options={},timingDetails={}) {
+    if(closed)return Promise.reject(new Error('配音服务已关闭。'));
+    const controller=new AbortController(),relay=()=>controller.abort();options.signal?.addEventListener('abort',relay,{once:true});if(options.signal?.aborted)relay();controllers.add(controller);
+    const work=(async()=>{
+      const request=canonicalNarrationRequest(input),key=requestKey(request);throwIfAborted(controller.signal);
+      // A disk hit cannot bypass revoked credentials or a connection revision.
+      if(request.provider==='siliconflow'){
+        const connection=await resolveConnection?.(request.connectionId);
+        if(!connection||connection.provider!=='siliconflow'||typeof connection.apiKey!=='string'||!connection.apiKey||typeof connection.baseUrl!=='string')throw Object.assign(new Error('请选择已配置密钥的 SiliconFlow 连接。'),{code:'CONNECTION_UNAVAILABLE'});
+        if(connection.revision!==request.connectionRevision)throw Object.assign(new Error('配音连接已更新，请重新选择连接后重试。'),{code:'REVISION_CONFLICT'});
+      }
+      const hit=await resolve(key);
+      if(hit){throwIfAborted(controller.signal);timingDetails.queueMs=0;return hit;}
+      return prepareQueued(input,{...options,signal:controller.signal},timingDetails,true);
+    })();
+    lookups.add(work);
+    return work.finally(()=>{lookups.delete(work);controllers.delete(controller);options.signal?.removeEventListener('abort',relay);});
+  }
   function hold(keys){const unique=[...new Set(keys)];for(const key of unique){if(!HASH.test(key))throw invalid();holds.set(key,(holds.get(key)||0)+1);}let released=false;return()=>{if(released)return;released=true;for(const key of unique){const remaining=holds.get(key)-1;if(remaining)holds.set(key,remaining);else holds.delete(key);}};}
-  async function close(){closed=true;for(const controller of controllers)controller.abort();await tail;}
+  async function close(){closed=true;for(const controller of controllers)controller.abort();await Promise.allSettled([...lookups]);await tail;}
   function prepareTimed(input,options){
     const details={};
     return withTiming(userDataDir,'tts.prepare',details,async()=>{

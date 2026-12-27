@@ -8,6 +8,7 @@ import voice_service
 import font_service
 import narration_prepare
 import multistage_media
+import neutral_audio
 
 
 def main():
@@ -31,6 +32,8 @@ def main():
         narration_prepare.main()
     elif action == 'stage-media':
         multistage_media.main()
+    elif action == 'neutral-audio':
+        neutral_audio.main()
     else:
         raise ValueError('未知后台操作类型')
 

@@ -5,6 +5,7 @@ import StudioIcon from '../StudioIcon.vue';
 import { voiceLabel } from '../voice-label.js';
 import StageInlineEdit from './StageInlineEdit.vue';
 import ProductionAudioPlayer from './ProductionAudioPlayer.vue';
+import FrontendPlaybackView from './FrontendPlaybackView.vue';
 import ProductionTransitions from './ProductionTransitions.vue';
 import { cloneProject, copySource, formatClock, formatSeconds, indexedValue, MAX_STAGES, newStage, pasteSource, projectError, projectMetrics, stageMetrics } from './stage-model.mjs';
 import './stage-editor.css';
@@ -25,9 +26,13 @@ const props = defineProps({
 const emit = defineEmits(['update:project', 'update:settings', 'update:selectedStageId', 'select-video', 'paste-video', 'prepare', 'audition', 'split-request', 'undo', 'redo', 'error', 'source-preview-error', 'apply-template', 'manage-library', 'next', 'rename-project','preview-audio','preview-boundary','stop-preview','select-music','import-music']);
 const boundaryUrl=computed(()=>props.productionPreview?.status==='ready' ? props.productionPreview.videoUrl : '');
 const transitionPlayer=ref(null);
-function productionAudition(mode){stopPlayback();emit('preview-audio',{mode,scope:'full',basis:'sample'});}
+const frontendPlayer=ref(null),frontendState=ref({playing:false,status:'idle'});
+const frontendActive=computed(()=>props.productionPreview?.strategy==='frontend');
+function productionAudition(mode){stopPlayback();emit('preview-audio',{mode,scope:'full',basis:'project'});}
+function frontendFrame(frame){playbackSample.value=frame.localSample||0;clockMode.value='narration';audioStageId.value=frame.currentStage||'';if(frame.currentStage){requestedStageId=frame.currentStage;emit('update:selectedStageId',frame.currentStage);}}
+function frontendStateChanged(state){frontendState.value=state;if(state.status==='ended')continuous.value=false;}
 function previewBoundary(value){stopPlayback();emit('preview-boundary',value);}
-watch(()=>props.productionPreview?.status,()=>{if(props.productionPreview?.status==='preparing'){stopPlayback();transitionPlayer.value?.pause();}});
+watch(()=>props.productionPreview?.status,()=>{if(props.productionPreview?.status==='preparing'){frontendPlayer.value?.stop();video.value?.pause();videoPlaying.value=false;transitionPlayer.value?.pause();}});
 watch(boundaryUrl,async url=>{if(url){stopPlayback();await nextTick();transitionPlayer.value?.play().catch(()=>{});}});
 const selected = computed(() => props.project.stages.find(stage => stage.id === props.selectedStageId) || props.project.stages[0]);
 const currentNarration = computed(() => narrationFor(selected.value.id));
@@ -40,8 +45,8 @@ const missing = computed(() => props.project.stages.find(stage => !stage.source 
 const abnormal = computed(() => metrics.value.rows.filter(row => row.abnormal));
 const selectedIndex = computed(() => props.project.stages.findIndex(stage => stage.id === selected.value.id));
 const appliedId = computed(() => typeof props.appliedTemplateRef === 'string' ? props.appliedTemplateRef : props.appliedTemplateRef?.id || '');
-const timeline = ref(null), viewport = ref(null), video = ref(null), audio = ref(null);
-const copied = ref(null), audioStageId = ref(''), audioPlaying = ref(false), videoPlaying = ref(false), playbackSample = ref(0), videoSeconds = ref(0);
+const timeline = ref(null), viewport = ref(null), video = ref(null);
+const copied = ref(null), audioStageId = ref(''), videoPlaying = ref(false), playbackSample = ref(0), videoSeconds = ref(0);
 const clockMode = ref('idle'), mediaCanvas = ref(null), stageTag = ref(null);
 const tagBounds = ref({ width: 0, height: 0, boxHeight: 0 });
 const sourceDisplay = ref(null);
@@ -86,11 +91,10 @@ onMounted(() => { resizeObserver = new ResizeObserver(measureTag); observeTag();
 watch([mediaCanvas, stageTag], observeTag, { flush: 'post' });
 function frameClock() {
   animationFrame = 0;
-  if (audioPlaying.value && audioStageId.value === selected.value.id && audio.value) playbackSample.value = Math.min(currentNarration.value.sampleCount || 0, Math.max(0, Math.floor(audio.value.currentTime * 48000)));
-  else if (videoPlaying.value) videoTimeUpdate();
-  if (audioPlaying.value || videoPlaying.value) animationFrame = requestAnimationFrame(frameClock);
+  if (videoPlaying.value) videoTimeUpdate();
+  if (videoPlaying.value) animationFrame = requestAnimationFrame(frameClock);
 }
-watch([audioPlaying, videoPlaying], () => { cancelAnimationFrame(animationFrame); animationFrame = 0; if (audioPlaying.value || videoPlaying.value) animationFrame = requestAnimationFrame(frameClock); });
+watch(videoPlaying, () => { cancelAnimationFrame(animationFrame); animationFrame = 0; if (videoPlaying.value) animationFrame = requestAnimationFrame(frameClock); });
 const subtitleStyle = computed(() => subtitleBoxPreviewStyle({ size: props.settings.subtitleSize, position: props.settings.subtitlePosition,
   font: props.settings.subtitleFont, color: props.settings.subtitleColor }));
 const maskStyle = computed(() => {
@@ -190,7 +194,7 @@ function wheelTimeline(event) {
 }
 function stopPlayback() {
   playbackGeneration++; waitingStageId.value = ''; continuous.value = false; videoIntent = false; requestedStageId = '';
-  audio.value?.pause(); video.value?.pause(); audioPlaying.value = false; videoPlaying.value = false;
+  frontendPlayer.value?.stop(); video.value?.pause(); videoPlaying.value = false;
 }
 async function playSource(stage) {
   if (props.locked) return;
@@ -203,7 +207,6 @@ async function playSource(stage) {
 async function seekAndPlayVideo() {
   const node = video.value, stage = selected.value;
   if (!node || !stage.source) return;
-  if (audioPlaying.value && audioStageId.value === stage.id) { syncVideoFromAudio(true); return; }
   node.currentTime = stage.source.inSeconds; videoSeconds.value = stage.source.inSeconds;
   if (!videoIntent) return;
   node.playbackRate = 1;
@@ -212,11 +215,10 @@ async function seekAndPlayVideo() {
 function videoTimeUpdate() {
   if (!video.value || !selected.value.source) return;
   videoSeconds.value = video.value.currentTime;
-  if (!audioPlaying.value && video.value.currentTime >= selected.value.source.outSeconds) { video.value.pause(); videoIntent = false; }
+  if (video.value.currentTime >= selected.value.source.outSeconds) { video.value.pause(); videoIntent = false; }
 }
 async function toggleVideo() {
   if (props.locked || !selected.value.source) return;
-  if (audioPlaying.value) { stopPlayback(); return; }
   if (video.value && !video.value.paused) { video.value.pause(); videoIntent = false; }
   else if (video.value?.readyState >= 1) {
     emit('stop-preview'); clockMode.value = 'source'; videoIntent = true;
@@ -231,62 +233,21 @@ function seekSource(event) {
 }
 async function auditionStage(id = selected.value.id, sequential = false) {
   if (props.locked) return;
-  emit('stop-preview');
-  if (audioPlaying.value && audioStageId.value === id && !sequential) { stopPlayback(); return; }
-  stopPlayback(); continuous.value = sequential; requestedStageId = id; const requestGeneration = playbackGeneration; emit('update:selectedStageId', id);
-  await nextTick();
-  if (props.locked || requestedStageId !== id || requestGeneration !== playbackGeneration) return;
-  const stage = props.project.stages.find(item => item.id === id);
-  if (!stage?.text.trim()) { report('请先填写本段口播。'); continuous.value = false; waitingStageId.value = ''; return; }
-  const narration = narrationFor(id);
-  if (narration.status !== 'ready' || !narration.audioUrl) { waitingStageId.value = id; emit('audition', { stageId: id }); return; }
-  await startAudio(id);
-}
-async function startAudio(id) {
-  if (props.locked || selected.value.id !== id || requestedStageId !== id) return;
-  const narration = narrationFor(id), generation = ++playbackGeneration;
-  if (narration.status !== 'ready' || !narration.audioUrl) return;
-  waitingStageId.value = ''; audioStageId.value = id; playbackSample.value = 0; clockMode.value = 'narration';
-  await nextTick();
-  const node = audio.value; if (!node || generation !== playbackGeneration) return;
-  node.src = narration.audioUrl;
-  try {
-    node.currentTime = 0; await node.play();
-    if (generation !== playbackGeneration || props.locked) return;
-    audioPlaying.value = true; syncVideoFromAudio(true);
-  } catch { if (generation === playbackGeneration) { continuous.value = false; report('本段音频暂时无法播放，请重试。'); } }
-}
-function syncVideoFromAudio(start = false) {
-  const stage = selected.value, node = video.value, narration = narrationFor(stage.id);
-  if (!audio.value || audioStageId.value !== stage.id) return;
-  playbackSample.value = Math.min(narration.sampleCount || 0, Math.max(0, Math.floor(audio.value.currentTime * 48000)));
-  if (!node || !stage.source || node.readyState < 1) return;
-  const speed = stageMetrics(stage, narration).speed; if (speed === null) return;
-  const target = Math.min(stage.source.outSeconds, stage.source.inSeconds + audio.value.currentTime * speed);
-  if (start) {
-    syncVideoRate = false;
-    try { node.playbackRate = speed; syncVideoRate = node.playbackRate === speed; } catch { /* Unsupported native rates follow the actual PCM clock by seeking. */ }
-    node.currentTime = target;
-    if (syncVideoRate) node.play().catch(() => { syncVideoRate = false; });
-  } else if (!syncVideoRate || Math.abs(node.currentTime - target) > .18) node.currentTime = target;
-}
-function audioTimeUpdate() { if (audioStageId.value === selected.value.id) syncVideoFromAudio(); }
-async function audioEnded() {
-  audioPlaying.value = false; video.value?.pause();
-  if (currentNarration.value.sampleCount) playbackSample.value = currentNarration.value.sampleCount;
-  if (!continuous.value || props.locked) return;
-  const next = props.project.stages[selectedIndex.value + 1];
-  if (next) await auditionStage(next.id, true); else continuous.value = false;
+  if (frontendActive.value && frontendState.value.playing && audioStageId.value === id && !sequential) { frontendPlayer.value?.pause(); return; }
+  stopPlayback(); requestedStageId=id; continuous.value=sequential; emit('update:selectedStageId',id);
+  const stage=props.project.stages.find(item=>item.id===id);
+  if(!stage?.text.trim()){report('请先填写本段口播。');return;}
+  emit('preview-audio',{mode:sequential?'mix':'voice',basis:'project',scope:sequential?'full':'stage',stageId:id,fromStage:sequential});
 }
 function seekNarration(event) {
-  if (!audio.value || audioStageId.value !== selected.value.id || props.locked) return;
-  emit('stop-preview');
-  clockMode.value = 'narration'; audio.value.currentTime = Number(event.target.value) / 48000; syncVideoFromAudio(true);
-  if (!audioPlaying.value) video.value?.pause();
+  if(props.locked||!frontendActive.value)return;
+  const row=props.productionPreview?.timeline?.stages?.find(item=>item.id===selected.value.id);
+  if(row)frontendPlayer.value?.seekTo((row.startSample+Number(event.target.value))/48000);
 }
+
 function splitStage() {
   if (props.locked || !splitEnabled.value) return;
-  const sample = audioStageId.value === selected.value.id ? Math.min(currentNarration.value.sampleCount, Math.floor((audio.value?.currentTime || 0) * 48000)) : 0;
+  const sample = audioStageId.value === selected.value.id ? Math.min(currentNarration.value.sampleCount, playbackSample.value) : 0;
   stopPlayback(); emit('split-request', { stageId: selected.value.id, playbackSample: sample });
 }
 function statusLabel(narration) {
@@ -299,21 +260,13 @@ watch(() => [selected.value.id, selected.value.text, props.settings.voice, props
   const unrequestedSelection = value[0] !== old[0] && value[0] !== requestedStageId;
   if (sameStageEdited || voiceEdited || unrequestedSelection) { stopPlayback(); clockMode.value = 'idle'; audioStageId.value = ''; playbackSample.value = 0; if(unrequestedSelection&&props.productionPreview?.basis!=='sample')emit('stop-preview'); }
 });
-watch(() => [waitingStageId.value, narrationFor(waitingStageId.value).status, narrationFor(waitingStageId.value).audioUrl], ([id, status]) => {
-  if (!id || props.locked) return;
-  if (status === 'ready') startAudio(id);
-  else if (status === 'failed' || status === 'empty') { waitingStageId.value = ''; continuous.value = false; }
-});
 watch(() => [selected.value.id, JSON.stringify(selected.value.source)], (value, old) => {
   videoSeconds.value = selected.value.source?.inSeconds || 0;
   if (value[0] === old[0] && value[1] !== old[1]) stopPlayback();
 });
 watch(() => currentSource.value?.url, () => { sourceDisplay.value = null; }, { flush: 'sync' });
-watch(() => [currentNarration.value.status, currentNarration.value.key, currentNarration.value.audioUrl], (value, old) => {
-  if (audioPlaying.value && (value[0] !== 'ready' || value[1] !== old[1] || value[2] !== old[2])) stopPlayback();
-});
 onBeforeUnmount(() => { stopPlayback(); cancelAnimationFrame(animationFrame); resizeObserver?.disconnect(); });
-defineExpose({ stopPlayback });
+defineExpose({ stopPlayback, getFrontendPlayer:()=>frontendPlayer.value });
 </script>
 
 <template>
@@ -331,7 +284,8 @@ defineExpose({ stopPlayback });
       <div class="stage5-preview-area">
         <div class="stage5-phone">
           <div class="stage5-phone-screen">
-            <div class="stage5-phone-media-viewport">
+            <FrontendPlaybackView v-if="frontendActive" ref="frontendPlayer" :preview="productionPreview" :project="project" :settings="settings" :sources="sources" :selected-id="selectedStageId" :subtitle-mask-image-url="subtitleMaskImageUrl" :autoplay="true" :locked="locked" @error="report" @frame="frontendFrame" @state="frontendStateChanged" @prepare="productionAudition(productionPreview?.mode||'mix')"/>
+            <template v-else><div class="stage5-phone-media-viewport">
               <div ref="mediaCanvas" class="stage5-media-canvas" :style="{ '--stage5-aspect': previewAspect }">
             <video v-if="boundaryUrl" ref="transitionPlayer" class="stage6-boundary-player" :src="boundaryUrl" controls playsinline preload="metadata" aria-label="真实转场预览" @error="emit('error','转场预览暂不可用，请重试。')"/><video v-else-if="currentSource?.url" :key="currentSource.url" ref="video" :src="currentSource.url" muted playsinline preload="metadata" @loadedmetadata="sourceMetadata" @timeupdate="videoTimeUpdate" @play="videoPlaying = true" @pause="videoPlaying = false" @ended="videoPlaying = false" @error="emit('source-preview-error', { token: currentSource.token, url: $event.currentTarget.currentSrc || $event.currentTarget.src })" />
             <button v-else type="button" class="stage5-empty-player" :disabled="locked" @click="emit('select-video', { stageId: selected.id })"><StudioIcon name="video" :size="30" /><span>选择本段视频</span></button>
@@ -340,9 +294,9 @@ defineExpose({ stopPlayback });
               </div>
             </div>
             <div v-if="boundaryUrl" class="stage5-phone-controls"><button type="button" class="stage5-text-button" @click="emit('stop-preview')">返回本段</button><span>转场预览</span></div><div v-else class="stage5-phone-controls">
-              <input v-if="selected.source" aria-label="本段视频播放位置" type="range" :min="selected.source.inSeconds" :max="selected.source.outSeconds" :value="videoSeconds" step=".01" :disabled="locked || audioPlaying" @input="seekSource" />
-              <div><button type="button" :aria-label="videoPlaying || audioPlaying ? '暂停预览' : '播放本段视频'" :disabled="locked || !currentSource" @click="toggleVideo"><el-icon v-if="videoPlaying || audioPlaying"><VideoPause /></el-icon><StudioIcon v-else name="play" :size="14" /></button><span>{{ formatClock(Math.max(0, videoSeconds - (selected.source?.inSeconds || 0))) }} / {{ formatClock(currentMetrics.sourceSeconds) }}</span><span>{{ selectedIndex + 1 }}/{{ project.stages.length }}</span></div>
-            </div>
+              <input v-if="selected.source" aria-label="本段视频播放位置" type="range" :min="selected.source.inSeconds" :max="selected.source.outSeconds" :value="videoSeconds" step=".01" :disabled="locked" @input="seekSource" />
+              <div><button type="button" :aria-label="videoPlaying ? '暂停预览' : '播放本段视频'" :disabled="locked || !currentSource" @click="toggleVideo"><el-icon v-if="videoPlaying"><VideoPause /></el-icon><StudioIcon v-else name="play" :size="14" /></button><span>{{ formatClock(Math.max(0, videoSeconds - (selected.source?.inSeconds || 0))) }} / {{ formatClock(currentMetrics.sourceSeconds) }}</span><span>{{ selectedIndex + 1 }}/{{ project.stages.length }}</span></div>
+            </div></template>
           </div>
         </div>
       </div>
@@ -364,10 +318,10 @@ defineExpose({ stopPlayback });
           <span v-if="currentNarration.status === 'ready' && audioStageId===selected.id" class="stage5-audio-clock">{{ formatClock(narrationClock) }} / {{ formatClock(currentMetrics.seconds) }}</span>
         </div>
         <div class="stage5-panel-bottom">
-          <ProductionAudioPlayer :preview="productionPreview" @stop="emit('stop-preview')"/>
-          <button type="button" class="stage5-button stage5-primary" :disabled="locked" title="使用“这是我的声音”与当前背景音乐同步试听" @click="productionAudition('mix')"><StudioIcon name="play" :size="16"/>同步试听</button>
+          <ProductionAudioPlayer v-if="!frontendActive" :preview="productionPreview" @stop="emit('stop-preview')"/>
+          <button type="button" class="stage5-button stage5-primary" :disabled="locked" title="播放当前轨道口播与背景音乐" @click="productionAudition('mix')"><StudioIcon name="play" :size="16"/>同步试听</button>
           <div class="stage5-voice-actions stage6-voice-actions">
-            <button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim() || ['queued','preparing'].includes(currentNarration.status)" @click="auditionStage()">{{ audioPlaying ? '暂停本段' : currentNarration.status === 'ready' ? '试听本段' : '准备本段' }}</button>
+            <button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim() || ['queued','preparing'].includes(currentNarration.status)" @click="auditionStage()">{{ frontendState.playing && audioStageId===selected.id ? '暂停本段' : currentNarration.status === 'ready' ? '试听本段' : '准备本段' }}</button>
             <button type="button" class="stage5-text-button" :disabled="locked || !project.stages.some(stage => stage.text.trim())" @click="emit('prepare', { all: true })">更新配音 {{ preparedCount }}/{{ project.stages.length }}</button>
             <button type="button" class="stage5-text-button" :disabled="locked || !selected.text.trim()" @click="continuous ? stopPlayback() : auditionStage(selected.id, true)">{{ continuous ? '停止连播' : '连续试听' }}</button>
           </div>
@@ -421,6 +375,5 @@ defineExpose({ stopPlayback });
         <button type="button" class="stage5-add-stage" :disabled="locked || project.stages.length >= 100" aria-label="新增阶段" @click="addStage"><StudioIcon name="plus" :size="20" /><span>新增</span></button>
       </div>
     </section>
-    <audio ref="audio" preload="metadata" @timeupdate="audioTimeUpdate" @ended="audioEnded" @pause="audioPlaying = false" @error="report('本段音频无法读取，请重新准备。')" />
   </div>
 </template>

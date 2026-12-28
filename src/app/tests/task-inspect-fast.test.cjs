@@ -6,7 +6,6 @@ const os = require('node:os');
 const vm = require('node:vm');
 const { randomUUID } = require('node:crypto');
 const { createTaskRepository } = require('../desktop/core/task-repository.cjs');
-const { canonicalPlatform } = require('../desktop/core/cover-source.cjs');
 const { validId } = require('../desktop/task-safety.cjs');
 
 // Run the production inspect helpers, with a real isolated task repository.
@@ -46,10 +45,7 @@ async function fixture(t, kind) {
   const start = text.indexOf('async function readTask(id,');
   const end = text.indexOf('function stopWorker()', start);
   assert.ok(start >= 0 && end > start, 'production inspect helper boundaries');
-  const context = vm.createContext({ fs: io, path, taskRepository, canonicalPlatform, validTaskId: validId,
-    platformNames: { xiaohongshu: '小红书', douyin: '抖音', shipinhao: '视频号' },
-    prepareStoredCoverImage() { throw new Error('查看禁止恢复上传底图'); },
-    registerCoverDescriptor() { throw new Error('查看禁止传递底图数据'); },
+  const context = vm.createContext({ fs: io, path, taskRepository, validTaskId: validId,
     mediaUrl(file) { const url = `studio-media://local/${randomUUID()}`; urls.set(url, file); return url; },
   });
   vm.runInContext(text.slice(start, end) + '\nglobalThis.inspect = inspectTask;', context);
@@ -57,18 +53,14 @@ async function fixture(t, kind) {
 }
 
 for (const kind of ['current', 'legacy', 'future']) {
-  test(`${kind} 查看仅读文本与产物路径，丢失原片和封面底图不阻止已有产物`, async t => {
+  test(`${kind} 查看仅读文本与产物路径，丢失原片和旧封面不阻止已有产物`, async t => {
     const f = await fixture(t, kind);
     const before = await fs.readFile(path.join(f.folder, kind === 'legacy' ? 'task.json' : 'meta.json'), 'utf8');
     const result = await f.inspect({}, f.id);
     assert.equal(result.kind, kind);
     assert.equal(result.script, '旧任务口播稿');
     assert.equal(f.urls.get(result.result.video), path.join(f.folder, '成片/final.mp4'));
-    assert.equal(f.urls.get(result.platforms.data.xiaohongshu.coverUrl), path.join(f.folder, '平台素材/小红书/封面.jpg'));
-    assert.equal(result.platforms.data.xiaohongshu.coverImage, null);
-    assert.equal(result.platforms.data.xiaohongshu.readOnly, true);
-    assert.ok(result.platforms.data.shipinhao.coverUrl, '兼容旧平台选择缺失但已有封面');
-    if (kind !== 'future') assert.equal(result.platforms.data.douyin.coverUrl, '', '保留已选但未生成的平台');
+    assert.equal(Object.hasOwn(result, 'platforms'), false, '只读查看不再读取或返回平台封面');
     assert.equal(result.capabilities.edit, kind !== 'future');
     assert.equal(result.capabilities.export, true);
     assert.ok(f.reads.every(name => /\.(json|txt)$/.test(name)));
@@ -76,11 +68,10 @@ for (const kind of ['current', 'legacy', 'future']) {
   });
 }
 
-test('某平台编辑数据损坏仍显示其已保存封面', async t => {
+test('旧平台编辑数据损坏不影响只读查看成片', async t => {
   const f = await fixture(t, 'current');
   await fs.writeFile(path.join(f.folder, '平台素材/小红书/编辑数据.json'), '{broken');
   const result = await f.inspect({}, f.id);
-  assert.ok(result.platforms.data.xiaohongshu.coverUrl);
-  assert.match(result.platforms.data.xiaohongshu.sourceError, /平台来源无法读取/);
   assert.ok(result.result.video);
+  assert.equal(result.script, '旧任务口播稿');
 });

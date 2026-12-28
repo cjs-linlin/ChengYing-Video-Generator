@@ -1,28 +1,14 @@
 <script setup>
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import StudioIcon from '../StudioIcon.vue';
 import MediaPreview from '../cover/MediaPreview.vue';
 import { taskStatus } from '../home/task-presentation.mjs';
 import { useToastFeedback } from '../feedback/useToastFeedback.mjs';
 
 const props = defineProps({ task: Object, busy: Boolean, error: String, exporting: Boolean });
-const emit = defineEmits(['back', 'open-folder', 'export', 'activate', 'edit-cover']);
+const emit = defineEmits(['back', 'open-folder', 'export', 'activate']);
 
-const platforms = [
-  { id: 'xiaohongshu', name: '小红书' },
-  { id: 'douyin', name: '抖音' },
-  { id: 'shipinhao', name: '视频号' },
-];
-const baseId = useId();
-const activePlatform = ref('');
-const failedCover = ref('');
 const videoMetadata = ref({});
-const platformData = computed(() => props.task?.platforms?.data || {});
-const options = computed(() => platforms.filter(platform => platformData.value[platform.id]));
-const currentPlatform = computed(() => options.value.find(platform => platform.id === activePlatform.value));
-const coverUrl = computed(() => platformData.value[activePlatform.value]?.coverUrl || '');
-const displayCover = computed(() => coverUrl.value && coverUrl.value !== failedCover.value);
-const hasCovers = computed(() => options.value.some(platform => platformData.value[platform.id]?.coverUrl));
 const title = computed(() => {
   const script = typeof props.task?.script === 'string' ? props.task.script.trim().slice(0, 24) : '';
   return props.task?.name || script || (props.task ? '未命名任务' : '任务预览');
@@ -33,7 +19,6 @@ const notice = computed(() => props.task?.kind === 'future' ? '此任务来自�
 useToastFeedback(notice, { type: 'warning' });
 const canExport = computed(() => !props.task?.loading && !!props.task?.capabilities?.export && !props.exporting);
 const canActivate = computed(() => !props.task?.loading && props.task?.kind !== 'future' && !!props.task?.capabilities?.edit);
-const coverSpec = computed(() => activePlatform.value === 'xiaohongshu' ? '3:4（竖版） · 1080 × 1440' : '9:16（竖版） · 1080 × 1920');
 function aspectRatio(width, height) {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return '待解析';
   const divisor = (a, b) => b ? divisor(b, a % b) : a;
@@ -54,34 +39,15 @@ const metrics = computed(() => {
   ];
 });
 
-watch([() => props.task?.id, options], ([id, list], [previousId] = []) => {
-  if (id !== previousId || !list.some(platform => platform.id === activePlatform.value)) {
-    activePlatform.value = list[0]?.id || '';
-    failedCover.value = '';
-  }
-}, { immediate: true });
 watch(() => result.value.video, () => { videoMetadata.value = {}; });
 
 function readMetadata({ target }) {
   videoMetadata.value = { duration: target.duration, width: target.videoWidth, height: target.videoHeight };
 }
 
-function selectTabWithKey(event) {
-  const count = options.value.length;
-  const selected = options.value.findIndex(platform => platform.id === activePlatform.value);
-  const indices = { ArrowRight: (selected + 1) % count, ArrowLeft: (selected + count - 1) % count, Home: 0, End: count - 1 };
-  const next = options.value[indices[event.key]];
-  if (!next) return;
-  event.preventDefault();
-  activePlatform.value = next.id;
-  event.currentTarget.children[indices[event.key]]?.focus();
-}
-
-function exportTask(kind, platform) {
-  if (!canExport.value) return;
-  const request = { taskId: props.task.id, kind };
-  if (platform) request.platform = platform;
-  emit('export', request);
+function exportTask() {
+  if (!canExport.value || !result.value.video) return;
+  emit('export', { taskId: props.task.id, kind: 'bundle' });
 }
 </script>
 
@@ -98,31 +64,13 @@ function exportTask(kind, platform) {
         <slot name="actions"/>
         <button v-if="task.capabilities?.openFolder" type="button" class="stage3-button icon" aria-label="打开归档目录" title="打开归档目录" @click="$emit('open-folder', task.id)"><StudioIcon name="folder" :size="18"/></button>
         <button v-if="canActivate" type="button" class="stage3-button" :disabled="busy || exporting" @click="$emit('activate', task.id)"><StudioIcon name="edit" :size="18"/>{{ result.video ? '继续编辑' : '继续制作' }}</button>
-        <button v-if="task.capabilities?.export && (result.video || hasCovers)" type="button" class="stage3-button primary" :disabled="exporting" @click="exportTask(result.video ? 'bundle' : 'covers')"><StudioIcon name="download" :size="18"/>{{ exporting ? '正在导出…' : result.video ? (hasCovers ? '导出视频与封面' : '导出视频') : '导出全部封面' }}</button>
+        <button v-if="task.capabilities?.export && result.video" type="button" class="stage3-button primary" :disabled="exporting" @click="exportTask"><StudioIcon name="download" :size="18"/>{{ exporting ? '正在导出…' : '导出成片' }}</button>
       </div>
     </header>
     <slot name="feedback"/>
 
-    <div v-if="task" class="stage3-workspace">
+    <div v-if="task" class="stage3-workspace stage3-workspace-single">
       <MediaPreview :src="result.video" title="视频预览" :tag="result.video ? '成片' : undefined" :metrics="metrics" :missing="task.loading ? '正在读取任务…' : result.video ? '视频暂不可用' : '暂无成片'" @metadata="readMetadata"/>
-      <section class="stage3-panel stage3-result-covers" aria-label="平台封面">
-        <div class="stage3-panel-heading"><h2><StudioIcon name="image"/>平台封面</h2></div>
-        <template v-if="currentPlatform">
-          <div class="stage3-tabs" role="tablist" aria-label="平台封面" @keydown="selectTabWithKey">
-            <button v-for="platform in options" :id="`${baseId}-${platform.id}`" :key="platform.id" type="button" role="tab" :tabindex="activePlatform === platform.id ? 0 : -1" :aria-selected="activePlatform === platform.id" :aria-controls="`${baseId}-cover`" :class="{ selected: activePlatform === platform.id }" @click="activePlatform = platform.id">{{ platform.name }}{{ !platformData[platform.id]?.coverUrl ? ' · 未生成' : '' }}</button>
-          </div>
-          <div :id="`${baseId}-cover`" class="stage3-cover-center" role="tabpanel" :aria-labelledby="`${baseId}-${activePlatform}`">
-            <img v-if="displayCover" :key="coverUrl" class="stage3-saved-cover" :src="coverUrl" :alt="`${currentPlatform.name}封面`" @error="failedCover = $event.currentTarget.getAttribute('src')"/>
-            <div v-else class="stage3-empty-cover"><StudioIcon name="image"/><strong>{{ coverUrl ? '封面暂不可用' : '封面尚未生成' }}</strong></div>
-          </div>
-          <div class="stage3-cover-meta"><span>{{ currentPlatform.name }}封面</span><span>{{ coverSpec }}</span></div>
-          <div v-if="task.capabilities?.export" class="stage3-footer centered">
-            <button v-if="canActivate" type="button" class="stage3-button primary" :disabled="busy || exporting" @click="$emit('edit-cover', { taskId: task.id, platform: activePlatform })"><StudioIcon name="edit" :size="18"/>编辑封面</button>
-            <button type="button" class="stage3-button" :disabled="!canExport || !coverUrl" @click="exportTask('cover', activePlatform)"><StudioIcon name="download" :size="18"/>导出当前封面</button>
-          </div>
-        </template>
-        <div v-else class="stage3-empty-cover"><StudioIcon name="image"/><strong>暂无平台封面</strong></div>
-      </section>
     </div>
     <div v-else class="stage3-panel read-only-empty" role="status"><StudioIcon name="tasks" :size="32"/><span>{{ error ? '任务暂时无法读取' : '正在读取任务…' }}</span></div>
   </section>

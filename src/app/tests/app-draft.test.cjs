@@ -22,23 +22,19 @@ function app(studio, options = {}) {
   const context = vm.createContext({
     console, Map, Uint8Array, ref, computed, watch, nextTick, useTaskList,
     useStageDraft, newProject, cloneProject, upgradeProject, useProductionPreview, OUTPUT_RESOLUTIONS, OUTPUT_FRAME_RATES, outputDimensions, stageProjectError, crypto: require('node:crypto'),
-    DEFAULT_COVER_FONT: require('../desktop/cover-fonts.cjs').DEFAULT_COVER_FONT,
-    ensureBuiltinCoverFont: async () => {},
-    ...require('../src/cover-mask.mjs'),
-    ...require('../src/cover/publish-clock.mjs'),
     ttsProfileFromVoice: require('../src/tts-profile.mjs').ttsProfileFromVoice,
     subtitleMaskPreviewStyle: require('../src/subtitle-mask.mjs').subtitleMaskPreviewStyle,
     subtitleBoxPreviewStyle: require('../src/subtitle-mask.mjs').subtitleBoxPreviewStyle,
     // DOM notifications are covered by the isolated Electron suite. Keep these
     // state probes independent of Element Plus/CSS loading in a Node VM.
     feedbackRef: ref, useToastFeedback() {},
-    setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, onMounted: fn => mounted.push(fn), onUnmounted: fn => unmounted.push(fn),
+    setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, queueMicrotask, onMounted: fn => mounted.push(fn), onUnmounted: fn => unmounted.push(fn),
     voiceLabel: value => value, ElMessageBox: options.messageBox || { confirm: async () => {} },
     window: { studio: { onProgress() {}, ...studio }, scrollTo() {} },
     document: { fonts: { add: face => faces.push(face), delete() {} }, querySelectorAll: () => [] },
     FontFace: options.FontFace,
   });
-  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={stageRequest,musicSpeed,voiceVolume,outputResolution,outputFps,applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,coverSnapshot,coverSettings,applyCoverStyle,ttsProfile,initializingDraft,configApplying,voice,rate,titleFont,customFont,previewFontFamily,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests,stageProject,capturePublishFrame,publishPreview,originalPicker,coverSource};', context));
+  scope.run(()=>vm.runInContext(setup + '\nglobalThis.state={stageRequest,musicSpeed,voiceVolume,outputResolution,outputFps,applyLibraryConfig,applyTemplate,newBlankTask,loadTask,openTask,tasks,viewedTask,viewTaskError,stageIsDirty,ttsProfile,initializingDraft,configApplying,voice,rate,appliedTemplateRef,listenToVoice,voiceAuditionPlayer,voicePreview,previewLoading,draftEpoch,error,page,navigateTo,hasDraftSession,subtitleSize,stageNarrations,receiveNarrationProgress,stageSources,prepareStageVideoPreview,previewNotice,previewRequests,stageProject,openPublish,exportScript,refreshLibrary,libraryConfigs};', context));
   context.state.initializingDraft.value = false;
   return { a: context.state, mounted, faces, close: () => { unmounted.forEach(fn => fn());scope.stop(); } };
 }
@@ -58,12 +54,13 @@ test('配音进度只前进，终态与其他请求不被迟到进度覆盖', t 
   a.receiveNarrationProgress({ ...event, requestId: 'old' }); assert.equal(a.stageNarrations.value.stage.status, 'queued');
 });
 
-test('预览末帧映射原片后，显示精度不会把封面时间推过原片区间',async t=>{
+test('确认页保留轻量导出确认，不再暴露封面设置',async t=>{
  const {a,close}=app({});t.after(close);const project=newProject(),stage=project.stages[0];
  stage.text='公开短句。';stage.source={token:require('node:crypto').randomUUID(),inSeconds:0,outSeconds:1.236};
  a.stageProject.value=project;a.stageSources.value[stage.source.token]={token:stage.source.token,duration:1.236,width:320,height:480};
- a.publishPreview.state.value={status:'ready',timeline:{totalSamples:48000,stages:[{id:stage.id,startSample:0,endSample:48000,speed:1.236}]}};
- a.originalPicker.value={currentTime:()=>1};a.capturePublishFrame();await nextTick();assert.equal(a.coverSource.value.original_seconds,1.236);
+ await a.openPublish();
+ assert.equal(a.page.value,'publish');assert.equal(a.exportScript.value,true);
+ assert.equal(Object.hasOwn(a,'coverSource'),false);assert.equal(Object.hasOwn(a,'coverSettings'),false);
 });
 
 test('阶段兼容预览途中套模板保留同一原片，完成结果仍生效且不循环转换', async t => {
@@ -128,16 +125,10 @@ test('慢单项预设占用短门禁；结束后整套模板可完整套用', as
   assert.equal(a.voice.value, 'zh-CN-YunxiNeural'); assert.equal(a.rate.value, 1.2); assert.equal(a.appliedTemplateRef.value.id, 'new');
 });
 
-test('迟到字体仅增强预览，不阻塞也不覆盖新模板业务状态', async t => {
-  const pending = deferred();
-  class FontFace { constructor(family) { this.family = family; } async load() { await pending.promise; return this; } }
-  const { a, close, faces } = app({ libraryUseCover: async () => ({ logo: null, mask: null, font: { name: '旧字体', bytes: [0] } }), libraryUseTemplate: async () => response() }, { FontFace }); t.after(close);
-  const cover = templateDefaults().cover; cover.titleFont = 'custom';
-  await a.applyLibraryConfig({ id: 'old-cover', type: 'cover', settings: cover });
-  assert.equal(a.configApplying.value, false); assert.equal(a.titleFont.value, 'custom');
-  await a.applyTemplate({ id: 'new', expectedRevision: 1 });
-  pending.resolve(); await nextTick(); await nextTick();
-  assert.equal(a.titleFont.value, templateDefaults().cover.titleFont); assert.equal(a.customFont.value, null); assert.equal(faces.length, 0);
+test('封面预设已从素材库过滤，不会改变制作配置', async t => {
+  const { a, close } = app({ libraryList: async () => ({ configs: [{ id: 'old-cover', type: 'cover', name: '旧封面', settings: templateDefaults().cover }, { id: 'voice', type: 'voice', name: '配音', settings: templateDefaults().voice }], images: [], templates: [] }) }); t.after(close);
+  await a.refreshLibrary();
+  assert.deepEqual(a.libraryConfigs.value.map(item => item.id), ['voice']);
 });
 
 test('同音色模板与新空白都使在途试听失效，改语速暂停旧音频', async t => {
@@ -155,7 +146,7 @@ test('同音色模板与新空白都使在途试听失效，改语速暂停旧�
 
 test('新renderer首页不改变草稿代次，显式新建才应用默认配置', async t => {
   let epoch = 3;
-  const studio = { listTasks:async()=>[], getDraftState: async () => ({ draftEpoch: epoch }), newDraft: async ({ expectedDraftEpoch }) => expectedDraftEpoch === epoch ? { ...response(), draftEpoch: ++epoch } : { error: 'STALE_DRAFT' }, listVoices: async () => ({ voices: [], live: false }), getExportDirectory: async () => ({}), listMusic: async () => [], listCoverFonts: async () => [], libraryList: async () => ({ configs: [], images: [], templates: [] }) };
+  const studio = { listTasks:async()=>[], getDraftState: async () => ({ draftEpoch: epoch }), newDraft: async ({ expectedDraftEpoch }) => expectedDraftEpoch === epoch ? { ...response(), draftEpoch: ++epoch } : { error: 'STALE_DRAFT' }, listVoices: async () => ({ voices: [], live: false }), getExportDirectory: async () => ({}), listMusic: async () => [], libraryList: async () => ({ configs: [], images: [], templates: [] }) };
   for (let index = 0; index < 2; index++) {
     const { a, mounted, close } = app(studio); t.after(close); await mounted[0]();
     assert.equal(a.error.value, ''); assert.equal(a.draftEpoch.value, 3 + index); assert.equal(a.page.value,'tasks');
@@ -171,10 +162,9 @@ test('恢复任务保留显式无效的配音选择，由执行层拒绝而不�
 
 test('首页眼睛立即用列表信息切页，不恢复编辑素材；迟到查看结果不能覆盖后打开的任务', async t => {
   const pending = new Map([['one', deferred()], ['two', deferred()]]);
-  let draftLoads = 0, platformLoads = 0;
+  let draftLoads = 0;
   const { a, close } = app({ inspectTask: id => pending.get(id).promise,
-    loadTask: async () => { draftLoads++; throw Error('查看禁止恢复编辑素材'); },
-    loadPlatforms: async () => { platformLoads++; throw Error('查看禁止生成封面'); } });
+    loadTask: async () => { draftLoads++; throw Error('查看禁止恢复编辑素材'); } });
   t.after(close);
   a.tasks.value = ['one','two'].map(id => ({ id, name: id, status: 'completed', kind: 'current', capabilities: { view:true, edit:true, export:true } }));
   const first = a.openTask('one');
@@ -182,13 +172,13 @@ test('首页眼睛立即用列表信息切页，不恢复编辑素材；迟到�
   assert.equal(a.viewedTask.value.name, 'one');
   assert.equal(a.viewedTask.value.loading, true);
   const second = a.openTask('two');
-  pending.get('two').resolve({ id:'two', name:'second', capabilities:{edit:true}, platforms:{data:{}}, result:{ video:'studio-media://local/final-two' } });
+  pending.get('two').resolve({ id:'two', name:'second', capabilities:{edit:true}, result:{ video:'studio-media://local/final-two' } });
   await second;
   pending.get('one').resolve({ id:'one', name:'late result' });
   await first;
   assert.equal(a.viewedTask.value.name, 'second');
   assert.equal(a.viewedTask.value.result.video, 'studio-media://local/final-two');
-  assert.equal(draftLoads, 0); assert.equal(platformLoads, 0);
+  assert.equal(draftLoads, 0);
 });
 
 test('查看中的返回会废弃迟到响应；读取失败允许回首页重试', async t => {
@@ -204,15 +194,15 @@ test('查看中的返回会废弃迟到响应；读取失败允许回首页重�
   assert.equal(b.viewTaskError.value, '归档不可用'); assert.equal(b.viewedTask.value, null);
 });
 
-test('完整恢复已完成任务后记录平台样式为干净配置，不误报尚未编辑的任务', async t => {
+test('旧任务遗留封面设置不阻断恢复，也不触发封面加载', async t => {
   const project=newProject();project.stages[0].text='原有口播。';
+  let platformLoads=0;
   const {a,close}=app({
-    loadTask:async()=>({id:'old',name:'原有任务',script:'原有口播。',project,result:{video:'studio-media://local/final'},settings:{platforms:['xiaohongshu']}}),
-    loadPlatforms:async()=>({data:{xiaohongshu:{title_position:'bottom',title_color:'#ffffff',title_font:'Microsoft YaHei',mask_mode:'color',mask_color:'#336699',mask_opacity:80}}}),
-    activatePlatformAssets:async()=>({legacy:true}),
+    loadTask:async()=>({id:'old',name:'原有任务',script:'原有口播。',project,result:{video:'studio-media://local/final'},settings:{platforms:['xiaohongshu'],coverTitle:'旧标题',coverSource:{kind:'original',original_seconds:0,version:1},coverStyle:{mask_mode:'white'}}}),
+    loadPlatforms:async()=>{platformLoads++;return {data:{}};},
   });t.after(close);
   await a.loadTask('old');await nextTick();
-  assert.equal(a.error.value,'');assert.equal(a.page.value,'result');assert.equal(a.stageIsDirty.value,false);
+  assert.equal(a.error.value,'');assert.equal(a.page.value,'result');assert.equal(a.stageIsDirty.value,false);assert.equal(platformLoads,0);
 });
 
 test('从素材库直接套模板或预设后，首页继续编辑不清空配置', async t => {
@@ -234,11 +224,11 @@ test('首页新建对话框关闭保留首页，显式继续才回制作', async
   await a.newBlankTask();await a.navigateTo('tasks');await a.newBlankTask();assert.equal(a.page.value,'tasks');assert.equal(a.hasDraftSession.value,true);
 });
 
-test('打开旧封面时缺省黑色与明确黑色等价，不制造未保存调整', t => {
- const {a,close}=app({});t.after(close);
- const row={cover_text:'旧封面',frame_seconds:0,mask_mode:'white',mask_opacity:50,logo_position:'right',logo_size:22,title_position:'middle',title_color:'#161616',title_align:'center',title_font:'Microsoft YaHei',title_size:84,title_weight:'normal',title_outline:true,title_effect:'plain'};
- a.applyCoverStyle(row);assert.equal(a.coverSnapshot(row),a.coverSnapshot(a.coverSettings(row)));assert.equal(Object.hasOwn(row,'mask_color'),false);
- assert.notEqual(a.coverSnapshot({...row,mask_color:'#336699'}),a.coverSnapshot(a.coverSettings(row)));
+test('旧任务打开时兼容遗留封面字段且保持导出配置语义', async t => {
+  const {a,close}=app({ loadTask: async () => ({ id: 'old', name: '旧任务', script: '旧稿', video: null, music: null, result: { video: 'studio-media://local/final' }, settings: { coverTitle: '旧封面', coverStyle: { mask_mode: 'white' }, coverSource: { kind: 'final', original_seconds: 0, version: 1 }, platforms: ['douyin'], exportScript: true } }) }); t.after(close);
+  await a.loadTask('old'); await nextTick();
+  assert.equal(a.error.value,''); assert.equal(a.page.value,'result'); assert.equal(a.exportScript.value,true);
+  assert.equal(a.stageIsDirty.value,false);
 });
 
 

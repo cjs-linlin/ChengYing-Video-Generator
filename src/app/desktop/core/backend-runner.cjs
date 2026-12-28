@@ -30,9 +30,9 @@ function directTarget(command, env) {
 }
 
 function backendOperation(spec) {
-  const names = { 'narration_prepare.py':'narration', 'multistage_media.py':'stage-media', 'media_prototype.py':'media', 'platform_assets.py':'platform', 'voice_service.py':'voice', 'neutral_audio.py':'neutral-audio' };
+  const names = { 'narration_prepare.py':'narration', 'multistage_media.py':'stage-media', 'media_prototype.py':'media', 'voice_service.py':'voice', 'neutral_audio.py':'neutral-audio' };
   const first = path.basename(String(spec.args?.[0] || ''));
-  const kind = names[first] || (['narration','stage-media','media','platform','voice','font','neutral-audio'].includes(first) ? first : /ffprobe/i.test(path.basename(spec.command)) ? 'ffprobe' : 'other');
+  const kind = names[first] || (['narration','stage-media','media','voice','neutral-audio'].includes(first) ? first : /ffprobe/i.test(path.basename(spec.command)) ? 'ffprobe' : 'other');
   return 'backend.' + kind;
 }
 // The former PowerShell/.NET wrapper assigned every backend to a Job Object so a

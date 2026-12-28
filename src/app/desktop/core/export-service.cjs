@@ -27,10 +27,10 @@ function createExportService({ userDataDir, settings, repository, chooseDirector
     const { exportDirectory: directory } = await settings.save({ exportDirectory: request.directory });
     return { ok: true, directory };
   }
-  async function exportArtifacts({ taskId, folder, kind, platform, directoryMode = 'default' }) {
+  async function exportArtifacts({ taskId, folder, kind = 'bundle', directoryMode = 'default' }) {
     let release, target, directory;
     try {
-      if (!['bundle', 'covers', 'cover'].includes(kind) || !['default', 'choose'].includes(directoryMode) || kind === 'cover' && !Object.hasOwn(names, platform)) throw new Error('导出选项无效。');
+      if (kind !== 'bundle' || !['default', 'choose'].includes(directoryMode)) throw new Error('导出选项无效。');
       const id = taskId || (folder && path.basename(folder));
       // Legacy in-process callers supplied the folder selected by the main process.
       const repo = repository || createTaskRepository({ userDataDir, io, settings: { read: async () => ({ knownArchiveRoots: [path.dirname(folder)] }) } });
@@ -45,13 +45,13 @@ function createExportService({ userDataDir, settings, repository, chooseDirector
         catch (error) { if (error.code === 'ENOENT' && !required) return false; throw error; }
         files.push({ source, name }); return true;
       };
-      if (kind === 'bundle') await add(path.join(folder, '成片', 'final.mp4'), '成片.mp4', true);
+      await add(path.join(folder, '成片', 'final.mp4'), '成片.mp4', true);
+      // Old tasks may still have archived legacy covers; attach them without
+      // creating or requiring platform assets for new tasks.
       for (const [key, name] of Object.entries(names)) {
-        if (kind === 'cover' && key !== platform) continue;
         if (await add(path.join(folder, '平台素材', name, '封面.jpg'), `${name}-封面.jpg`, false)) platforms.push(name);
       }
-      if (kind !== 'bundle' && !platforms.length) throw new Error('请先生成并保存所选平台的封面。');
-      if (kind === 'bundle' && record.settings?.exportScript === true) await add(path.join(folder, '口播稿.txt'), '口播稿.txt', true);
+      if (record.settings?.exportScript === true) await add(path.join(folder, '口播稿.txt'), '口播稿.txt', true);
       if (directoryMode === 'default') {
         const current = await getDirectory();
         if (current.directory && !current.invalid) directory = current.directory;

@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const scripts = { media: 'media_prototype.py', voice: 'voice_service.py', platform: 'platform_assets.py', font: 'font_service.py', narration: 'narration_prepare.py', 'stage-media': 'multistage_media.py', 'neutral-audio':'neutral_audio.py' };
+const scripts = { media: 'media_prototype.py', voice: 'voice_service.py', narration: 'narration_prepare.py', 'stage-media': 'multistage_media.py', 'neutral-audio':'neutral_audio.py' };
 
 function createRuntimeLocator(options = {}) {
   const appRoot = path.resolve(options.appRoot || path.join(__dirname, '../..'));
@@ -48,10 +48,10 @@ function createRuntimeLocator(options = {}) {
     const childEnv = { ...env, PYTHONUTF8: '1' };
     for (const key of Object.keys(childEnv)) if (key.toLowerCase() === 'path') delete childEnv[key];
     childEnv.PATH = searchPath;
-    if (['media', 'platform', 'narration', 'stage-media','neutral-audio'].includes(kind) || kind === 'voice' && ['preview','music-preview'].includes(args[0])) {
+    if (['media', 'narration', 'stage-media','neutral-audio'].includes(kind) || kind === 'voice' && ['preview','music-preview'].includes(args[0])) {
       childEnv.STUDIO_FFMPEG_PATH = tool('ffmpeg');
-      if (!['platform','voice'].includes(kind)) childEnv.STUDIO_FFPROBE_PATH = tool('ffprobe');
-      const dirs = [childEnv.STUDIO_FFMPEG_PATH, !['platform','voice'].includes(kind) && childEnv.STUDIO_FFPROBE_PATH].filter(Boolean).map(file => path.dirname(file));
+      if (kind !== 'voice') childEnv.STUDIO_FFPROBE_PATH = tool('ffprobe');
+      const dirs = [childEnv.STUDIO_FFMPEG_PATH, kind !== 'voice' && childEnv.STUDIO_FFPROBE_PATH].filter(Boolean).map(file => path.dirname(file));
       childEnv.PATH = [...new Set(dirs)].join(path.delimiter) + path.delimiter + searchPath;
     }
     if (options.isPackaged) {

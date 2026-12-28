@@ -55,7 +55,7 @@ async function build(options) {
   const license = absolute(options['ffmpeg-license'], 'FFmpeg许可证');
   if (!fs.statSync(license).isFile()) throw new Error('FFmpeg许可证不存在。');
   const runtime = createRuntimeLocator({ appRoot });
-  const python = runtime.backend('font');
+  const python = runtime.backend('voice');
   const electron = runtime.electron();
   const ffmpeg = runtime.tool('ffmpeg'), ffprobe = runtime.tool('ffprobe');
   if (!fs.existsSync(path.join(tools, 'PyInstaller/__main__.py'))) throw new Error('指定目录缺少PyInstaller；此脚本不会安装依赖。');

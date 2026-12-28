@@ -13,7 +13,6 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import multistage_media as media
 import narration_prepare as narration
-import platform_assets
 from runtime_tools import tool_path
 from test_stage5_narration import request, event
 
@@ -110,17 +109,23 @@ class Stage5MediaTests(unittest.TestCase):
         self.assertEqual(report['subtitle_events'], 0)
         self.assertFalse((self.root / 'with-music' / 'subtitle.srt').exists())
 
-    def test_cover_v2_and_old_source_are_both_valid(self):
-        source = {'version': 2, 'kind': 'original', 'stage_id': str(uuid.uuid4()), 'source_id': str(uuid.uuid4()),
-                  'original_seconds': 1.2, 'final_seconds': 0, 'image_ref': None, 'snapshot': {}}
-        self.assertEqual(platform_assets.validate_cover_source(source), source)
-        old = {**source, 'version': 1, 'source_id': 'single-source'}
-        old.pop('stage_id')
-        self.assertEqual(platform_assets.validate_cover_source(old), old)
-        final = {**source, 'kind': 'final', 'stage_id': None, 'source_id': None}
-        self.assertEqual(platform_assets.validate_cover_source(final), final)
-        with self.assertRaises(ValueError):
-            platform_assets.validate_cover_source({**source, 'source_id': 'single-source'})
+    def test_legacy_cover_fields_do_not_block_plan_validation_or_add_platform_outputs(self):
+        plan = self.make_plan()
+        plan['settings'].update({
+            'coverTitle': '旧任务封面',
+            'coverStyle': 'bottom-gradient',
+            'platforms': ['xiaohongshu', 'douyin'],
+            'coverSource': {'version': 2, 'kind': 'original', 'stage_id': plan['stages'][1]['id'],
+                            'source_id': 'legacy-source', 'original_seconds': 1.2, 'final_seconds': 0,
+                            'image_ref': None, 'snapshot': {}},
+        })
+        prepared = media.validate_plan_legacy(plan)
+        self.assertEqual(len(prepared), 3)
+        self.assertEqual(media.subtitle_filter(plan['settings']), 'ass=subtitle.ass')
+        source = (Path(__file__).resolve().parents[1] / 'multistage_media.py').read_text(encoding='utf-8')
+        self.assertNotIn('platform_assets', source)
+        self.assertNotIn('平台素材', source)
+        self.assertNotIn('coverStyle', source)
 
 
 if __name__ == '__main__':

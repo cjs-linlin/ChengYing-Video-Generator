@@ -27,10 +27,9 @@ function productionHandler(context) {
   assert.ok(registration.endsWith('});'));
   const handler = registration.slice(0, -2);
   vm.runInNewContext(`
-    let draftMutationBusy=false,running=false,platformBusy=false,quitting=false;
+    let draftMutationBusy=false,running=false,exportBusy=false,quitting=false;
     let activeJobController,activeJobState,activeJob,draftDirty=true;
-    let selectedMusic=null,selectedLogo=null,selectedMask=null,selectedFont=null;
-    let selectedSubtitleMask=null,appliedTemplateRef=null;
+    let selectedMusic=null,selectedSubtitleMask=null,appliedTemplateRef=null;
     globalThis.handler=${handler};
     globalThis.readState=()=>({running,jobId:activeJobState?.jobId});
   `, context);
@@ -49,7 +48,6 @@ test('SiliconFlow连接异步校验完成后重查门禁，并发启动只制作
     clearVoicePreviews:async()=>{},
     normalizeProject: value => value,
     workspaceSettings: { read: async () => ({ archiveRoot: 'fake-owned-root' }) },
-    resolveCoverAuthorization: async () => ({}),
     taskService: { runTask: async () => {
       runs++; started.resolve(); await work.promise;
       return { id: 'first-task', videoPath: 'fake.mp4', folder: 'fake', report: {} };

@@ -21,7 +21,7 @@ async function fixture(t, exportScript = true) {
   const service = createExportService({ userDataDir, io, chooseDirectory: async () => { chosen++; return selections.shift() || { cancelled: true }; }, lockTask: async () => { locks++; return async () => { locks--; }; }, openFolder: async x => { opened.push(x); return openError; } });
   return { root, folder, userDataDir, a, b, service, selections, opened, io, get locks() { return locks; }, get chosen() { return chosen; }, set openError(value) { openError = value; } };
 }
-test('目录选择不写默认，显式保存/清空；本次B不污染默认A，三个入口文件清单及字节一致', async t => {
+test('目录选择不写默认，显式保存/清空；单入口导出保留旧封面附带且不污染默认目录', async t => {
   const f = await fixture(t);
   f.selections.push({ directory: f.a }); assert.deepEqual(await f.service.selectDirectory(), { directory: f.a });
   assert.deepEqual(await f.service.getDirectory(), { directory: '' });
@@ -31,26 +31,38 @@ test('目录选择不写默认，显式保存/清空；本次B不污染默认A�
   assert.deepEqual(bundle.files.sort(), ['成片.mp4', '小红书-封面.jpg', '口播稿.txt'].sort());
   assert.deepEqual((await fs.readdir(bundle.folder)).sort(), bundle.files);
   assert.equal(await fs.readFile(path.join(bundle.folder, '口播稿.txt'), 'utf8'), '任务内已生成稿件');
+  assert.equal(await fs.readFile(path.join(bundle.folder, '小红书-封面.jpg'), 'utf8'), 'cover-bytes');
   f.selections.push({ directory: f.b });
-  const covers = await f.service.exportArtifacts({ folder: f.folder, kind: 'covers', directoryMode: 'choose' });
-  assert.equal(covers.directory, f.b); assert.deepEqual(covers.files, ['小红书-封面.jpg']);
+  const chosen = await f.service.exportArtifacts({ folder: f.folder, kind: 'bundle', directoryMode: 'choose' });
+  assert.equal(chosen.ok, true, chosen.error); assert.equal(chosen.directory, f.b); assert.notEqual(chosen.folder, bundle.folder);
+  assert.deepEqual(chosen.files.sort(), bundle.files.sort());
   assert.equal((await f.service.getDirectory()).directory, f.a);
-  const cover = await f.service.exportArtifacts({ folder: f.folder, kind: 'cover', platform: 'xiaohongshu' });
-  assert.equal(cover.ok, true, cover.error); assert.equal(cover.directory, f.a); assert.notEqual(cover.folder, bundle.folder);
-  assert.equal(await fs.readFile(path.join(cover.folder, cover.files[0]), 'utf8'), 'cover-bytes');
-  assert.equal(f.opened.length, 3); assert.equal(f.locks, 0);
+  for (const kind of ['covers', 'cover']) {
+    const retired = await f.service.exportArtifacts({ folder: f.folder, kind, platform: 'xiaohongshu' });
+    assert.match(retired.error, /导出选项无效/);
+  }
+  assert.equal(f.opened.length, 2); assert.equal(f.locks, 0);
   assert.deepEqual(await f.service.saveDirectory({ directory: '' }), { ok: true, directory: '' });
   assert.deepEqual(await f.service.getDirectory(), { directory: '' });
 });
-test('三个入口取消不建立交付目录、不打开文件夹、不持久化，失效默认可另选', async t => {
+test('导出取消不建立交付目录、不打开文件夹、不持久化，失效默认可另选', async t => {
   const f = await fixture(t);
-  for (const kind of ['bundle', 'covers', 'cover']) assert.deepEqual(await f.service.exportArtifacts({ folder: f.folder, kind, platform: 'xiaohongshu' }), { cancelled: true });
+  assert.deepEqual(await f.service.exportArtifacts({ folder: f.folder, kind: 'bundle' }), { cancelled: true });
   assert.equal(f.opened.length, 0); assert.deepEqual(await fs.readdir(f.a), []); assert.equal(f.locks, 0);
   await f.service.saveDirectory({ directory: f.a }); await fs.rmdir(f.a);
   assert.equal((await f.service.getDirectory()).invalid, true);
   f.selections.push({ directory: f.b });
   const result = await f.service.exportArtifacts({ folder: f.folder, kind: 'bundle' });
   assert.equal(result.ok, true, result.error); assert.equal(result.directory, f.b); assert.equal((await f.service.getDirectory()).directory, f.a);
+});
+test('新任务没有旧平台素材目录时只导出成片与口播稿', async t => {
+  const f = await fixture(t);
+  await fs.rm(path.join(f.folder, '平台素材'), { recursive: true, force: true });
+  await f.service.saveDirectory({ directory: f.a });
+  const result = await f.service.exportArtifacts({ folder: f.folder, kind: 'bundle' });
+  assert.equal(result.ok, true, result.error);
+  assert.deepEqual(result.files.sort(), ['成片.mp4', '口播稿.txt'].sort());
+  assert.deepEqual(result.platforms, []);
 });
 test('旧缺省/关闭口播稿不导出，openPath失败仅为openError，现有文件不覆盖', async t => {
   for (const enabled of [false, null]) {

@@ -70,15 +70,12 @@ test('视频选择返回真实大小；移除后取消选择不会恢复旧视�
   assert.equal(selected.name, path.basename(first));
   assert.equal(selected.size, (await fs.stat(first)).size);
   assert.match(selected.url, /^studio-media:\/\/local\/[0-9a-f-]+$/i);
-  // An invalid request stops before rendering but confirms a source is selected.
-  assert.match((await call('library-cover-preview')).error, /预览平台无效/);
+  assert.equal(handlers.has('library-cover-preview'), false, '封面预览 IPC 已退役');
 
   assert.deepEqual(await call('clear-video'), { ok: true });
-  assert.match((await call('library-cover-preview')).error, /请先选择可用的原视频/);
   assert.match((await call('start-job', { script: '测试稿件' })).error, /请选择视频/);
   selections.push({ canceled: true, filePaths: [] });
   assert.equal(await call('select-video'), null);
-  assert.match((await call('library-cover-preview')).error, /请先选择可用的原视频/);
 
   selections.push({ canceled: false, filePaths: [second] });
   const reselected = await call('select-video');
@@ -87,9 +84,7 @@ test('视频选择返回真实大小；移除后取消选择不会恢复旧视�
   assert.notEqual(reselected.size, selected.size);
   assert.match(reselected.url, /^studio-media:\/\/local\/[0-9a-f-]+$/i);
   assert.notEqual(reselected.url, selected.url);
-  assert.match((await call('library-cover-preview')).error, /预览平台无效/);
   assert.deepEqual(await call('clear-video'), { ok: true });
-  assert.match((await call('library-cover-preview')).error, /请先选择可用的原视频/);
   assert.equal(mediaProcesses, 0);
   assert.equal(selections.length, 0);
   assert.deepEqual(await fs.readFile(first), firstBytes);

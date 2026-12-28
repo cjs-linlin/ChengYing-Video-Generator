@@ -96,33 +96,23 @@ test('前端样式五模式与后台别名一致，opacity即时计算且不改�
   assert.equal(row.mask_mode, 'color');
 });
 
-test('真实任务保存链路传递五模式和颜色，仅image/custom冻结背景图片', async t => {
+test('旧任务带封面模式字段可完成成片，新任务元数据与归档不携带封面产物', async t => {
   const { root } = await fixture(t);
-  const video = path.join(root, 'source.mp4'), image = path.join(root, 'mask.png');
-  await fs.writeFile(video, 'controlled video'); await fs.writeFile(image, 'controlled image');
+  const video = path.join(root, 'source.mp4'); await fs.writeFile(video, 'controlled video');
   const calls = [];
-  const runner = async (spec, options) => {
+  const runner = async spec => {
+    calls.push(spec.command);
+    if (spec.command !== 'media') throw new Error('unexpected backend: ' + spec.command);
     const arg = key => spec.args[spec.args.indexOf(key) + 1];
-    if (spec.command === 'media') {
-      const output = arg('--output'); await fs.mkdir(output); await fs.writeFile(path.join(output, 'final.mp4'), 'final');
-      return JSON.stringify({ output_seconds: 1, source_seconds: 1, voice_seconds: 1 });
-    }
-    calls.push({ args: spec.args, row: options.input.data });
-    const folder = path.join(arg('--folder'), '平台素材', '小红书'); await fs.mkdir(folder, { recursive: true });
-    await fs.writeFile(path.join(folder, '封面.jpg'), 'cover');
-    await fs.writeFile(path.join(folder, '编辑数据.json'), JSON.stringify(options.input.data));
-    return '{}';
+    const output = arg('--output'); await fs.mkdir(output); await fs.writeFile(path.join(output, 'final.mp4'), 'final');
+    return JSON.stringify({ output_seconds: 1, source_seconds: 1, voice_seconds: 1 });
   };
   const service = createTaskService({ taskRoot: path.join(root, 'tasks'), userDataDir: path.join(root, 'user'), runtime: { backend: (command, args) => ({ command, args }) }, runner });
-  const request = { sourceVideo: video, script: '封面测试', assets: { mask: image }, settings: { voice: 'zh-CN-XiaoxiaoNeural', rate: 1, subtitle: false, subtitleMask: false, music: false, volume: .1, musicSpeed: 1, subtitleFont: 'Microsoft YaHei', subtitleSize: 14, subtitleColor: 'white', subtitlePosition: 'bottom', videoAspect: '9:16', coverTitle: '测试', platforms: ['xiaohongshu'], coverStyle: { mask_mode: 'none' } } };
+  const request = { sourceVideo: video, script: '封面测试', assets: {}, settings: { voice: 'zh-CN-XiaoxiaoNeural', rate: 1, subtitle: false, subtitleMask: false, music: false, volume: .1, musicSpeed: 1, subtitleFont: 'Microsoft YaHei', subtitleSize: 14, subtitleColor: 'white', subtitlePosition: 'bottom', videoAspect: '9:16', coverTitle: '测试', platforms: ['xiaohongshu'], coverStyle: { mask_mode: 'white', mask_color: '#2468AC', mask_opacity: 37 }, exportScript: true } };
   const task = await service.runTask(request);
-  for (const mode of COVER_MASK_MODES) {
-    const saved = await service.savePlatform({ taskId: task.id, platform: 'xiaohongshu', row: { cover_text: '封面测试', mask_mode: mode, mask_color: '#2468AC', mask_opacity: 37 }, assets: { mask: image } });
-    assert.equal(saved.row.mask_mode, mode); assert.equal(saved.row.mask_color, '#2468AC'); assert.equal(saved.row.mask_opacity, 37);
-    assert.equal(calls.at(-1).args.includes('--mask'), isImageCoverMask(mode));
-    assert.equal(Boolean(saved.row.asset_snapshot.mask), isImageCoverMask(mode));
-    const stored = JSON.parse(await fs.readFile(path.join(task.folder, '平台素材/小红书/编辑数据.json'), 'utf8'));
-    assert.equal(stored.mask_mode, mode); assert.equal(stored.mask_color, '#2468AC');
-  }
-  for (const mode of ['image', 'custom']) await assert.rejects(service.savePlatform({ taskId: task.id, platform: 'xiaohongshu', row: { cover_text: '测试', mask_mode: mode } }), /素材缺失/);
+  const stored = JSON.parse(await fs.readFile(path.join(task.folder, 'meta.json'), 'utf8'));
+  assert.deepEqual(calls, ['media']); assert.equal(stored.status, 'completed');
+  assert.equal(Object.hasOwn(stored.settings, 'coverStyle'), false);
+  assert.equal(Object.hasOwn(stored.settings, 'platforms'), false);
+  assert.equal(await fs.stat(path.join(task.folder, '平台素材')).then(() => true, () => false), false);
 });

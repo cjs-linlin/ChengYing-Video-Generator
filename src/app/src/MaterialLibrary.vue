@@ -1,7 +1,6 @@
 <script setup>
-import { DEFAULT_COVER_FONT, ensureBuiltinCoverFont } from './cover-fonts.mjs';
+import { DEFAULT_COVER_FONT } from './cover-fonts.mjs';
 import { subtitleBoxPreviewStyle, subtitleMaskPreviewStyle } from './subtitle-mask.mjs';
-import { coverMaskStyle, isImageCoverMask } from './cover-mask.mjs';
 import { ttsProfileFromVoice } from './tts-profile.mjs';
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { voiceLabel } from './voice-label.js';
@@ -16,7 +15,7 @@ import StudioIcon from './StudioIcon.vue';
 import './library/library-theme.css';
 import TtsConnectionsDialog from './TtsConnectionsDialog.vue';
 import { feedbackRef, useToastFeedback } from './feedback/useToastFeedback.mjs';
-const props=defineProps({initialTab:{type:String,default:'template'},voices:{type:Array,default:()=>[]},fonts:{type:Array,default:()=>[]},projectMusic:{type:Array,default:()=>[]},externalError:{type:String,default:''},coverTitle:{type:String,default:''},hasCoverVideo:Boolean,previewVideoUrl:{type:String,default:''},disabled:Boolean});
+const props=defineProps({initialTab:{type:String,default:'template'},voices:{type:Array,default:()=>[]},projectMusic:{type:Array,default:()=>[]},externalError:{type:String,default:''},previewVideoUrl:{type:String,default:''},disabled:Boolean});
 const emit=defineEmits(['changed','use','use-template','dirty']);
 const libraryMessages={confirm:(text,title,options)=>ElMessageBox.confirm(text,title,{...options,customClass:'library-floating'}),prompt:(text,title,options)=>ElMessageBox.prompt(text,title,{...options,customClass:'library-floating'})};
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -27,17 +26,16 @@ const defaults={
  cover:{maskMode:'bottom-gradient',maskColor:'#000000',maskOpacity:50,maskImageId:null,ipImageId:null,logoPosition:'right',logoSize:22,titlePosition:'middle',titleAlign:'center',titleColor:'#FFFFFF',titleFont:DEFAULT_COVER_FONT,customFontId:null,titleSize:84,titleWeight:'bold',titleOutline:true,titleEffect:'plain'}
 };
 const newTemplate=()=>({...clone(defaults),videoAspect:'9:16'});
-const tabs=[{id:'template',label:'成套模板'},{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面'},{id:'images',label:'图片素材'}];
-const sections=[{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'cover',label:'封面样式'},{id:'aspect',label:'视频比例'}];
-const types={template:'成套模板',voice:'配音配置',subtitle:'字幕样式',music:'背景音乐',cover:'封面样式'};
+const tabs=[{id:'template',label:'成套模板'},{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'images',label:'图片素材'}];
+const sections=[{id:'voice',label:'配音'},{id:'subtitle',label:'字幕'},{id:'music',label:'背景音乐'},{id:'aspect',label:'视频比例'}];
+const types={template:'成套模板',voice:'配音配置',subtitle:'字幕样式',music:'背景音乐'};
 const type=ref(tabs.some(tab=>tab.id===props.initialTab)?props.initialTab:'template'),section=ref('voice'),data=ref({configs:[],images:[],fonts:[],templates:[],defaultTemplateId:null,warnings:[]});
 const loading=ref(false),saving=ref(false),mutating=ref(false),assetBusy=ref(false),musicBusy=ref(false),editing=ref(false),editId=ref(null),editRevision=ref(null),name=ref('');
 const draft=reactive({}),templateSettings=reactive(newTemplate()),selectedPreset=ref(''),imageFilter=ref('all'),notice = feedbackRef(''),error = feedbackRef(''),previewWarning = feedbackRef(''),baseline=ref('');
 const selectedMusic=ref(false),musicPreview=ref(''),voicePreview=ref(''),previewBusy=ref(false),voiceAudio=ref(null),musicAudio=ref(null),editorVersion=ref(0);
 const musicRenderedPreview=ref('');
 const connections=ref([]),connectionsOpen=ref(false),connectionsWarning=ref('');let connectionListRequest=0;
-const coverPreviewPlatform=ref('xiaohongshu'),renderedCover=ref(''),coverRenderBusy=ref(false),coverRenderError=ref('');
-let disposed=false,voiceRequest=0,musicRequest=0,fontRequest=0,listRequest=0,coverRevision=0,coverTimer=null,coverRunning=false,previewFace=null;
+let disposed=false,voiceRequest=0,musicRequest=0,listRequest=0;
 const isTemplate=computed(()=>type.value==='template');
 const musicFilter=ref('all');
 const activeSection=computed(()=>isTemplate.value?section.value:type.value);
@@ -45,7 +43,7 @@ const activeDraft=computed(()=>isTemplate.value?templateSettings[section.value]|
 const locked=computed(()=>props.disabled||saving.value||mutating.value||assetBusy.value||musicBusy.value||connectionsOpen.value);
 const current=computed(()=>isTemplate.value?data.value.templates:data.value.configs.filter(item=>item.type===type.value&&(type.value!=='music'||musicFilter.value==='all'||item.settings.category===musicFilter.value)));
 const presetOptions=computed(()=>data.value.configs.filter(item=>item.type===activeSection.value));
-const images=computed(()=>data.value.images.filter(item=>imageFilter.value==='all'||item.category===imageFilter.value));
+const images=computed(()=>data.value.images.filter(item=>item.category!=='ip'&&(imageFilter.value==='all'||item.category===imageFilter.value)));
 const currentPage=ref(1),listAudio=ref(null),listAudioUrl=ref(''),listAuditionBusy=ref(false),auditioningId=ref(''),imagePreview=ref(null);
 let listAuditionRequest=0,listMusicRequestId=null,editorMusicRequestId=null;
 function releaseMusicPreview(which){const id=which==='list'?listMusicRequestId:editorMusicRequestId;if(which==='list')listMusicRequestId=null;else editorMusicRequestId=null;if(id)window.studio.releaseLibraryMusic(id).catch(()=>{});}
@@ -60,7 +58,7 @@ function invalidateListAudio(){releaseMusicPreview('list');listAuditionRequest++
 function selectItem(item){if(locked.value)return;if(type.value==='images'){if(!item.missing)imagePreview.value=item;}else if(isTemplate.value)edit(item);else if(!item.unavailableReason&&!item.missingAssets?.length)emit('use',item);}
 function listUnavailable(item){return type.value==='images'?item.missing:isTemplate.value?templateUnavailable(item):!!(item.unavailableReason||item.missingAssets?.length);}
 function listStatus(item){return type.value==='images'?(item.missing?'文件缺失':''):isTemplate.value?(templateUnavailable(item)?templateIssue(item):''):item.unavailableReason|| (item.missingAssets?.length?'素材缺失':'');}
-function listSummary(item){return type.value==='images'?(item.category==='ip'?'IP 图片':'背景图'):isTemplate.value?bundleSummary(item):cardSummary(item);}
+function listSummary(item){return type.value==='images'?'背景图':isTemplate.value?bundleSummary(item):cardSummary(item);}
 function listAuditionDisabled(item,kind){const settings=isTemplate.value?item.settings?.[kind]:item.settings;return locked.value||listUnavailable(item)||(kind==='voice'?settings?.provider==='connection'&&!connections.value.some(connection=>connection.id===settings.connectionId&&connection.implemented&&connection.hasKey):!settings?.enabled||!item.previewUrl);}
 async function auditionListItem(item,kind){
  if(listAuditionDisabled(item,kind))return;invalidateListAudio();stopAudio();const request=++listAuditionRequest;listAuditionBusy.value=true;auditioningId.value=item.id;error.value='';
@@ -72,22 +70,19 @@ async function auditionListItem(item,kind){
  finally{if(valid())listAuditionBusy.value=false;}
 }
 const backgroundImages=computed(()=>data.value.images.filter(item=>item.category==='background'));
-const ipImages=computed(()=>data.value.images.filter(item=>item.category==='ip'));
-const cover=computed(()=>isTemplate.value?templateSettings.cover:type.value==='cover'?draft:defaults.cover);
 const subtitle=computed(()=>isTemplate.value?templateSettings.subtitle:type.value==='subtitle'?draft:defaults.subtitle);
 const voice=computed(()=>isTemplate.value?templateSettings.voice:draft);
 const voiceUnavailable=computed(()=>voice.value?.provider==='connection'&&!connections.value.some(item=>item.id===voice.value.connectionId&&item.implemented&&item.hasKey));
 function voiceName(settings){return settings?.provider==='connection' ? (connections.value.find(item=>item.id===settings.connectionId)?.name||'第三方连接')+' · 硅基流动' : voiceLabel(props.voices.find(item=>item.id===settings?.voice)||settings?.voice);}
 const music=computed(()=>isTemplate.value?templateSettings.music:draft);
 const videoAspect=computed(()=>isTemplate.value?templateSettings.videoAspect:'9:16');
-const hasCoverPreview=computed(()=>editing.value&&(type.value==='cover'||(isTemplate.value&&activeSection.value==='cover')));
 const serializedEditor=()=>JSON.stringify({name:name.value,settings:isTemplate.value?templateSettings:draft});
 const dirty=computed(()=>editing.value&&serializedEditor()!==baseline.value);
 watch(dirty,value=>emit('dirty',value));
 function alive(version){return !disposed&&editing.value&&version===editorVersion.value;}
 function stopAudio(){for(const player of [voiceAudio.value,musicAudio.value,listAudio.value])if(player){player.pause();try{player.currentTime=0;}catch{}}}
 function positionPreviewFrame(event){const player=event.target;try{if(Number.isFinite(player.duration)&&player.duration>0)player.currentTime=Math.min(.05,player.duration/2);}catch{}}
-function invalidateEditor(){releaseMusicPreview('editor');musicRenderedPreview.value='';invalidateListAudio();editorVersion.value++;voiceRequest++;musicRequest++;fontRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
+function invalidateEditor(){releaseMusicPreview('editor');musicRenderedPreview.value='';invalidateListAudio();editorVersion.value++;voiceRequest++;musicRequest++;previewBusy.value=false;assetBusy.value=false;musicBusy.value=false;voicePreview.value='';previewWarning.value='';stopAudio();}
 function finishEdit(){editing.value=false;invalidateEditor();baseline.value='';emit('dirty',false);}
 async function confirmLeave(){
  if(locked.value)return false;if(!dirty.value)return true;const version=editorVersion.value;
@@ -131,8 +126,7 @@ function fillFromPreset(id){
  notice.value='已复制'+types[activeSection.value]+'，原配置后续修改不会影响此模板。';
 }
 function normalizedSettings(){
- const settings=clone(isTemplate.value?templateSettings:draft),coverSettings=isTemplate.value?settings.cover:type.value==='cover'?settings:null,subtitleSettings=isTemplate.value?settings.subtitle:type.value==='subtitle'?settings:null,musicSettings=isTemplate.value?settings.music:type.value==='music'?settings:null;
- if(coverSettings){if(!isImageCoverMask(coverSettings.maskMode))coverSettings.maskImageId=null;coverSettings.ipImageId||=null;if(coverSettings.titleFont!=='custom')coverSettings.customFontId=null;}
+ const settings=clone(isTemplate.value?templateSettings:draft),subtitleSettings=isTemplate.value?settings.subtitle:type.value==='subtitle'?settings:null,musicSettings=isTemplate.value?settings.music:type.value==='music'?settings:null;
  if(subtitleSettings&&subtitleSettings.maskMode!=='image')subtitleSettings.maskImageId=null;
  if(musicSettings&&selectedMusic.value)musicSettings.sourcePath='selected';return settings;
 }
@@ -170,9 +164,9 @@ function cardSummary(item){
  if(item.type==='voice')return voiceName(settings)+' · '+settings.rate+' 倍';
  if(item.type==='subtitle')return(settings.enabled?'字幕开启':'字幕关闭')+' · '+settings.size+' 号 · '+(settings.color==='yellow'?'黄色':'白色');
  if(item.type==='music')return settings.enabled?(settings.sourcePath?.split(/[\\/]/).pop()||'音乐')+' · '+settings.speed+' 倍':'不使用背景音乐';
- return '标题'+({top:'上方',middle:'居中',bottom:'下方'})[settings.titlePosition]+' · '+({none:'无蒙版','bottom-gradient':'底部渐变',vignette:'四周暗角',color:'纯色',image:'图片蒙版',custom:'图片蒙版',white:'纯白蒙版'}[settings.maskMode]||'底部渐变');
+ return '';
 }
-function cardStyle(item){if(item.type==='subtitle')return{color:item.settings.color==='yellow'?'#f2d365':'#fff',fontFamily:item.settings.font};if(item.type==='cover')return{color:item.settings.titleColor,fontWeight:item.settings.titleWeight,background:'var(--v12-surface-secondary)'};return{};}
+function cardStyle(item){if(item.type==='subtitle')return{color:item.settings.color==='yellow'?'#f2d365':'#fff',fontFamily:item.settings.font};return{};}
 function bundleSummary(item){const settings=item.settings||{};return voiceName(settings.voice)+' · '+(settings.music?.enabled?'含背景音乐':'无背景音乐')+' · '+(settings.videoAspect||'9:16');}
 
 async function importImage(category){
@@ -182,7 +176,7 @@ async function importImage(category){
 }
 async function uploadFor(category){
  const version=editorVersion.value,target=activeSection.value,result=await importImage(category);if(!alive(version)||target!==activeSection.value||!result?.id)return;
- if(category==='ip')activeDraft.value.ipImageId=result.id;else{activeDraft.value.maskMode='image';activeDraft.value.maskImageId=result.id;}
+ activeDraft.value.maskMode='image';activeDraft.value.maskImageId=result.id;
 }
 async function renameImage(item){
  if(locked.value)return;mutating.value=true;error.value='';
@@ -193,11 +187,6 @@ async function removeImage(item){
  if(locked.value)return;mutating.value=true;error.value='';
  try{await libraryMessages.confirm('删除“'+item.name+'”？引用中的图片不能删除，原始上传文件不受影响。','删除图片',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});if(disposed)return;const result=await window.studio.libraryDeleteImage(item.id);if(disposed)return;if(result.error)throw new Error(result.error);emit('changed');await refresh();if(!disposed)notice.value='图片已删除。';}
  catch(e){if(!disposed&&e!=='cancel'&&e!=='close')error.value=e.message||String(e);}finally{if(!disposed)mutating.value=false;}
-}
-async function importFont(){
- if(locked.value)return;const version=editorVersion.value;assetBusy.value=true;error.value='';
- try{const result=await window.studio.libraryImportFont();if(!alive(version))return;if(result.error)throw new Error(result.error);if(!result.cancelled){emit('changed');await refresh();if(!alive(version))return;activeDraft.value.titleFont='custom';activeDraft.value.customFontId=result.id;}}
- catch(e){if(alive(version))error.value=e.message;}finally{if(!disposed&&version===editorVersion.value)assetBusy.value=false;}
 }
 async function pickMusic(track){
  if(locked.value)return;const version=editorVersion.value,request=++musicRequest;musicBusy.value=true;error.value='';
@@ -222,30 +211,9 @@ async function playMusic(){
 }
 watch(()=>[voice.value?.voice,voice.value?.rate,voice.value?.provider,voice.value?.connectionId],()=>{voiceRequest++;previewBusy.value=false;voicePreview.value='';stopAudio();},{flush:'sync'});
 watch(()=>[music.value.volume,music.value.speed,music.value.fadeOut,musicPreview.value,editing.value],syncMusic);
-const sampleTitleStyle=computed(()=>{
- const settings=cover.value,color=/^#[0-9a-f]{6}$/i.test(settings.titleColor||'')?settings.titleColor:'#161616',rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),light='#'+rgb.map(c=>Math.round(c*.45+255*.55).toString(16).padStart(2,'0')).join('');
- const shadow={plain:'none',shadow:'2px 2px 2px #0009',stereo:'3px 3px #1e2326',double:'-2px 0 #00b7ca, 2px 0 #ef4a6a',gradient:'none'};
- return{top:({top:'20%',middle:'50%',bottom:'70%'})[settings.titlePosition],textAlign:settings.titleAlign,color,fontFamily:settings.titleFont==='custom'?'LibraryPreviewFont-'+settings.customFontId:settings.titleFont,fontSize:(settings.titleSize/1080*100)+'cqw',fontWeight:settings.titleWeight,WebkitTextStroke:settings.titleOutline?'0.4px '+(rgb.reduce((a,b)=>a+b,0)<384?'#fff':'#000'):'0',textShadow:shadow[settings.titleEffect],backgroundImage:settings.titleEffect==='gradient'?'linear-gradient(90deg,'+color+','+light+')':'none',WebkitBackgroundClip:settings.titleEffect==='gradient'?'text':'border-box',WebkitTextFillColor:settings.titleEffect==='gradient'?'transparent':color};
-});
 const subtitleTextStyle=computed(()=>subtitleBoxPreviewStyle({size:subtitle.value.size,position:subtitle.value.position,font:subtitle.value.font,color:subtitle.value.color}));
 const subtitleBandStyle=computed(()=>subtitleMaskPreviewStyle({size:subtitle.value.size,position:subtitle.value.position,mode:subtitle.value.maskMode,color:subtitle.value.maskColor,opacity:subtitle.value.maskOpacity,imageUrl:data.value.images.find(item=>item.id===subtitle.value.maskImageId)?.url,enabled:subtitle.value.maskEnabled}));
-watch(()=>[cover.value.titleFont,cover.value.customFontId,editorVersion.value,editing.value],async([font,id])=>{
- const request=++fontRequest,version=editorVersion.value;if(!editing.value)return;if(font!=='custom'){try{await ensureBuiltinCoverFont(font);}catch(e){if(alive(version))previewWarning.value=e.message;}return;}if(!id)return;
- try{const result=await window.studio.libraryPreviewFont(id);if(!alive(version)||request!==fontRequest)return;if(result.error)throw new Error(result.error);const face=new FontFace('LibraryPreviewFont-'+id,new Uint8Array(result.bytes));await face.load();if(!alive(version)||request!==fontRequest)return;if(previewFace)document.fonts.delete(previewFace);document.fonts.add(face);previewFace=face;}
- catch(e){if(alive(version)&&request===fontRequest)previewWarning.value='字体预览不可用：'+e.message;}
-});
-function queueCoverPreview(){
- coverRevision++;renderedCover.value='';coverRenderError.value='';clearTimeout(coverTimer);if(!hasCoverPreview.value||!props.hasCoverVideo){coverRenderBusy.value=false;return;}coverRenderBusy.value=true;coverTimer=setTimeout(renderCoverPreview,400);
-}
-async function renderCoverPreview(){
- if(coverRunning||disposed||!hasCoverPreview.value||!props.hasCoverVideo)return;coverRunning=true;const revision=coverRevision,version=editorVersion.value,settings=clone(cover.value);
- if(!isImageCoverMask(settings.maskMode))settings.maskImageId=null;settings.ipImageId||=null;if(settings.titleFont!=='custom')settings.customFontId=null;
- try{const result=await window.studio.libraryCoverPreview({settings,title:props.coverTitle,platform:coverPreviewPlatform.value});if(!alive(version)||revision!==coverRevision)return;if(result.error)coverRenderError.value=result.error;else renderedCover.value=result.url;}
- catch(e){if(alive(version)&&revision===coverRevision)coverRenderError.value='封面预览失败：'+e.message;}
- finally{coverRunning=false;if(disposed)return;if(revision!==coverRevision&&hasCoverPreview.value&&props.hasCoverVideo){clearTimeout(coverTimer);coverTimer=setTimeout(renderCoverPreview,50);}else coverRenderBusy.value=false;}
-}
-watch(()=>[editing.value,type.value,editorVersion.value,JSON.stringify(cover.value),props.coverTitle,props.hasCoverVideo,coverPreviewPlatform.value],queueCoverPreview);
-onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionListRequest++;coverRevision++;clearTimeout(coverTimer);if(previewFace)document.fonts.delete(previewFace);emit('dirty',false);});
+onBeforeUnmount(()=>{disposed=true;invalidateEditor();listRequest++;connectionListRequest++;emit('dirty',false);});
 useToastFeedback(error, { type: 'error' });
 useToastFeedback(notice, { type: 'success' });
 useToastFeedback(() => data.value.warnings.join('；'), { events: [data], type: 'warning' });
@@ -258,12 +226,12 @@ useToastFeedback(previewWarning, { type: 'warning', enabled: editing });
     <header class="library-heading">
       <div class="library-title"><button v-if="editing" type="button" class="library-back" aria-label="返回素材库" :disabled="locked" @click="cancelEdit"><StudioIcon name="arrowleft" :size="18"/></button><h1>{{ editing ? '编辑'+types[type] : '素材库' }}</h1><span v-if="!editing" class="library-count">{{ listItems.length }}</span></div>
       <div v-if="editing" class="heading-actions"><el-button v-if="error && isTemplate && editId" class="reload-template" :disabled="locked" @click="reloadTemplate">重新读取已保存模板</el-button><el-button :disabled="locked" @click="cancelEdit">取消</el-button><el-button v-if="isTemplate && editedTemplate" :disabled="locked || dirty || (data.defaultTemplateId!==editId && templateUnavailable(editedTemplate))" @click="setDefault(editedTemplate)">{{ data.defaultTemplateId===editId ? '取消默认' : '设为默认' }}</el-button><el-button :disabled="locked || !editId" @click="save(true)">另存为{{ isTemplate ? '新模板' : '新配置' }}</el-button><el-button type="primary" :disabled="locked" :loading="saving" @click="save(false)">保存{{ isTemplate ? '模板' : '配置' }}</el-button></div>
-      <div v-else class="heading-actions"><HomeIconButton icon="refresh" label="刷新素材库" :disabled="locked || loading" @click="refresh"/><template v-if="type==='images'"><el-button :disabled="locked" @click="importImage('background')">上传背景图</el-button><el-button type="primary" :disabled="locked" @click="importImage('ip')"><StudioIcon name="plus" :size="18"/>上传 IP 图片</el-button></template><el-button v-else type="primary" :disabled="locked || loading" @click="edit()"><StudioIcon name="plus" :size="18"/>新建{{ types[type] }}</el-button></div>
+      <div v-else class="heading-actions"><HomeIconButton icon="refresh" label="刷新素材库" :disabled="locked || loading" @click="refresh"/><el-button v-if="type==='images'" :disabled="locked" @click="importImage('background')">上传背景图</el-button><el-button v-else type="primary" :disabled="locked || loading" @click="edit()"><StudioIcon name="plus" :size="18"/>新建{{ types[type] }}</el-button></div>
     </header>
     <template v-if="!editing">
       <nav class="library-tabs" aria-label="素材分类"><button v-for="tab in tabs" :key="tab.id" type="button" :disabled="locked" :class="{active:type===tab.id}" :aria-pressed="type===tab.id" @click="switchType(tab.id)">{{ tab.label }}</button></nav>
       <nav v-if="type==='music'" class="image-filters" aria-label="音乐分类"><button v-for="filter in ['all','科技感','口播讲解','动感节奏']" :key="filter" type="button" :class="{active:musicFilter===filter}" :aria-pressed="musicFilter===filter" @click="musicFilter=filter">{{ filter==='all'?'全部':filter }}</button></nav>
-      <nav v-if="type==='images'" class="image-filters" aria-label="图片分类"><button v-for="filter in [{id:'all',label:'全部'},{id:'background',label:'背景图'},{id:'ip',label:'IP 图片'}]" :key="filter.id" type="button" :disabled="locked" :class="{active:imageFilter===filter.id}" :aria-pressed="imageFilter===filter.id" @click="imageFilter=filter.id">{{ filter.label }}</button></nav>
+      <nav v-if="type==='images'" class="image-filters" aria-label="图片分类"><button v-for="filter in [{id:'all',label:'全部'},{id:'background',label:'背景图'}]" :key="filter.id" type="button" :disabled="locked" :class="{active:imageFilter===filter.id}" :aria-pressed="imageFilter===filter.id" @click="imageFilter=filter.id">{{ filter.label }}</button></nav>
       <div v-if="loading" class="library-empty" role="status"><StudioIcon name="refresh" :size="32"/><strong>正在读取素材库…</strong></div>
       <div v-else-if="!listItems.length" class="library-empty"><StudioIcon :name="type==='images'?'image':'library'" :size="36"/><strong>{{ error ? '素材库暂不可用' : '还没有'+(type==='images'?'图片素材':types[type]) }}</strong></div>
       <div v-else class="library-grid" role="list">
@@ -273,7 +241,6 @@ useToastFeedback(previewWarning, { type: 'warning', enabled: editing });
             <button type="button" class="card-select-preview" :class="['preview-'+type]" :style="cardStyle(item)" :disabled="locked || (!isTemplate && listUnavailable(item))" :aria-label="(type==='images'?'查看图片：':isTemplate?'编辑模板：':'套用配置：')+item.name" @click="selectItem(item)">
               <template v-if="type==='images'"><img v-if="!item.missing" :src="item.url" :alt="item.name"/><StudioIcon v-else name="image" :size="32"/></template>
               <template v-else-if="type==='subtitle'"><span class="card-subtitle" :style="{background:item.settings.maskEnabled?'#202124aa':'transparent'}">这里是字幕预览</span></template>
-              <template v-else-if="type==='cover'"><span class="card-cover-title" :style="{color:item.settings.titleColor,fontWeight:item.settings.titleWeight}">封面标题</span></template>
               <template v-else><StudioIcon :name="type==='music'?'music':type==='voice'?'mic':'library'" :size="32"/><div class="sample-wave" aria-hidden="true"><i v-for="(height,index) in [20,40,28,52,34,60,42,24,48,64,34,52,28,44,60,36,20,40,56,32,48,26]" :key="index" :style="{height:height+'%'}"></i></div></template>
             </button>
             <span v-if="isTemplate" class="aspect-mark">{{ item.settings.videoAspect }}</span>
@@ -300,24 +267,15 @@ useToastFeedback(previewWarning, { type: 'warning', enabled: editing });
           <ConfigRow :label="isTemplate?'模板名称':'配置名称'" :target="isTemplate?'template-name':'config-name'"><el-input :id="isTemplate?'template-name':'config-name'" v-model="name" :disabled="locked" maxlength="60" show-word-limit placeholder="配置名称"/></ConfigRow>
           <nav v-if="isTemplate" class="template-sections" aria-label="模板配置分组"><button v-for="entry in sections" :key="entry.id" type="button" :class="{active:section===entry.id}" :aria-pressed="section===entry.id" :disabled="locked" @click="changeSection(entry.id)">{{ entry.label }}</button></nav>
           <ConfigRow v-if="isTemplate && activeSection!=='aspect'" class="preset-copy" label="填入已有配置" help="复制完整配置后独立保存，不影响来源配置。"><el-select popper-class="library-floating" v-model="selectedPreset" :disabled="locked || !presetOptions.length" clearable placeholder="选择配置" @change="fillFromPreset"><el-option v-for="item in presetOptions" :key="item.id" :value="item.id" :label="item.name"/></el-select></ConfigRow>
-          <LibraryConfigFields v-if="activeSection!=='aspect'" :key="activeSection" :model="activeDraft" :type="activeSection" :voices="props.voices" :connections="connections" :fonts="props.fonts" :imported-fonts="data.fonts" :background-images="backgroundImages" :ip-images="ipImages" :project-music="props.projectMusic" :selected-music="selectedMusic" :disabled="locked" @manage-connections="openConnections" @import-font="importFont" @upload="uploadFor" @pick-music="pickMusic" @pick-project-music="pickMusic"/>
+          <LibraryConfigFields v-if="activeSection!=='aspect'" :key="activeSection" :model="activeDraft" :type="activeSection" :voices="props.voices" :connections="connections" :background-images="backgroundImages" :project-music="props.projectMusic" :selected-music="selectedMusic" :disabled="locked" @manage-connections="openConnections" @upload="uploadFor" @pick-music="pickMusic" @pick-project-music="pickMusic"/>
           <ConfigRow v-else class="aspect-fields" label="视频比例"><el-select popper-class="library-floating" v-model="templateSettings.videoAspect" :disabled="locked"><el-option v-for="ratio in ['9:16','16:9','4:3','1:1','3:4']" :key="ratio" :value="ratio" :label="ratio"/></el-select></ConfigRow>
         </div>
       </div>
       <div class="live-sample" :class="{'bundle-preview':isTemplate}">
-        <div class="live-heading"><strong>{{ activeSection==='voice'?'配音试听':activeSection==='music'?'音乐试听':'实时预览' }}</strong><span v-if="!['voice','music'].includes(activeSection)" class="preview-aspect">{{ activeSection==='cover' && coverPreviewPlatform==='xiaohongshu'?'3:4':videoAspect }}</span></div>
+        <div class="live-heading"><strong>{{ activeSection==='voice'?'配音试听':activeSection==='music'?'音乐试听':'实时预览' }}</strong><span v-if="!['voice','music'].includes(activeSection)" class="preview-aspect">{{ videoAspect }}</span></div>
         <div v-if="(isTemplate && ['subtitle','aspect'].includes(activeSection)) || type==='subtitle'" class="preview-block visual-preview">
           <div class="preview-canvas-area" :style="{'--preview-ratio':videoAspect.split(':').map(Number).reduce((width,height)=>width/height)}">
           <div class="live-phone frame-preview" :style="{aspectRatio:videoAspect.replace(':',' / '),containerType:'size'}"><video v-if="props.previewVideoUrl" :src="props.previewVideoUrl" muted preload="metadata" @loadedmetadata="positionPreviewFrame"/><div v-else class="frame-placeholder"><StudioIcon name="video" :size="48"/><span>样式示意</span></div><span v-if="subtitle.enabled" class="sample-subtitle" :style="subtitleTextStyle"><span v-if="subtitle.maskEnabled" class="sample-band" :style="subtitleBandStyle" aria-hidden="true"></span>这里是字幕预览</span></div>
-          </div>
-        </div>
-        <div v-if="(isTemplate && activeSection==='cover') || type==='cover'" class="preview-block visual-preview">
-          <div class="preview-platform"><button v-for="option in [{id:'xiaohongshu',name:'小红书 3:4'},{id:'douyin',name:'抖音 9:16'},{id:'shipinhao',name:'视频号 9:16'}]" :key="option.id" type="button" :disabled="locked" :class="{active:coverPreviewPlatform===option.id}" :aria-pressed="coverPreviewPlatform===option.id" @click="coverPreviewPlatform=option.id">{{ option.name }}</button></div>
-          <div class="preview-canvas-area" :style="{'--preview-ratio':coverPreviewPlatform==='xiaohongshu'?3/4:9/16}">
-          <div class="live-phone" :style="{aspectRatio:coverPreviewPlatform==='xiaohongshu'?'3 / 4':'9 / 16'}">
-            <template v-if="props.hasCoverVideo"><img v-if="renderedCover" class="rendered-cover" :src="renderedCover" alt="按当前配置生成的封面预览"/><div v-else class="render-status" role="status">{{ coverRenderBusy ? '正在生成封面预览…' : coverRenderError || '预览不可用' }}</div></template>
-            <template v-else><img v-if="isImageCoverMask(cover.maskMode) && cover.maskImageId" class="sample-mask" :src="data.images.find(item=>item.id===cover.maskImageId)?.url" :style="{opacity:cover.maskOpacity/100}" alt=""/><div v-else class="sample-mask" :style="coverMaskStyle(cover)"></div><div class="sample-title" :style="sampleTitleStyle">{{ props.coverTitle || '封面标题预览' }}</div><img v-if="cover.ipImageId" class="sample-ip" :src="data.images.find(item=>item.id===cover.ipImageId)?.url" :style="{width:cover.logoSize+'%',left:cover.logoPosition==='left'?'5%':cover.logoPosition==='center'?'50%':'auto',right:cover.logoPosition==='right'?'5%':'auto',transform:cover.logoPosition==='center'?'translateX(-50%)':'none'}" alt=""/></template>
-          </div>
           </div>
         </div>
         <div v-if="(isTemplate && activeSection==='voice') || type==='voice'" class="preview-block sound-block">

@@ -35,8 +35,13 @@ async function main(){
   const fonts=await json(path.join(packageApp,'desktop/assets/fonts/manifest.json'));
   for(const font of fonts.fonts){const base=path.join(packageApp,'desktop/assets/fonts');assert.equal(await sha(path.join(base,font.file)),font.sha256);assert.equal(await sha(path.join(base,font.licenseFile)),font.licenseSha256);}
   const music=await json(path.join(packageApp,'desktop/assets/music/manifest-v2.json'));for(const track of music.tracks)assert.equal(await sha(path.join(packageApp,'desktop/assets/music',track.file)),track.sha256);assert.ok((await fs.stat(path.join(packageApp,'desktop/assets/music/CC0-V2.md'))).size>0);
-  const fontFile=path.join(packageApp,'desktop/assets/fonts',fonts.fonts[0].file);backend('font',['--font',fontFile]);
-  assert.ok((await fs.stat(path.join(resources,'ffmpeg/LICENSE'))).size>0);report.ffmpeg=command('ffmpeg',['-version']).split('\n')[0];report.ffprobe=command('ffprobe',['-version']).split('\n')[0];pass('包内冻结后台、媒体工具、字体与授权真实可读且字体校验通过',{backend:runtime.backend('font').command,ffmpeg:report.ffmpeg,fonts:fonts.fonts.length});
+  const fontFile=path.join(packageApp,'desktop/assets/fonts',fonts.fonts[0].file);
+  const packagedBackend=path.join(resources,'backend','studio-backend.exe');
+  let retiredFontRejected=false;
+  try{execFileSync(packagedBackend,['font','--font',fontFile],{env:{...env,TEMP:env.TEMP,TMP:env.TMP,TMPDIR:env.TMPDIR},cwd:root,windowsHide:true,encoding:'utf8',input:'',maxBuffer:32*1024*1024});}
+  catch(error){retiredFontRejected=error.status!==0&&/未知后台操作类型/.test(String(error.stderr||''));}
+  assert.equal(retiredFontRejected,true,'retired packaged font action must be rejected');
+  assert.ok((await fs.stat(path.join(resources,'ffmpeg/LICENSE'))).size>0);report.ffmpeg=command('ffmpeg',['-version']).split('\n')[0];report.ffprobe=command('ffprobe',['-version']).split('\n')[0];pass('包内冻结后台、媒体工具、字体资产与授权真实可读；退役font动作被拒绝',{backend:packagedBackend,ffmpeg:report.ffmpeg,fonts:fonts.fonts.length});
   // Copy archives into this executable's new profile; originals stay untouched.
   const archiveRoot=path.join(profile,'documents','短视频工作台','任务');await fs.mkdir(archiveRoot,{recursive:true});
   const multi=source.products.find(n=>n.count===4&&n.fps===30);assert.ok(multi);
@@ -66,10 +71,10 @@ async function main(){
   await renderer(`document.querySelector('[data-task-id="${multi.id}"] [aria-label^="打开任务"]').click();true`);
   const openDeadline=Date.now()+20000;while(Date.now()<openDeadline){if(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=1"))break;await sleep(100);}
   assert.equal(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=1"),true);
-  const mediaDeadline=Date.now()+20000;while(Date.now()<mediaDeadline){if(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=2 && document.querySelector('.stage3-saved-cover')?.naturalWidth>0"))break;await sleep(100);}
-  assert.equal(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=2 && document.querySelector('.stage3-saved-cover')?.naturalWidth>0"),true,'packaged video frame and real cover pixels must load');
-  report.playback=await renderer("(async()=>{const v=document.querySelector('.stage3-read-only video');const before=v.currentTime;await v.play();const deadline=performance.now()+5000;while(performance.now()<deadline&&v.currentTime<=before+.1)await new Promise(resolve=>setTimeout(resolve,100));const after=v.currentTime;v.pause();return{before,after,readyState:v.readyState,width:v.videoWidth,height:v.videoHeight,coverWidth:document.querySelector('.stage3-saved-cover').naturalWidth};})()");assert.ok(report.playback.after>report.playback.before+.1,'actual packaged playback clock advances');
-  assert.equal(await sha(path.join(multi.folder,'meta.json')),originalHash);assert.equal(await sha(path.join(copied,'meta.json')),originalHash);await shot('stage7-package-fast-open');pass('真实包首页读取隔离归档，视频实际时钟前进且封面像素加载，原归档和副本meta哈希不变',report.playback);
+  const mediaDeadline=Date.now()+20000;while(Date.now()<mediaDeadline){if(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=2"))break;await sleep(100);}
+  assert.equal(await renderer("document.querySelector('.stage3-read-only video')?.readyState>=2"),true,'packaged video frame must load');
+  report.playback=await renderer("(async()=>{const v=document.querySelector('.stage3-read-only video');const before=v.currentTime;await v.play();const deadline=performance.now()+5000;while(performance.now()<deadline&&v.currentTime<=before+.1)await new Promise(resolve=>setTimeout(resolve,100));const after=v.currentTime;v.pause();return{before,after,readyState:v.readyState,width:v.videoWidth,height:v.videoHeight};})()");assert.ok(report.playback.after>report.playback.before+.1,'actual packaged playback clock advances');
+  assert.equal(await sha(path.join(multi.folder,'meta.json')),originalHash);assert.equal(await sha(path.join(copied,'meta.json')),originalHash);await shot('stage7-package-fast-open');pass('真实包首页读取隔离归档，视频实际时钟前进，原归档和副本meta哈希不变',report.playback);
   }
   for(const fps of uiOnly?[]:[30,60]){
    const product=source.products.find(n=>n.count===4&&n.fps===fps);assert.ok(product);const plan=await json(path.join(product.folder,'成片','render-plan.json'));
@@ -79,8 +84,13 @@ async function main(){
    const actual=await json(path.join(output,'report.json'));assert.equal(actual.fps,fps);assert.equal(actual.transitions.length,3);assert.equal(actual.total_samples,plan.totalSamples);
    const frames=JSON.parse(command('ffprobe',['-v','error','-select_streams','v:0','-show_frames','-show_entries','frame=best_effort_timestamp_time','-of','json',path.join(output,'final.mp4')])).frames.map(n=>+n.best_effort_timestamp_time);assert.equal(frames.length,plan.totalFrames);assert.ok(frames.every((t,i)=>Math.abs(t-i/fps)<1.1e-6));
    const expected=Buffer.concat(await Promise.all(plan.stages.map(async stage=>pcm(await fs.readFile(stage.narration.pcmPath)))));assert.deepEqual(pcm(await fs.readFile(path.join(output,'voice.wav'))),expected);assert.equal(pcm(await fs.readFile(path.join(output,'mix.wav'))).length,plan.totalSamples*2);command('ffmpeg',['-nostdin','-v','error','-i',path.join(output,'final.mp4'),'-f','null','-']);assert.ok(frames.length/fps-plan.totalSamples/48000<=1/fps+1e-7);
-   const coverOutput=path.join(root,'frozen-cover-'+fps);const payload={platform:'xiaohongshu',data:{cover_text:'冻结后台中文封面',frame_seconds:0,title_font:fonts.fonts[0].id,title_weight:'bold',mask_mode:'bottom-gradient'}};backend('platform',['--video',path.join(output,'final.mp4'),'--folder',coverOutput,'--font-file',fontFile],JSON.stringify(payload));assert.ok((await fs.stat(path.join(coverOutput,'平台素材','小红书','封面.jpg'))).size>1000);
-   const row={fps,output,frames:frames.length,samples:plan.totalSamples,tailSeconds:frames.length/fps-plan.totalSamples/48000,finalSha256:await sha(path.join(output,'final.mp4')),coverSha256:await sha(path.join(coverOutput,'平台素材','小红书','封面.jpg'))};report.products.push(row);pass('包内冻结后台真实四段三转场'+fps+'fps与中文封面：逐帧PTS、完整PCM及解码通过',row);
+   const coverOutput=path.join(root,'frozen-cover-'+fps);
+   let retiredPlatformRejected=false;
+   try{execFileSync(packagedBackend,['platform','--video',path.join(output,'final.mp4'),'--folder',coverOutput,'--font-file',fontFile],{env:{...env,TEMP:env.TEMP,TMP:env.TMP,TMPDIR:env.TMPDIR},cwd:root,windowsHide:true,encoding:'utf8',input:JSON.stringify({platform:'xiaohongshu',data:{cover_text:'退役封面',frame_seconds:0}}),maxBuffer:32*1024*1024});}
+   catch(error){retiredPlatformRejected=error.status!==0&&/未知后台操作类型/.test(String(error.stderr||''));}
+   assert.equal(retiredPlatformRejected,true,'retired packaged platform action must be rejected');
+   assert.equal(await fs.stat(path.join(coverOutput,'平台素材')).then(()=>true,()=>false),false);
+   const row={fps,output,frames:frames.length,samples:plan.totalSamples,tailSeconds:frames.length/fps-plan.totalSamples/48000,finalSha256:await sha(path.join(output,'final.mp4'))};report.products.push(row);pass('包内冻结后台真实四段三转场'+fps+'fps：逐帧PTS、完整PCM及解码通过；退役platform动作被拒绝',row);
   }
   assert.equal(await sha(path.join(multi.folder,'meta.json')),originalHash);report.passed=true;
  }catch(error){report.error=error.stack;throw error;}

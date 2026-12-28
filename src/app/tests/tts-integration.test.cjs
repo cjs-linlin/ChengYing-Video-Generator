@@ -53,8 +53,8 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   assert.equal((await call('library-set-default-template', { id: bundle.id })).code, 'CONNECTION_UNAVAILABLE');
   assert.equal((await call('get-draft-state')).draftEpoch, 1); assert.equal(calls.length, 0);
   selections.push(fixture.source); await call('select-video');
-  const s = settings.subtitle, c = settings.cover;
-  const job = { script: '配音兼容验证', voice: voiceSettings.voice, rate: 1.1, tts, subtitle: true, subtitleMask: true, subtitleMaskStyle: { mode: s.maskMode, color: s.maskColor, opacity: s.maskOpacity }, subtitleFont: s.font, subtitleSize: s.size, subtitleColor: s.color, subtitlePosition: s.position, music: false, volume: .1, musicSpeed: 1, videoAspect: '9:16', coverTitle: 'Provider check', platforms: ['xiaohongshu','douyin','shipinhao'], coverStyle: { mask_mode: c.maskMode, mask_opacity: c.maskOpacity, logo_position: c.logoPosition, logo_size: c.logoSize, title_position: c.titlePosition, title_color: c.titleColor, title_align: c.titleAlign, title_font: c.titleFont, title_size: c.titleSize, title_weight: c.titleWeight, title_outline: c.titleOutline, title_effect: c.titleEffect } };
+  const s = settings.subtitle;
+  const job = { script: '配音兼容验证', voice: voiceSettings.voice, rate: 1.1, tts, subtitle: true, subtitleMask: true, subtitleMaskStyle: { mode: s.maskMode, color: s.maskColor, opacity: s.maskOpacity }, subtitleFont: s.font, subtitleSize: s.size, subtitleColor: s.color, subtitlePosition: s.position, music: false, volume: .1, musicSpeed: 1, videoAspect: '9:16', exportScript: true };
   assert.equal((await call('start-job', job)).code, 'CONNECTION_UNAVAILABLE');
   await assert.rejects(fs.stat(path.join(dirs.documents, '短视频工作台', '任务')), { code: 'ENOENT' }); assert.equal(calls.length, 0);
   const blockedRoot = path.join(root, 'blocked-core'); let runnerCalls = 0;
@@ -69,10 +69,12 @@ test('连接凭据隔离、未接入零执行、旧Edge真实制作与快照兼�
   // Legacy job omits tts; the same shared Provider still produces real media.
   delete job.tts;
   const result = await call('start-job', job); assert.ok(result.video, result.error);
-  assert.equal(result.coverWarnings.length, 0); assert.equal((await fs.stat(path.join(result.folder, '成片', 'final.mp4'))).size > 0, true);
-  for (const platform of ['小红书','抖音','视频号']) assert.ok((await fs.stat(path.join(result.folder, '平台素材', platform, '封面.jpg'))).size > 0);
+  assert.equal(result.coverWarnings, undefined); assert.equal((await fs.stat(path.join(result.folder, '成片', 'final.mp4'))).size > 0, true);
+  assert.equal(await fs.stat(path.join(result.folder, '平台素材')).then(() => true, () => false), false);
   const taskFile = path.join(result.folder, 'meta.json'), taskBefore = await fs.readFile(taskFile);
   const record = JSON.parse(taskBefore); assert.equal(record.schemaVersion, 1);
+  assert.equal(record.settings.exportScript, true);
+  assert.equal(Object.hasOwn(record.settings, 'platforms'), false);
   assert.deepEqual(await fs.readFile(path.join(result.folder, record.source.relative)), await fs.readFile(fixture.source));
   assert.equal(JSON.parse(taskBefore).settings.tts, undefined);
   assert.ok(!taskBefore.toString().includes(canary)); assert.ok(!JSON.stringify(calls.map(spec => ({ args: spec.args, env: spec.env }))).includes(canary)); assert.ok(!JSON.stringify(progress).includes(canary));

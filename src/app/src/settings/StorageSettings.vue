@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Close, CopyDocument, Document, Film, FolderOpened, Picture } from '@element-plus/icons-vue';
+import { Close, CopyDocument, Document, Film, FolderOpened } from '@element-plus/icons-vue';
 import StudioIcon from '../StudioIcon.vue';
 
 const props = defineProps({
@@ -76,8 +76,7 @@ const fieldDisabled = computed(() => props.busy || props.readOnly);
           <li><Film aria-hidden="true"/><span>成片 / final.mp4、配音、字幕、渲染报告</span></li>
           <li><Document aria-hidden="true"/><span>口播稿.txt</span></li>
           <li><Document aria-hidden="true"/><span>meta.json</span></li>
-          <li><StudioIcon name="folder" :size="18"/><span>任务素材 / 图片、字体、音乐快照</span></li>
-          <li><Picture aria-hidden="true"/><span>平台素材 / 各平台封面</span></li>
+          <li><StudioIcon name="folder" :size="18"/><span>任务素材 / 字幕蒙版与音乐快照</span></li>
         </ul>
 
         <details v-if="history.length" class="storage-history">

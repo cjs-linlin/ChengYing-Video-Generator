@@ -14,7 +14,7 @@ async function fixture(t) {
   for (const name of ['ffmpeg', 'ffprobe']) await fs.writeFile(path.join(bin, name + (process.platform === 'win32' ? '.exe' : '')), 'fixture');
   const python = path.join(root, '.venv', 'Scripts', 'python.exe');
   await fs.mkdir(path.dirname(python), { recursive: true }); await fs.writeFile(python, 'fixture');
-  for (const name of ['media_prototype.py', 'voice_service.py', 'platform_assets.py', 'font_service.py']) await fs.writeFile(path.join(root, name), '# fixture');
+  for (const name of ['media_prototype.py', 'voice_service.py', 'narration_prepare.py', 'multistage_media.py', 'neutral_audio.py']) await fs.writeFile(path.join(root, name), '# fixture');
   return { root, bin, python };
 }
 
@@ -37,21 +37,23 @@ test('PATH/本地配置可定位工具；无效显式覆盖不能静默回退', 
   assert.equal(runtime.tool('ffmpeg'), path.join(f.bin, 'ffmpeg.exe'));
   await fs.writeFile(path.join(f.root, 'runtime.local.json'), JSON.stringify({ ffmpegPath: path.join(f.bin, 'ffmpeg.exe'), ffprobePath: path.join(f.bin, 'ffprobe.exe') }));
   assert.equal(createRuntimeLocator({ appRoot: f.root, env: { PATH: '' } }).tool('ffprobe'), path.join(f.bin, 'ffprobe.exe'));
-  assert.ok(createRuntimeLocator({ appRoot: f.root, ffprobePath: path.join(f.root, 'missing.exe'), env: { PATH: f.bin } }).backend('platform').env.STUDIO_FFMPEG_PATH);
+  assert.throws(() => createRuntimeLocator({ appRoot: f.root, ffprobePath: path.join(f.root, 'missing.exe'), env: { PATH: f.bin } }).backend('media'), /ffprobe/);
   assert.throws(() => createRuntimeLocator({ appRoot: f.root, ffmpegPath: path.join(f.root, 'missing.exe'), env: { PATH: f.bin } }).tool('ffmpeg'), /ffmpeg|FFmpeg/);
   assert.throws(() => createRuntimeLocator({ appRoot: f.root, ffmpegPath: 'relative.exe' }).tool('ffmpeg'), /绝对/);
 });
 
-test('语音/字体后台不提前要求 FFmpeg，冻结后台保留 action 前缀', async t => {
+test('语音后台不提前要求 FFmpeg，已退役封面/字体动作被拒绝，冻结后台保留 action 前缀', async t => {
   const f = await fixture(t);
   const runtime = createRuntimeLocator({ appRoot: f.root, env: { PATH: '' } });
   assert.equal(runtime.backend('voice', ['list']).command, f.python);
   assert.throws(() => runtime.backend('media', []), /ffmpeg|FFmpeg/);
+  assert.throws(() => runtime.backend('font', ['--font', '字体.ttf']), /未知后台操作类型/);
+  assert.throws(() => runtime.backend('platform', ['--folder', 'x']), /未知后台操作类型/);
   const resources = path.join(f.root, 'resources');
   await fs.mkdir(path.join(resources, 'backend'), { recursive: true });
   await fs.writeFile(path.join(resources, 'backend', 'studio-backend.exe'), 'fixture');
   const packaged = createRuntimeLocator({ appRoot: f.root, resourcesPath: resources, isPackaged: true, env: { PATH: '' } });
-  assert.deepEqual(packaged.backend('font', ['--font', '字体.ttf']).args, ['font', '--font', '字体.ttf']);
+  assert.deepEqual(packaged.backend('voice', ['list']).args, ['voice', 'list']);
 });
 
 const nodeCommand = source => ({ command: process.execPath, args: ['-e', source], env: process.env });
@@ -64,7 +66,7 @@ test('本地配置可指定桌面/Python运行时并保持项目依赖，非法�
   assert.equal(runtime.electron(), electron);
   assert.equal(runtime.backend('voice').command, f.python);
   assert.equal(runtime.backend('voice').env.PYTHONPATH, modules + path.delimiter + 'retained');
-  assert.throws(() => createRuntimeLocator({ appRoot: f.root, pythonPath: '' }).backend('font'), /Python|绝对/);
+  assert.throws(() => createRuntimeLocator({ appRoot: f.root, pythonPath: '' }).backend('voice'), /Python|绝对/);
   await fs.writeFile(path.join(f.root, 'runtime.local.json'), JSON.stringify({ pythonModulePath: 'relative', electronPath: path.join(f.root, 'missing.exe') }));
   assert.throws(() => runtime.backend('voice'), /依赖|绝对/); assert.throws(() => runtime.electron(), /Electron/);
 });

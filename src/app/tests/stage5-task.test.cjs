@@ -40,13 +40,14 @@ async function fixture(t,{denseCues=false}={}){
 }
 test('三段任务重新探测源，归档12个真实语音文件和全部原片且正式渲染不重TTS',async t=>{
   const f=await fixture(t);f.request.name='  独立项目名称  ';const result=await f.service.runTask(f.request),entry=await f.repository.locate(result.id);
-  assert.equal(entry.data.name,'独立项目名称');assert.equal(entry.data.settings.coverTitle,'');
+  assert.equal(entry.data.name,'独立项目名称');for(const key of ['coverTitle','coverStyle','platforms','coverSource'])assert.equal(key in entry.data.settings,false,key);assert.ok(!entry.data.settings.exportScript);
   assert.equal(entry.kind,'current');assert.equal(entry.schemaVersion,3);assert.equal(entry.data.sources.length,3);assert.equal(entry.data.narration.length,3);assert.equal(entry.data.settings.musicSpeed,1.5);
   assert.equal(f.calls.filter(x=>x==='narration').length,3);assert.equal(f.calls.filter(x=>x==='stage-media').length,4);
   assert.equal(result.report.stages.length,3);assert.equal(result.report.total_samples,144003);
   for(const audio of entry.data.narration)for(const role of ['raw','pcm','events','manifest'])assert.ok(await f.repository.safeFile(entry,audio[role+'Relative']));
-  assert.equal(originalSourceRelative(entry.data,entry.data.settings.coverSource),entry.data.sources[1].relative);
-  const wrong={...entry.data.settings.coverSource,stage_id:entry.data.project.stages[0].id};assert.throws(()=>originalSourceRelative(entry.data,wrong),/不匹配/);
+  const legacyCoverRecord={...entry.data,settings:{...entry.data.settings,coverSource:f.request.settings.coverSource}};
+  assert.equal(originalSourceRelative(legacyCoverRecord,legacyCoverRecord.settings.coverSource),entry.data.sources[1].relative);
+  const wrong={...f.request.settings.coverSource,stage_id:entry.data.project.stages[0].id};assert.throws(()=>originalSourceRelative(legacyCoverRecord,wrong),/不匹配/);
   await f.service.runTask(f.request);assert.equal(f.calls.filter(x=>x==='narration').length,3);
   f.request.narration={};for(const audio of entry.data.narration){const artifact={key:audio.key};for(const role of ['raw','pcm','events','manifest'])artifact[role+'Path']=await f.repository.safeFile(entry,audio[role+'Relative']);f.request.narration[audio.stageId]=artifact;}
   await fs.rm(path.join(f.root,'narration-cache'),{recursive:true,force:true});

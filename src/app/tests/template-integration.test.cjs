@@ -26,7 +26,7 @@ test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭
   const lib=createLibrary(dirs.userData);
   await call('library-list');
   const png=path.join(root,'image.png');
-  const spec=fixture.runtime.backend('font');
+  const spec=fixture.runtime.backend('voice');
   execFileSync(spec.command,['-c','from PIL import Image;import sys;Image.new("RGBA",(16,16),(240,40,10,180)).save(sys.argv[1])',png],{env:spec.env,windowsHide:true});
   const logo=await lib.importImage({name:'模板 IP',category:'ip',bytes:await fs.readFile(png)});
   const mask=await lib.importImage({name:'模板背景',category:'background',bytes:await fs.readFile(png)});
@@ -56,13 +56,14 @@ test('成套模板 IPC 原子套用、默认新草稿、历史与真实媒体闭
   await call('library-set-default-template',{id:null}); await call('library-list');
   selections.push(fixture.source); const selected=await call('select-video'); assert.ok(selected.url);
   const c=first.settings.cover,s=first.settings.subtitle;
-  const job={script:'模板集成验证',voice:first.settings.voice.voice,rate:first.settings.voice.rate,subtitle:s.enabled,subtitleMask:s.maskEnabled,subtitleMaskStyle:{mode:s.maskMode,color:s.maskColor,opacity:s.maskOpacity},subtitleFont:s.font,subtitleSize:s.size,subtitleColor:s.color,subtitlePosition:s.position,music:true,volume:first.settings.music.volume,musicSpeed:first.settings.music.speed,videoAspect:first.settings.videoAspect,coverTitle:'Template check',platforms:['xiaohongshu','douyin','shipinhao'],coverStyle:{mask_mode:c.maskMode,mask_opacity:c.maskOpacity,logo_position:c.logoPosition,logo_size:c.logoSize,title_position:c.titlePosition,title_color:c.titleColor,title_align:c.titleAlign,title_font:c.titleFont,title_size:c.titleSize,title_weight:c.titleWeight,title_outline:c.titleOutline,title_effect:c.titleEffect}};
+  const job={script:'模板集成验证',voice:first.settings.voice.voice,rate:first.settings.voice.rate,subtitle:s.enabled,subtitleMask:s.maskEnabled,subtitleMaskStyle:{mode:s.maskMode,color:s.maskColor,opacity:s.maskOpacity},subtitleFont:s.font,subtitleSize:s.size,subtitleColor:s.color,subtitlePosition:s.position,music:true,volume:first.settings.music.volume,musicSpeed:first.settings.music.speed,videoAspect:first.settings.videoAspect,exportScript:true};
   const result=await call('start-job',job); assert.ok(!result.error,result.error);
   const recordPath=path.join(result.folder,'meta.json'), recordBytes=await fs.readFile(recordPath),record=JSON.parse(recordBytes);
   assert.equal(record.schemaVersion,1); assert.deepEqual(await fs.readFile(path.join(result.folder,record.source.relative)),await fs.readFile(fixture.source));
   assert.equal(record.templateRef.id,first.id,'失败套用不能更换已选模板来源'); assert.equal(record.templateRef.revision,1);
-  assert.deepEqual(record.assetHashes, result.assetHashes); assert.ok(record.assetHashes.logo && record.assetHashes.mask && record.assetHashes.music && record.assetHashes.subtitleMask);
-  assert.deepEqual(await fs.readFile(path.join(result.folder,record.assets.logo)),await fs.readFile(png));
+  assert.deepEqual(record.assetHashes, result.assetHashes); assert.equal(record.assetHashes.logo,null); assert.equal(record.assetHashes.mask,null); assert.equal(record.assetHashes.font,null);
+  assert.ok(record.assetHashes.music && record.assetHashes.subtitleMask);
+  assert.equal(await fs.stat(path.join(result.folder,'平台素材')).then(()=>true,()=>false),false,'新任务不生成旧封面平台素材');
   const next=await lib.saveTemplate({name:'仅新任务默认',settings:{...templateDefaults(),videoAspect:'1:1'}});
   await call('library-set-default-template',{id:next.id});
   const restored=await call('load-task',result.id); assert.equal(restored.settings.videoAspect,'16:9'); assert.equal(restored.templateRef.id,first.id);

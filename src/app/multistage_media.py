@@ -17,8 +17,10 @@ from narration_prepare import file_fact, read_pcm, validate_request, validate_sp
 from runtime_tools import tool_path
 from subtitle_timing import to_srt
 from stage6_audio import mix as mix_audio, settings_values as audio_settings, copy_window, pcm_facts
-from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_chunks, chunks_for
+from stage6_transitions import MODES, OUTPUT_SIZES, PREVIEW_SIZES, render_video_layers, chunks_for
 from encoder_progress import encode_with_progress
+from video_encoder import VideoEncoderSession
+from wav_io import scan_wav
 from caption_layout import caption_char_limit, split_timed_cues, stage_tag_top
 from performance_timing import measure, timed_run
 
@@ -116,11 +118,20 @@ def load_artifact(narration, text):
     request = validate_request({'version': manifest.get('version'), 'key': manifest.get('key'), 'request': manifest.get('request')})
     if manifest['key'] != narration.get('key') or request['text'] != text:
         raise ValueError('配音产物与当前稿件或内容键不匹配')
-    count = read_pcm(paths['pcm'])
+    try:
+        pcm = scan_wav(paths['pcm'])
+    except ValueError:
+        raise ValueError('配音WAV有效样本数无效或文件截断')
+    if pcm['format'] != (1, 1, SAMPLE_RATE, 16, 2):
+        raise ValueError('配音必须是48kHz单声道PCM16')
+    count = pcm['count']
+    if count <= 0 or count > 2**53 - 1:
+        raise ValueError('配音WAV有效样本数无效或文件截断')
     if count != narration.get('sampleCount') or count != manifest.get('sampleCount') or manifest.get('sampleRate') != SAMPLE_RATE or manifest.get('channels') != 1 or manifest.get('sampleFormat') != 's16le':
         raise ValueError('配音产物样本与manifest不匹配')
     for role in ('raw', 'pcm', 'events'):
-        if file_fact(paths[role]) != manifest.get('files', {}).get(role):
+        fact = {'size': pcm['size'], 'sha256': pcm['digest']} if role == 'pcm' else file_fact(paths[role])
+        if fact != manifest.get('files', {}).get(role):
             raise ValueError('配音产物摘要不匹配：' + role)
     events = json.loads(paths['events'].read_text(encoding='utf-8'))
     validate_speech_events(events, text, count, request)
@@ -378,6 +389,7 @@ def validate_plan(plan, boundary=False):
     if integer(plan.get('totalFrames'), True) != expected_frames or total * fps * 2 > 2**53 - 1:
         raise ValueError('计划总帧数未覆盖完整配音或超过安全范围')
     end_sample, end_frame, identifiers, prepared = 0, 0, set(), []
+    facts_by_path = {}
     for index, stage in enumerate(stages):
         if not isinstance(stage, dict) or not UUID.fullmatch(str(stage.get('id', ''))) or stage['id'] in identifiers:
             raise ValueError('阶段标识无效或重复')
@@ -386,7 +398,10 @@ def validate_plan(plan, boundary=False):
             raise ValueError('阶段标签或口播缺失：' + stage['id'])
         source = stage.get('source', {})
         file = regular_path(source.get('path'))
-        facts = video_facts(file)
+        facts = facts_by_path.get(str(file))
+        if facts is None:
+            facts = video_facts(file)
+            facts_by_path[str(file)] = facts
         start, end = number(source.get('inSeconds')), number(source.get('outSeconds'), True)
         if end <= start or end > facts['duration'] + 1e-6:
             raise ValueError('原片有效区间越界：' + stage['id'])
@@ -534,14 +549,24 @@ def render_v2(plan, output, boundary=False):
         write_subtitle_assets(global_cues, output, width, height, settings.get('subtitleSize', 14), settings.get('subtitlePosition', 'bottom'),
                               settings.get('subtitleFont', 'Microsoft YaHei'), settings.get('subtitleColor', 'white'), mask, image)
     print('正在逐边界合成画面…', file=sys.stderr, flush=True)
-    files, cores, chunk_evidence = render_chunks(plan, prepared, output, encode_with_progress, probe, window['startFrame'], window['endFrame'])
-    (output / 'segments.txt').write_text(''.join(f"file '{file.name}'\n" for file in files), encoding='utf-8')
-    command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-f', 'concat', '-safe', '1', '-i', 'segments.txt', '-i', audio_file]
-    next_input, chains = 2, []
-    # MP4 concat durations are expressed in microseconds. Even a sub-frame
-    # timestamp remainder can make framesync choose the previous tag at B.
-    # Rebuild the one integer frame clock before every final overlay.
-    video_chain = f'[0:v]settb=1/{fps},setpts=N'
+    session = VideoEncoderSession()
+    layers = render_video_layers(plan, prepared, output, encode_with_progress, probe, session, window['startFrame'], window['endFrame'])
+    files, cores, chunk_evidence = layers.get('files', []), layers['cores'], layers['evidence']
+    command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error']
+    if layers['mode'] == 'direct':
+        command += ['-i', audio_file]
+        for core in layers['core_inputs']:
+            command += ['-i', core.name]
+        next_input, chains = 1 + len(layers['core_inputs']), list(layers['chains'])
+        # MP4 concat durations are expressed in microseconds. Even a sub-frame
+        # timestamp remainder can make framesync choose the previous tag at B.
+        # Rebuild the one integer frame clock before every final overlay.
+        video_chain = f'[base]settb=1/{fps},setpts=N'
+    else:
+        (output / 'segments.txt').write_text(''.join(f"file '{file.name}'\n" for file in files), encoding='utf-8')
+        command += ['-f', 'concat', '-safe', '1', '-i', 'segments.txt', '-i', audio_file]
+        next_input, chains = 2, []
+        video_chain = f'[0:v]settb=1/{fps},setpts=N'
     if plan['showTags']:
         labels = []
         for index, (stage, _paths, _events, source_facts) in enumerate(prepared):
@@ -569,11 +594,13 @@ def render_v2(plan, output, boundary=False):
     if subtitles:
         video_chain += ',' + subtitle_filter(settings)
     chains.append(video_chain + f',settb=1/{fps},setpts=N,fps={fps},format=yuv420p[v]')
-    command += ['-filter_complex_threads', '1', '-filter_complex', ';'.join(chains), '-map', '[v]', '-map', '1:a:0',
-                '-frames:v', str(frame_count), '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-threads', '2',
-                '-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart', 'final.mp4']
+    audio_input = 0 if layers['mode'] == 'direct' else 1
+    final_arguments = [*command[4:], '-filter_complex_threads', '1', '-filter_complex', ';'.join(chains),
+                       '-map', '[v]', '-map', f'{audio_input}:a:0']
     print('正在编码完整音画…', file=sys.stderr, flush=True)
-    encode_with_progress(command, cwd=output)
+    session.encode(encode_with_progress, final_arguments, output / 'final.mp4', frame_count,
+                   tail=['-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart'],
+                   video_only=False, cwd=output)
     print('正在核验音轨、帧数与完整时长…', file=sys.stderr, flush=True)
     info = probe(output / 'final.mp4', count_frames=True)
     video = next(stream for stream in info['streams'] if stream['codec_type'] == 'video')
@@ -583,8 +610,8 @@ def render_v2(plan, output, boundary=False):
     audio_end = float(Fraction(audio['time_base']) * int(audio['duration_ts'])) + float(audio.get('start_time', 0))
     pcm_end = sample_count / SAMPLE_RATE
     tail_error = video_end - pcm_end
-    if actual_frames != frame_count or video['width'] != width or video['height'] != height or Fraction(video['avg_frame_rate']) != fps or Fraction(video['r_frame_rate']) != fps or tail_error < -1e-7 or tail_error >= 1 / fps + 1e-7:
-        raise ValueError('实际成片尺寸、帧率、帧数或口播尾差未通过核验')
+    if actual_frames != frame_count or video['width'] != width or video['height'] != height or video.get('pix_fmt') != 'yuv420p' or Fraction(video['avg_frame_rate']) != fps or Fraction(video['r_frame_rate']) != fps or tail_error < -1e-7 or tail_error >= 1 / fps + 1e-7:
+        raise ValueError('实际成片尺寸、帧率、帧数、像素格式或口播尾差未通过核验')
     decoded = output / 'audio-check.wav'
     run([tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(output / 'final.mp4'), '-map', '0:a:0', '-ar', str(SAMPLE_RATE), '-ac', '1', '-c:a', 'pcm_s16le', str(decoded)])
     decoded_count = read_pcm(decoded)
@@ -606,6 +633,8 @@ def render_v2(plan, output, boundary=False):
               'width': video['width'], 'height': video['height'], 'r_frame_rate': video['r_frame_rate'],
               'avg_frame_rate': video['avg_frame_rate'], 'time_base': video['time_base'],
               'subtitle_events': len(global_cues) if subtitles else 0, **mix_facts,
+              'video_encoder': session.selected, 'video_encoder_attempts': list(session.attempts),
+              'video_pixel_format': video.get('pix_fmt'), 'composition_mode': layers['mode'],
               'output_seconds': float(info['format']['duration']), 'streams': [{'type': stream['codec_type'], 'duration': stream.get('duration')} for stream in info['streams']]}
     if boundary:
         selected = next((row for row in plan['transitions'] if row['leftStageId'] == plan.get('leftStageId')), None)
@@ -613,9 +642,10 @@ def render_v2(plan, output, boundary=False):
                        'local_boundary_frame': selected['boundaryFrame'] - window['startFrame'] if selected else None,
                        'window_frame_count': frame_count, 'sample_count': sample_count, 'duration_basis': 'project'})
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-    for file in files + cores:
+    for file in list(files) + list(cores.values()):
         file.unlink()
-    (output / 'segments.txt').unlink()
+    if layers['mode'] == 'chunked':
+        (output / 'segments.txt').unlink()
     return report
 
 

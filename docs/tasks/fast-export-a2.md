@@ -33,7 +33,7 @@ A1检查点`ee9014a`，工作区干净。新分支`perf/a2-frontend-preview`从�
 
 实际隐藏静音15秒通路已通过，证据`tests/.cache/stage7/a2-15-0-101e9a80-699f-4a67-95be-5ae79731a006/benchmark.json`：Next约53.7ms、清单44.6ms、发布图首信号44.7ms、编辑实际sync115.3ms；三实时参数后台/工具/清单/sync增量0，播放头连续。这一轮仅通路采样，不作为三轮正式对比结论；未声称扬声器/听感验收。主控已查看该轮编辑/发布截图，保持V12布局与安全区标签。正式三轮15/30/60、A1同探针和兼容专项仍在独立验证。
 
-状态：集成验证中；不提交/合并/push/替换正式包，不进入A3。
+状态：本机 A2 补测完成（2026-12-28），本地已提交；不合并/push/替换正式包，不进入A3。证据与偏差见文末「2026-12-28 本机补测」及 [跨平台交接](platform-handoff-a2.md)。
 
 ## 改动文件分组
 
@@ -54,3 +54,13 @@ node tests/ui-stage7-unit-regression.cjs python
 ```
 
 A2 基准使用 A1 原始诊断素材，缺失时须先通过 `a1-performance-baseline.cjs --provider=fixture --durations=15,30,60` 重建，并用 `STUDIO_A1_BASELINE_ROOT` 指向新基准 UUID 目录。性能测试串行执行，不与全量回归、媒体转码并跑。源码快照准备与隔离 UI 入口以独立运行报告的最终命令为准。
+
+## 2026-12-28 本机补测（A2 验收收尾）
+
+- 环境：Node 24.15.0、Python 3.14.2、FFmpeg/ffprobe 8.1.2（作者基线 FFmpeg 9.0.2 / Python 3.12.10）。本机终端安全软件拦截 PowerShell/Add-Type，`backend-runner.cjs` 已改为直接 spawn + venv redirector 解包 + `wmic` 全量快照/`process.kill` 后代清理（详见 [backend-runner 去 PowerShell 改造](backend-runner-no-powershell.md)）。
+- 双滑块 round11：`node tests/a2-frontend-benchmark.cjs 15 11` 通过，`liveGainValues=[1.05,0.16,1,0]`、滑块 `1.05/0.16`、混合增量 backend/tool/ipc=0，证据 `src/app/tests/.cache/stage7/a2-15-11-b88ac741-48b4-40bf-84ee-c9b46edb12ca/`（首次慢机超时失败证据保留在 `a2-15-11-1ad86755-d347-4337-8e19-202c6da4df6e/`）。
+- UI 兼容专项：`node tests/a2-ui-compatibility.cjs` 通过，证据 `src/app/tests/.cache/stage7/a2-compat-252dfceb-cd98-4946-9043-ec8e2396eb55/`：3 边界、6 转场代表帧、跨段 seek、空稿音乐独听、连续试听停止、console error 0、越界写入/外网 0。脚本转场窗口断言已按实现帧对齐公式精确校验（`83..143` 帧 / `132800..228800` 样本）。
+- 快照：`node tests/a2-prepare-a1-snapshot.cjs` 通过（276 个 Git blob 校验一致，`tests/.cache/a1/snapshot-proof.json`）；`git archive` 加 `-c core.autocrlf=false` 适配本机 CRLF。
+- A1 同图探针 60 秒第 3 轮：通过，证据 `D:\AI-Workspace\.tmp-a2\a1-60-3-edcefe15\benchmark.json`（发布页可见 142.9ms、播放动作到图首 PCM 90.1ms、固定示例同步 8215.9ms、实际工程轨同步 6275ms、改音量发布图首 128883.3ms、改文案发布图首 106577.5ms、仅 1 次 narration、0 error）。因本机拦截 ee9014a 快照的 PowerShell 启动器，运行期间临时替换快照 `backend-runner.cjs` 为当前直接 spawn 版本，退出后还原并校验 sha256 与 ee9014a 一致；该轮含进程启动方式适配，快照其余 UI/媒体源码未动。
+- 汇总：`node tests/a2-benchmark-summary.cjs` 生成 `src/app/tests/.cache/a2-runtime-summary.json`；因历史 A1/A2 正式九轮原始缓存未随仓库推送且本机没有这些目录，正式表如实显示 15/30 秒与 30 秒 A1 轮次缺失；本机可用证据（round11、compat、A1 60秒第3轮）已入汇总，未伪造历史数据。
+- 回归：`node tests/ui-stage7-unit-regression.cjs node` 退出码 0，报告 `src/app/tests/.cache/stage7/69907b5b-8533-4606-9982-074e80e28549/`：244 tests / 243 pass / 0 fail / 1 skip（首次全量遇到一次 `archive-stage4.test.cjs` 瞬时 EPERM，单文件重跑通过后全量重跑全绿）；Python 全量 98 tests / 93 通过 / 5 errors，5 项均为 FFmpeg 8.1.2 下 `AAC呈现终点未完整覆盖口播`，用户确认保持生产核验不变。

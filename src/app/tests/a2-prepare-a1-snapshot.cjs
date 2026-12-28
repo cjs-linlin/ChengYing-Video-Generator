@@ -2,7 +2,7 @@
 // Reproducible read-only Git snapshot; only isolated snapshot files are written.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const appRoot=path.resolve(__dirname,'..'),repository=path.resolve(appRoot,'../..'),snapshot=process.env.STUDIO_A1_SNAPSHOT_ROOT||path.join(repository,'tests/.cache/a1'),snapshotApp=path.join(snapshot,'src/app');
-fs.mkdirSync(snapshot,{recursive:true});const archive=path.join(snapshot,'ee9014a-source.tar');cp.execFileSync('git',['archive','--output='+archive,'ee9014a','src/app','design/tokens.json'],{cwd:repository});
+fs.mkdirSync(snapshot,{recursive:true});const archive=path.join(snapshot,'ee9014a-source.tar');cp.execFileSync('git',['-c','core.autocrlf=false','archive','--output='+archive,'ee9014a','src/app','design/tokens.json'],{cwd:repository});
 const runtime=JSON.parse(fs.readFileSync(path.join(appRoot,'runtime.local.json'),'utf8').replace(/^\uFEFF/,''));
 cp.execFileSync(runtime.pythonPath,['-c','import sys,tarfile; t=tarfile.open(sys.argv[1]); t.extractall(sys.argv[2],filter="data"); t.close()',archive,snapshot],{env:{...process.env,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1'}});
 const tree=cp.execFileSync('git',['ls-tree','-r','-z','ee9014a','src/app','design/tokens.json'],{cwd:repository,maxBuffer:8*1024*1024}).toString('utf8').split('\0').filter(Boolean),verified=[];

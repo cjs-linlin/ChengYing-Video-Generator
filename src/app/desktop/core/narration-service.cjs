@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const { canonicalNarrationRequest, narrationKey, requestKey } = require('./project-model.cjs');
 const { runBackend, throwIfAborted, notify } = require('./backend-runner.cjs');
 const { ordinaryDirectory, samePath } = require('./workspace-settings.cjs');
@@ -29,6 +29,50 @@ async function wavSamples(file) {
       offset+=length+(length%2);
     }
     if(!format||!Number.isSafeInteger(count)||count<1)throw invalid();return count;
+  } finally {await handle.close();}
+}
+async function wavFacts(file) {
+  const handle=await fs.open(file,'r');
+  try {
+    const size=(await handle.stat()).size, hash=createHash('sha256');
+    const readAt=async(length,position)=>{
+      const buffer=Buffer.allocUnsafe(length);
+      let offset=0;
+      while(offset<length){
+        const {bytesRead}=await handle.read(buffer,offset,length-offset,position+offset);
+        if(!bytesRead) throw invalid();
+        offset+=bytesRead;
+      }
+      hash.update(buffer);return buffer;
+    };
+    const header=await readAt(12,0);
+    if(header.toString('ascii',0,4)!=='RIFF'||header.toString('ascii',8,12)!=='WAVE'||header.readUInt32LE(4)+8!==size) throw invalid();
+    let offset=12,format=false,count=null;
+    const digestRange=async(start,length)=>{
+      let left=length, cursor=start;
+      while(left){const take=Math.min(left,512*1024);await readAt(take,cursor);cursor+=take;left-=take;}
+    };
+    while(offset+8<=size){
+      const chunk=await readAt(8,offset);const type=chunk.toString('ascii',0,4),length=chunk.readUInt32LE(4);offset+=8;
+      if(offset+length>size) throw invalid();
+      if(type==='fmt '){
+        if(length<16||format) throw invalid();
+        const fmt=await readAt(16,offset);
+        if(fmt.readUInt16LE(0)!==1||fmt.readUInt16LE(2)!==1||fmt.readUInt32LE(4)!==48000||fmt.readUInt32LE(8)!==96000||fmt.readUInt16LE(12)!==2||fmt.readUInt16LE(14)!==16)throw invalid();
+        if(length>16) await digestRange(offset+16,length-16);
+        format=true;
+      } else if(type==='data'){
+        if(count!==null||length%2)throw invalid();
+        count=length/2;
+        await digestRange(offset,length);
+      } else await digestRange(offset,length);
+      offset+=length+(length%2);
+      if(offset>size) throw invalid();
+      if(length%2) await readAt(1,offset-1);
+    }
+    if(offset<size) await digestRange(offset,size-offset);
+    if(!format||!Number.isSafeInteger(count)||count<1)throw invalid();
+    return {samples:count,sha256:hash.digest('hex')};
   } finally {await handle.close();}
 }
 function validateEvents(events,request,count) {
@@ -185,4 +229,4 @@ function createNarrationService({userDataDir,runtime,runner=runBackend,resolveCo
   }
   return {keyFor:narrationKey,prepare:prepareTimed,resolve,hold,close};
 }
-module.exports={createNarrationService,validateArtifact,wavSamples};
+module.exports={createNarrationService,validateArtifact,wavSamples,wavFacts};

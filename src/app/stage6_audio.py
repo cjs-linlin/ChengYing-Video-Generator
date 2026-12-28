@@ -3,17 +3,15 @@
 No TTS, video facts, player volume or timeline rounding belongs in this module.
 The preserved voice.wav is never filtered; only the separate mix.wav is gained.
 """
-import array
-import hashlib
 import math
 import subprocess
-import sys
 import wave
 from pathlib import Path
 
 from runtime_tools import tool_path
 from audio_tempo import tempo_filter
 from performance_timing import measure, timed_run
+from wav_io import scan_wav
 
 SAMPLE_RATE = 48000
 MIX_VERSION = 1
@@ -58,21 +56,11 @@ def concatenate_voice(prepared, output):
 
 
 def pcm_facts(file):
-    peak, count = 0, 0
-    with wave.open(str(file), 'rb') as audio:
-        if audio.getparams()[:3] != (1, 2, SAMPLE_RATE):
-            raise ValueError('混音PCM格式无效')
-        while block := audio.readframes(262144):
-            samples = array.array('h', block)
-            if sys.byteorder != 'little':
-                samples.byteswap()
-            count += len(samples)
-            peak = max(peak, max(map(abs, samples), default=0))
-    digest = hashlib.sha256()
-    with Path(file).open('rb') as source:
-        while block := source.read(1024 * 1024):
-            digest.update(block)
-    return count, peak / 32768, digest.hexdigest()
+    try:
+        facts = scan_wav(file, expected_format=(SAMPLE_RATE, 1, 16))
+    except ValueError:
+        raise ValueError('混音PCM格式无效')
+    return facts['count'], facts['peak'] / 32768, facts['digest']
 
 
 def copy_window(source, target, start, end):

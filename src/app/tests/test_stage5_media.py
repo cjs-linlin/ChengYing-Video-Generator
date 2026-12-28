@@ -65,8 +65,9 @@ class Stage5MediaTests(unittest.TestCase):
     def test_three_stage_real_frames_pcm_tail_and_no_provider_in_render(self):
         plan = self.make_plan()
         output = self.root / 'result'
+        label_cache = self.root / 'labels'
         with patch.object(narration, 'get_provider', side_effect=AssertionError('render must not use TTS')):
-            report = media.render(plan, output)
+            report = media.render(plan, output, label_cache)
         self.assertEqual(report['video_frame_count'], plan['totalFrames'])
         self.assertEqual(narration.read_pcm(output / 'voice.wav'), plan['totalSamples'])
         self.assertGreaterEqual(report['tail_error_seconds'], -1e-7)
@@ -74,7 +75,13 @@ class Stage5MediaTests(unittest.TestCase):
         self.assertGreaterEqual(report['audio_decoded_sample_count'], plan['totalSamples'])
         self.assertEqual(report['stages'][1]['start_sample'], plan['stages'][0]['endSample'])
         self.assertEqual((output / 'subtitle.srt').read_text(encoding='utf-8').count('尾词完整'), 3)
-        self.assertTrue((output / 'label-002.png').is_file())
+        prepared = media.validate_plan_legacy(plan)
+        width, height = media.VIDEO_RESOLUTIONS['1:1']
+        for stage, _paths, _events, facts in prepared:
+            key = media.label_key(stage['label'], width, height, (facts['displayWidth'], facts['displayHeight']))
+            self.assertTrue((label_cache / f'{key}.png').is_file(), key)
+        self.assertFalse((output / 'label-002.png').exists())
+        self.assertFalse((output / 'labels.ffconcat').exists())
         self.assertEqual(json.loads((output / 'render-plan.json').read_text(encoding='utf-8')), plan)
 
     def test_video_probe_ignores_longer_audio_and_rejects_audio_only(self):

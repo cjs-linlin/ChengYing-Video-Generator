@@ -47,10 +47,11 @@ class Stage6PlanTests(unittest.TestCase):
             self.assertEqual(plan['transitions'][0]['effectiveMode'], 'none')
             self.assertEqual(plan['transitions'][0]['reason'], 'TOO_SHORT')
             preview = boundary_plan(plan, 2)
-            report = media.render_v2(preview, self.root / f'short-boundary-{fps}', True)
+            label_cache = self.root / f'labels-short-{fps}'
+            report = media.render_v2(preview, self.root / f'short-boundary-{fps}', True, label_cache)
             self.assertEqual(sum(row['plannedFrames'] for row in report['chunks']), report['window_frame_count'])
             self.assertEqual(report['video_frame_count'], report['window_frame_count'])
-            self.assertTrue(inspect_label_boundaries(preview, self.root / f'short-boundary-{fps}'))
+            self.assertTrue(inspect_label_boundaries(preview, self.root / f'short-boundary-{fps}', label_cache))
 
     def test_preview_pixels_are_rejected_by_production_entry_and_reverse(self):
         plan = make_plan(self.stages)

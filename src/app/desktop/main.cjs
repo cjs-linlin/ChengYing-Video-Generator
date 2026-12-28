@@ -26,6 +26,7 @@ const { splitStage, normalizeProject, canonicalNarrationRequest } = require('./c
 const { createStageSession } = require('./stage-session.cjs');
 const { createPreviewService } = require('./core/preview-service.cjs');
 const { createFrontendPreviewService } = require('./core/frontend-preview-service.cjs');
+const { createLabelService } = require('./core/label-service.cjs');
 const { statSync } = require('node:fs');
 const { videoPath, readVideoClipboard } = require('./core/video-clipboard.cjs');
 const { configureProfile } = require('./core/profile-root.cjs');
@@ -65,6 +66,7 @@ let selectedSubtitleMask = null;
 let selectedAssetHashes = emptyAssets(), appliedTemplateRef = null, draftEpoch = 0, draftMutationBusy = false, voiceCatalogueLive = false;
 let librarySelectedMusic = null;
 const taskRoot = () => path.join(app.getPath('documents'), '短视频工作台', '任务');
+const labelCacheDir = path.join(app.getPath('userData'), 'label-cache');
 const workspaceSettings = createWorkspaceSettings({ userDataDir: app.getPath('userData'), defaultArchiveRoot: taskRoot() });
 const taskRepository = createTaskRepository({ settings: workspaceSettings, userDataDir: app.getPath('userData') });
 const archiveService = createArchiveService({ repository: taskRepository });
@@ -77,7 +79,7 @@ const {authorizePreviewAssets}=require('./preview-assets.cjs');
 const {createSamplePreview}=require('./core/sample-preview.cjs');
 const samplePreview=createSamplePreview({narration:narrationService,getEpoch:()=>draftEpoch});
 const previewService = createPreviewService({ userDataDir:app.getPath('userData'),runtime,runner:ownedBackend,
-  mediaUrl, revokeUrl:url=>{files.delete(new URL(url).pathname.slice(1));}, getEpoch:()=>draftEpoch,
+  labelCacheDir, mediaUrl, revokeUrl:url=>{files.delete(new URL(url).pathname.slice(1));}, getEpoch:()=>draftEpoch,
   isBusy:()=>running||exportBusy||draftMutationBusy||quitting,
   send:(owner,event)=>sendTo(BrowserWindow.getAllWindows().find(win=>win.webContents.id===owner)?.webContents,'preview-progress',event),
   resolveSnapshot:async(request,owner,options)=>{
@@ -94,9 +96,11 @@ const frontendPreviewService=createFrontendPreviewService({userDataDir:app.getPa
   isBusy:()=>running||exportBusy||draftMutationBusy||quitting,resolveSnapshot:(request,owner)=>stageSession.frontendSnapshot(request,owner),
   getAssets:()=>({musicPath:selectedMusic,subtitleMaskPath:selectedSubtitleMask,musicHash:selectedAssetHashes.music,subtitleMaskHash:selectedAssetHashes.subtitleMask}),
   mediaUrl,revokeUrl:url=>files.delete(new URL(url).pathname.slice(1))});
+const labelService=createLabelService({userDataDir:app.getPath('userData'),runtime,runner:ownedBackend,getEpoch:()=>draftEpoch,
+  isBusy:()=>running||exportBusy||draftMutationBusy||quitting,mediaUrl,revokeUrl:url=>files.delete(new URL(url).pathname.slice(1))});
 const voicePreviewUrls=new Map(),voicePreviewTurns=new Map();
 function clearVoicePreviews(owner){for(const [id,item]of voicePreviewUrls)if(owner===undefined||id===owner){files.delete(new URL(item.url).pathname.slice(1));item.release?.();voicePreviewUrls.delete(id);}}
-const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, narration: narrationService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend });
+const taskService = createTaskService({ settings: workspaceSettings, repository: taskRepository, archiveService, narration: narrationService, userDataDir: app.getPath('userData'), runtime, runner: ownedBackend, labelCacheDir });
 const templateResolver = createTemplateResolver({ library, userDataDir: app.getPath('userData'), getVoices: () => ({ live: voiceCatalogueLive, voices: availableVoices }) });
 let activeJob = null, activeJobController = null, quitting = false;
 let activeJobState = null;
@@ -128,6 +132,7 @@ async function stopOwnedWork() {
   await libraryMusicPreview.close();
   await previewService.close();
   await frontendPreviewService.close();clearVoicePreviews();
+  labelService.close();
   await stageSession.retire(-1);
   for (const controller of ownedControllers) controller.abort();
   await narrationService.close();
@@ -226,7 +231,7 @@ function makeWindow() {
   const win = new BrowserWindow({ width: 1300, height: 900, minWidth: 840, minHeight: 650, ...(launchProfile?.headless ? { show: false, skipTaskbar: true } : {}), autoHideMenuBar: true, icon: path.join(__dirname, 'assets/icons/video-studio.ico'), backgroundColor: '#FCFBFC', title: '成映', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   if (launchProfile?.headless) win.webContents.setAudioMuted(true);
   const musicPreviewOwner=win.webContents?.id;
-  win.on('closed',()=>{if(musicPreviewOwner!==undefined){libraryMusicPreview.release(musicPreviewOwner).catch(()=>{});frontendPreviewService.retire(musicPreviewOwner).catch(()=>{});clearVoicePreviews(musicPreviewOwner);}});
+  win.on('closed',()=>{if(musicPreviewOwner!==undefined){libraryMusicPreview.release(musicPreviewOwner).catch(()=>{});frontendPreviewService.retire(musicPreviewOwner).catch(()=>{});labelService.retire(musicPreviewOwner);clearVoicePreviews(musicPreviewOwner);}});
   win.removeMenu();
   win.setMenuBarVisibility(false);
   let confirmingClose = false, allowClose = false;
@@ -452,10 +457,12 @@ app.whenReady().then(() => {
   handleOwned('prepare-audio-preview', stageCall((event,request)=>previewService.prepareAudio(request,event.sender.id)));
   handleOwned('prepare-boundary-preview', stageCall((event,request)=>previewService.prepareBoundary(request,event.sender.id)));
   handleOwned('prepare-publish-preview', stageCall((event,request)=>previewService.preparePublish(request,event.sender.id)));
+  handleOwned('prepare-stage-label', stageCall((event,request)=>labelService.prepare(request,event.sender.id)));
   handleOwned('prepare-frontend-preview',stageCall((event,request)=>frontendPreviewService.prepare(request,event.sender.id)));
   handleOwned('read-frontend-pcm',stageCall((event,request)=>frontendPreviewService.readPcm(request,event.sender.id)));
   handleOwned('warm-frontend-music',stageCall((event,request)=>frontendPreviewService.warmMusic(request,event.sender.id)));
   handleOwned('release-frontend-preview',async(event,request)=>{try{return await frontendPreviewService.release(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
+  void labelService.prune().catch(()=>{});
   // Cancellation must remain available during generation and epoch changes.
   handleOwned('cancel-preview', async(event,request)=>{try{return await previewService.cancel(request,event.sender.id);}catch(error){return{error:error.message,code:error.code};}});
   handleOwned('sync-stage-draft', stageCall((event, request) => stageSession.sync(request, event.sender.id)));

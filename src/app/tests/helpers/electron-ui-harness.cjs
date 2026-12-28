@@ -287,7 +287,7 @@ async function runElectronChild() {
       callback({ cancel: blocked });
     });
   });
-  const taskChannels = new Set(['inspect-task', 'load-task', 'load-platforms', 'prepare-frontend-preview', 'read-frontend-pcm', 'release-frontend-preview', 'warm-frontend-music', 'sync-stage-draft', 'prepare-stage-narration', 'prepare-audio-preview', 'prepare-publish-preview']);
+  const taskChannels = new Set(['inspect-task', 'load-task', 'load-platforms', 'prepare-frontend-preview', 'read-frontend-pcm', 'release-frontend-preview', 'warm-frontend-music', 'sync-stage-draft', 'prepare-stage-narration', 'prepare-audio-preview', 'prepare-publish-preview', 'prepare-stage-label']);
   const observedIpc = new Proxy(electron.ipcMain, { get(target, key) {
     if (key !== 'handle') return Reflect.get(target, key);
     return (channel, handler) => target.handle(channel, !taskChannels.has(channel) ? handler : async (...args) => {
@@ -295,7 +295,7 @@ async function runElectronChild() {
       const json = JSON.stringify(result);
       const hasBinary = value => !!value && (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || (typeof value === 'object' && Object.values(value).some(hasBinary)));
       const request=args[1]||{};
-      const facts=channel==='prepare-frontend-preview'?{status:result?.status,mode:result?.mode,window:result?.window,timeline:result?.timeline,music:result?.music&&{status:result.music.status,key:result.music.key,sampleCount:result.music.sampleCount},stages:result?.stages?.map(row=>({id:row.id,key:row.key,sampleCount:row.sampleCount})),totalSamples:result?.timeline?.totalSamples}:channel==='read-frontend-pcm'?{sampleCount:request.sampleCount,pcmAssetKey:request.pcmAssetKey}:channel==='prepare-publish-preview'?{request:{...request,tts:{provider:request.tts?.provider||'edge'}},sampleCount:result?.sampleCount}:undefined;
+      const facts=channel==='prepare-frontend-preview'?{status:result?.status,mode:result?.mode,window:result?.window,timeline:result?.timeline,music:result?.music&&{status:result.music.status,key:result.music.key,sampleCount:result.music.sampleCount},stages:result?.stages?.map(row=>({id:row.id,key:row.key,sampleCount:row.sampleCount})),totalSamples:result?.timeline?.totalSamples}:channel==='read-frontend-pcm'?{sampleCount:request.sampleCount,pcmAssetKey:request.pcmAssetKey}:channel==='prepare-publish-preview'?{request:{...request,tts:{provider:request.tts?.provider||'edge'}},sampleCount:result?.sampleCount}:channel==='prepare-stage-label'?{request:{text:request.text,width:request.width,height:request.height,sourceWidth:request.sourceWidth,sourceHeight:request.sourceHeight,draftEpoch:request.draftEpoch},result:result&&{key:result.key,url:result.url,width:result.width,height:result.height,cacheHit:result.cacheHit,error:result.error}}:undefined;
       audit.taskIpc.push({ channel, started, milliseconds: performance.now() - started, bytes: Buffer.byteLength(json || ''), hasBinary: hasBinary(result), hasDataUrl: /data:[^;]+;base64,/.test(json || ''), facts });
       return result;
     });

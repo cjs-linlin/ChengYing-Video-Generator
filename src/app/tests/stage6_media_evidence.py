@@ -61,15 +61,19 @@ def inspect_markers(plan, target):
     return {'plain_frame_color_samples': plain_samples, 'audio_markers': marks}
 
 
-def inspect_label_boundaries(plan, target):
+def inspect_label_boundaries(plan, target, label_cache_dir=None):
     width, height = plan['width'], plan['height']
+    cache = Path(label_cache_dir) if label_cache_dir else media.label_cache_dir()
     # Only label glyph coordinates are decoded; source motion outside the black
     # tag cannot create a false match. Label numbers distinguish adjacent stages.
     masks, label_ids = [], []
-    for index in range(len(plan['stages'])):
-        if not (target / f'label-{index:03d}.png').exists():
+    for index, stage in enumerate(plan['stages']):
+        facts = media.video_facts(stage['source']['path'])
+        key = media.label_key(stage['label'], width, height, (facts['displayWidth'], facts['displayHeight']))
+        label_file = cache / f'{key}.png'
+        if not label_file.exists():
             continue
-        with Image.open(target / f'label-{index:03d}.png') as label:
+        with Image.open(label_file) as label:
             # Locate the actual new centered cream badge, then compare its
             # dark glyphs. No old top-left ROI or white-on-black assumption.
             label = label.convert('RGBA')
@@ -140,12 +144,13 @@ def main():
 
     def execute(name, plan, markers=False):
         start = time.monotonic()
-        report = media.render(plan, root / name)
+        cache = root / 'labels' / name
+        report = media.render(plan, root / name, cache)
         evidence = {'name': name, 'elapsed_seconds': time.monotonic() - start, 'report': report,
                     'clock': decode_clock(root / name / 'final.mp4', plan['fps'], plan['totalFrames'])}
         if markers:
             evidence.update(inspect_markers(plan, root / name))
-            evidence['label_boundary_matches'] = inspect_label_boundaries(plan, root / name)
+            evidence['label_boundary_matches'] = inspect_label_boundaries(plan, root / name, cache)
             evidence['last_subtitle_pixels'] = inspect_subtitle_tail(plan, root / name)
         results['cases'].append(evidence)
         save()
@@ -177,7 +182,8 @@ def main():
                 final = execute(name, plan, True)
                 preview = boundary_plan(plan, 3)
                 preview_name = name + '-preview'
-                report = media.render_v2(preview, root / preview_name, True)
+                preview_cache = root / 'labels' / preview_name
+                report = media.render_v2(preview, root / preview_name, True, preview_cache)
                 assert report['mix_sha256'] == final['mix_sha256']
                 window = preview['window']
                 with wave.open(str(root / name / 'mix.wav'), 'rb') as full:
@@ -186,7 +192,7 @@ def main():
                 with wave.open(str(root / preview_name / 'audio.wav'), 'rb') as actual:
                     assert actual.readframes(actual.getnframes()) == expected
                 results['cases'].append({'name': preview_name, 'report': report, 'full_mix_and_window_pcm_equal': True,
-                                          'label_boundary_matches': inspect_label_boundaries(preview, root / preview_name),
+                                          'label_boundary_matches': inspect_label_boundaries(preview, root / preview_name, preview_cache),
                                           'clock': decode_clock(root / preview_name / 'final.mp4', fps, report['window_frame_count'])})
                 save()
     results['finished_at'] = time.time()

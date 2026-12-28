@@ -898,7 +898,7 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
   </header>
   <ArchiveProgress v-if="page === 'publish'" v-bind="archiveFeedback" @cancel="cancelJob" @retry-cleanup="retryArchiveCleanup" @dismiss="dismissArchiveFeedback"/>
   <div class="stage3-workspace" :class="{ 'stage3-workspace-single': page==='result' }">
-    <FrontendMediaPreview v-if="page==='publish'" :preview="publishPreview.state.value" :project="stageProject" :settings="stageSettings" :sources="stageSources" :selected-id="stageSelectedId" :subtitle-mask-image-url="subtitleMaskImage?.url||''" :autoplay="publishAutoPlay" :seek="publishSeek" :metrics="stage3Metrics" :locked="draftLocked" @error="error=$event" @prepare="requestPublishPlayback"/>
+    <FrontendMediaPreview v-if="page==='publish'" :preview="publishPreview.state.value" :project="stageProject" :settings="stageSettings" :sources="stageSources" :selected-id="stageSelectedId" :subtitle-mask-image-url="subtitleMaskImage?.url||''" :autoplay="publishAutoPlay" :seek="publishSeek" :metrics="stage3Metrics" :locked="draftLocked" :draft-epoch="draftEpoch" @error="error=$event" @prepare="requestPublishPlayback"/>
     <MediaPreview v-else-if="page==='result'" :src="result?.video" title="视频预览" tag="成片" :metrics="stage3Metrics" @metadata="readFinishedVideoMetadata"/>
     <section v-if="page==='publish'" class="stage3-panel stage3-publish-settings" aria-label="导出确认">
       <div class="stage3-form-scroll">
@@ -914,7 +914,7 @@ useToastFeedback(() => processing.value || cleanupFailures.value.length ? '' : a
   </div>
 </div>
 <StageEditor :subtitle-mask-image-url="subtitleMaskImage?.url || ''" v-else ref="stageEditor" v-model:project="stageProject" v-model:settings="stageSettings" v-model:selected-stage-id="stageSelectedId"
-  :project-name="projectName" :sources="stageSources" :narrations="stageNarrations" :locked="draftLocked"
+  :project-name="projectName" :sources="stageSources" :narrations="stageNarrations" :locked="draftLocked" :draft-epoch="draftEpoch"
   :production-preview="productionPreview.state.value" :production-timeline="productionTimeline" :music-options="libraryConfigs.filter(item=>item.type==='music'&&item.settings.enabled)" :music-name="music?.name || ''" :music-id="music ? chosenConfigs.music || '__current__' : '__none__'"
   :voice-options="voices" :can-undo="stageDraft.canUndo.value" :can-redo="stageDraft.canRedo.value"
   :templates="templates" :default-template-id="defaultTemplateId || ''" :applied-template-ref="appliedTemplateRef"

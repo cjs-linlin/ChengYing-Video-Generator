@@ -185,7 +185,7 @@ class Stage6A3IntegrationTests(unittest.TestCase):
             stack.enter_context(patch.object(media, 'encode_with_progress', side_effect=tracked_encode))
             if expected_fallback:
                 stack.enter_context(patch.object(transitions, 'DIRECT_CORE_LIMIT', 0))
-            report = media.render_v2(plan, self.root / name, True)
+            report = media.render_v2(plan, self.root / name, True, self.root / 'label-cache')
         return plan, report, probe_calls, encode_calls
 
     def test_render_v2_direct_path_uses_two_encodes_three_probes_and_cleans_intermediates(self):
@@ -202,7 +202,7 @@ class Stage6A3IntegrationTests(unittest.TestCase):
         self.assertEqual(sum(row['plannedFrames'] for row in report['chunks']), report['window_frame_count'])
         self.assertEqual(report['video_frame_count'], plan['totalFrames'])
         leftovers = {file.name for file in (self.root / 'direct').iterdir()}
-        self.assertFalse(any(name.startswith(('core-', 'chunk-')) or name == 'segments.txt' for name in leftovers))
+        self.assertFalse(any(name.startswith(('core-', 'chunk-', 'label-')) or name in ('segments.txt', 'labels.ffconcat') for name in leftovers))
 
     def test_render_v2_chunked_fallback_remains_available_for_many_stages(self):
         plan, report, probes, encodes = self._render_recorded(self.preview_plan(), 'fallback', expected_fallback=True)
@@ -213,7 +213,7 @@ class Stage6A3IntegrationTests(unittest.TestCase):
         self.assertEqual(sum(row['plannedFrames'] for row in report['chunks']), report['window_frame_count'])
         self.assertEqual(report['video_frame_count'], plan['totalFrames'])
         leftovers = {file.name for file in (self.root / 'fallback').iterdir()}
-        self.assertFalse(any(name.startswith(('core-', 'chunk-')) or name == 'segments.txt' for name in leftovers))
+        self.assertFalse(any(name.startswith(('core-', 'chunk-', 'label-')) or name in ('segments.txt', 'labels.ffconcat') for name in leftovers))
 
     def test_render_v2_chunked_fallback_keeps_transition_xfade(self):
         preview = boundary_plan(make_plan(self.stages), 0)
@@ -227,7 +227,7 @@ class Stage6A3IntegrationTests(unittest.TestCase):
         self.assertEqual(len(probes), 8)
         self.assertEqual(sum(1 for row in probes if row['count_frames']), 1)
         leftovers = {file.name for file in (self.root / 'fallback-transition').iterdir()}
-        self.assertFalse(any(name.startswith(('core-', 'chunk-')) or name == 'segments.txt' for name in leftovers))
+        self.assertFalse(any(name.startswith(('core-', 'chunk-', 'label-')) or name in ('segments.txt', 'labels.ffconcat') for name in leftovers))
 
 
 if __name__ == '__main__':

@@ -42,7 +42,8 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
   }
   function publicSource(item) {
     return { token: item.token, name: item.name, url: item.url, size: item.size,
-      duration: item.duration, width: item.width, height: item.height };
+      duration: item.duration, width: item.width, height: item.height,
+      displayWidth: item.displayWidth || item.width, displayHeight: item.displayHeight || item.height };
   }
   async function authorize(file, owner, epoch = getEpoch(), name) {
     if (!path.isAbsolute(file)) throw fail('原片路径无效。');
@@ -51,9 +52,11 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
     const info = JSON.parse(await runner(runtime.backend('stage-media', ['--probe', file]), { timeoutMs: 30000 }));
     if (info.version !== 1 || !Number.isFinite(info.duration) || info.duration <= 0
       || !Number.isSafeInteger(info.width) || !Number.isSafeInteger(info.height)) throw fail('无法读取原片的有效画面时长。');
+    const displayWidth = Number.isFinite(info.displayWidth) && info.displayWidth > 0 ? info.displayWidth : info.width;
+    const displayHeight = Number.isFinite(info.displayHeight) && info.displayHeight > 0 ? info.displayHeight : info.height;
     const token = randomUUID(), url = sourceUrl(file);
     const item = { token, file, name: name || path.basename(file), url, size: stat.size,
-      duration: info.duration, width: info.width, height: info.height, owner, epoch };
+      duration: info.duration, width: info.width, height: info.height, displayWidth, displayHeight, owner, epoch };
     sources.set(token, item); return publicSource(item);
   }
   function publicSources(owner) {
@@ -81,8 +84,8 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
     const used = new Set(project.stages.flatMap(stage => stage.source ? [stage.source.token] : []));
     return Object.fromEntries([...used].map(token => {
       if (!available[token]) throw fail('视频引用已失效，请重新选择。', 'ASSET_UNAVAILABLE');
-      const { file, name, duration, width, height } = available[token];
-      return [token, { token, file, name, duration, width, height }];
+      const { file, name, duration, width, height, displayWidth, displayHeight } = available[token];
+      return [token, { token, file, name, duration, width, height, displayWidth: displayWidth || width, displayHeight: displayHeight || height }];
     }));
   }
   function keyForStage(stage, config) {
@@ -255,7 +258,7 @@ function createStageSession({ userDataDir, runtime, runner, narration, mediaUrl,
           const item=available[stage.source.token];if(!item)throw fail('原片引用已失效。','ASSET_UNAVAILABLE');
           await ordinaryDirectory(fs,path.dirname(item.file));const stat=await fs.lstat(item.file);
           if(!stat.isFile()||stat.isSymbolicLink()||!samePath(item.file,await fs.realpath(item.file)))throw fail('预览原片不可用。','ASSET_UNAVAILABLE');
-          authorized[item.token]={token:item.token,file:item.file,url:item.url,width:item.width,height:item.height,duration:item.duration};
+          authorized[item.token]={token:item.token,file:item.file,url:item.url,width:item.width,height:item.height,displayWidth:item.displayWidth || item.width,displayHeight:item.displayHeight || item.height,duration:item.duration};
         }
       }
       const timeline=!missingStageIds.length&&project.stages.every(stage=>stage.source)?buildTimeline({project,narrations,fps:project.version===2?content.settings.outputFps:30}):null;

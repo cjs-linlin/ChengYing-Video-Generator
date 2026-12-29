@@ -22,12 +22,12 @@ test('整句时间戳与大字号均拆成短句，保留全部字素和时段�
   }
 });
 test('Python导出与JS预览的拆分、样本时刻及布局规则相同', async () => {
-  const { splitTimedCues, captionCharLimit, stageTagTop, subtitleFadeMs } = await helpers;
+  const { splitTimedCues, captionCharLimit, subtitleFadeMs } = await helpers;
   const runtime = require('../desktop/core/runtime-locator.cjs').createRuntimeLocator().backend('narration');
   const input = fixture.flatMap(text => [14, 20, 32].map(size => ({ text, size })));
-  const code = `import json,sys\nfrom caption_layout import *\ndata=json.load(sys.stdin)\nprint(json.dumps([{'cues':split_timed_cues([{'text':x['text'],'startSample':4800,'endSample':772800}],caption_char_limit(1080,1920,x['size'])),'top':stage_tag_top(1080,1920,110,1920,1080),'fade':subtitle_fade_ms(380)} for x in data],ensure_ascii=False))`;
+  const code = `import json,sys\nfrom caption_layout import *\ndata=json.load(sys.stdin)\nprint(json.dumps([{'cues':split_timed_cues([{'text':x['text'],'startSample':4800,'endSample':772800}],caption_char_limit(1080,1920,x['size'])),'fade':subtitle_fade_ms(380)} for x in data],ensure_ascii=False))`;
   const actual = JSON.parse(execFileSync(runtime.command, ['-c', code], { env: runtime.env, input: JSON.stringify(input), encoding: 'utf8', windowsHide: true }));
-  assert.deepEqual(actual, input.map(({ text, size }) => ({ cues: splitTimedCues([{ text, startSample: 4800, endSample: 772800 }], captionCharLimit(9 / 16, size)), top: stageTagTop({width:1080,height:1920,boxHeight:110,sourceWidth:1920,sourceHeight:1080}), fade:subtitleFadeMs(380) })));
+  assert.deepEqual(actual, input.map(({ text, size }) => ({ cues: splitTimedCues([{ text, startSample: 4800, endSample: 772800 }], captionCharLimit(9 / 16, size)), fade: subtitleFadeMs(380) })));
 });
 test('真实短cue保留静音空档，淡入淡出不延长句子', async () => {
   const { splitTimedCues, cueOpacity } = await helpers;

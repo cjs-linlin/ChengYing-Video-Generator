@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('studio', {
   prepareAudioPreview: request => ipcRenderer.invoke('prepare-audio-preview', request),
   prepareBoundaryPreview: request => ipcRenderer.invoke('prepare-boundary-preview', request),
   preparePublishPreview: request => ipcRenderer.invoke('prepare-publish-preview', request),
+  prepareStageLabel: request => ipcRenderer.invoke('prepare-stage-label', request),
   prepareFrontendPreview: request => ipcRenderer.invoke('prepare-frontend-preview', request),
   readFrontendPcm: request => ipcRenderer.invoke('read-frontend-pcm', request),
   releaseFrontendPreview: request => ipcRenderer.invoke('release-frontend-preview', request),

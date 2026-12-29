@@ -1,12 +1,15 @@
 """Execute a Node-owned sample/frame plan; this module never requests TTS."""
 from audio_tempo import tempo_filter
 import argparse
+import hashlib
 import json
 import math
 import os
 import re
 import subprocess
 import sys
+import tempfile
+import uuid
 import wave
 from fractions import Fraction
 from pathlib import Path
@@ -197,6 +200,90 @@ def concatenate_pcm(prepared, output):
     return count
 
 
+LABEL_STYLE_VERSION = 'stage-label-v1'
+
+
+def _label_dimension(value):
+    return 'null' if value is None else str(int(math.floor(float(value) * 1000 + .5)))
+
+
+def label_key(text, width, height, source_size=None):
+    normalized = text.strip()
+    source_width, source_height = source_size or (None, None)
+    encoded = normalized.encode('utf-8')
+    payload = (f'{LABEL_STYLE_VERSION}\n{int(width)}\n{int(height)}\n'
+               f'{_label_dimension(source_width)}\n{_label_dimension(source_height)}\n'
+               f'{len(encoded)}\n').encode('utf-8') + encoded
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _valid_label_png(path, width, height):
+    try:
+        file = Path(path)
+        if file.is_symlink() or not file.is_file():
+            return False
+        with file.open('rb') as stream:
+            header = stream.read(24)
+        return (len(header) == 24 and header[:8] == b'\x89PNG\r\n\x1a\n'
+                and header[8:16] == b'\x00\x00\x00\rIHDR'
+                and int.from_bytes(header[16:20], 'big') == width
+                and int.from_bytes(header[20:24], 'big') == height)
+    except OSError:
+        return False
+
+
+def label_cache_dir(value=None):
+    root = value or os.environ.get('STUDIO_LABEL_CACHE_DIR') or (Path(tempfile.gettempdir()) / 'chengying-label-cache')
+    root = Path(root).absolute()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def cached_label_image(text, width, height, position, cache_dir, source_size=None):
+    cache_dir = Path(cache_dir)
+    key = label_key(text, width, height, source_size)
+    target = cache_dir / f'{key}.png'
+    if _valid_label_png(target, width, height):
+        return target
+    temporary = cache_dir / f'.tmp-{key}-{uuid.uuid4().hex}.png'
+    try:
+        label_image(text, width, height, position, temporary, source_size=source_size)
+        if not _valid_label_png(temporary, width, height):
+            raise ValueError('阶段标签图片生成无效')
+        os.replace(temporary, target)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+    return target
+
+
+def validate_label_plan(plan):
+    if not isinstance(plan, dict) or type(plan.get('version')) is not int or plan['version'] != 1:
+        raise ValueError('阶段标签计划版本无效')
+    text, width, height = plan.get('text'), plan.get('width'), plan.get('height')
+    if not isinstance(text, str) or len(text) > 30 or not text.strip():
+        raise ValueError('阶段标签内容无效')
+    allowed = {tuple(size) for aspect in OUTPUT_SIZES.values() for size in aspect.values()}
+    if type(width) is not int or type(height) is not int or (width, height) not in allowed:
+        raise ValueError('阶段标签输出尺寸无效')
+    source_width, source_height = plan.get('sourceWidth'), plan.get('sourceHeight')
+    if source_width is None and source_height is None:
+        source_size = (None, None)
+    elif (isinstance(source_width, bool) or isinstance(source_height, bool)
+          or not isinstance(source_width, (int, float)) or not isinstance(source_height, (int, float))
+          or not math.isfinite(source_width) or not math.isfinite(source_height)
+          or source_width <= 0 or source_height <= 0):
+        raise ValueError('阶段标签原片显示尺寸无效')
+    else:
+        source_size = (source_width, source_height)
+    position = plan.get('position', 'center')
+    if position not in ('left', 'center', 'right'):
+        raise ValueError('阶段标签位置参数无效')
+    return text, width, height, position, source_size
+
+
 @measure('assets.label')
 def label_image(text, width, height, position, output, reference_size=None, source_size=None):
     canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
@@ -241,13 +328,14 @@ def subtitle_filter(settings):
     return 'ass=subtitle.ass'
 
 
-def render_legacy(plan, output):
+def render_legacy(plan, output, label_cache_dir_value=None):
     prepared = validate_plan_legacy(plan)
     settings, assets = plan.get('settings', {}), plan.get('assets', {})
     if not isinstance(settings, dict) or not isinstance(assets, dict) or settings.get('videoAspect', '9:16') not in VIDEO_RESOLUTIONS:
         raise ValueError('媒体设置或比例无效')
     aspect = settings.get('videoAspect', '9:16')
     width, height = VIDEO_RESOLUTIONS[aspect]
+    label_cache = label_cache_dir(label_cache_dir_value) if plan['showTags'] else None
     music = regular_path(assets.get('musicPath')) if settings.get('music') else None
     music_speed, music_volume = settings.get('musicSpeed', 1), settings.get('volume', .1)
     music_fade_out = number(settings.get('musicFadeOut', 1.5))
@@ -292,8 +380,7 @@ def render_legacy(plan, output):
         target = output / f'segment-{index:03d}.mp4'
         segment_command = [tool_path('ffmpeg'), '-nostdin', '-v', 'error', '-i', str(source['path'])]
         if plan['showTags']:
-            filename = output / f'label-{index:03d}.png'
-            label_image(stage['label'], width, height, plan['tagPosition'], filename, source_size=(facts['displayWidth'], facts['displayHeight']))
+            filename = cached_label_image(stage['label'], width, height, plan['tagPosition'], label_cache, source_size=(facts['displayWidth'], facts['displayHeight']))
             segment_command += ['-loop', '1', '-i', str(filename), '-filter_complex_threads', '1', '-filter_complex',
                 f"[0:{facts['streamIndex']}]{filters}[base];[base][1:v]overlay=0:0:shortest=1[v]", '-map', '[v]']
         else:
@@ -523,9 +610,11 @@ def render_audio(plan, output):
 
 
 @measure('media.render_video')
-def render_v2(plan, output, boundary=False):
+def render_v2(plan, output, boundary=False, label_cache_dir_value=None):
     prepared = validate_plan(plan, boundary)
     output = fresh_output(output, plan)
+    label_cache = label_cache_dir(label_cache_dir_value) if plan['showTags'] else None
+    label_listing = None
     fps, width, height, settings = plan['fps'], plan['width'], plan['height'], plan['settings']
     window = plan['window'] if boundary else {'startFrame': 0, 'endFrame': plan['totalFrames'], 'startSample': 0, 'endSample': plan['totalSamples']}
     frame_count = window['endFrame'] - window['startFrame']
@@ -567,40 +656,46 @@ def render_v2(plan, output, boundary=False):
         command += ['-f', 'concat', '-safe', '1', '-i', 'segments.txt', '-i', audio_file]
         next_input, chains = 2, []
         video_chain = f'[0:v]settb=1/{fps},setpts=N'
-    if plan['showTags']:
-        labels = []
-        for index, (stage, _paths, _events, source_facts) in enumerate(prepared):
-            start, end = max(stage['startFrame'], window['startFrame']), min(stage['endFrame'], window['endFrame'])
-            if end <= start:
-                continue
-            filename = f'label-{index:03d}.png'
-            reference = OUTPUT_SIZES[settings.get('outputResolution', '1080p')][settings.get('videoAspect', '9:16')]
-            label_image(stage['label'], width, height, plan['tagPosition'], output / filename, reference, (source_facts['displayWidth'], source_facts['displayHeight']))
-            labels.append((filename, end - start))
-        listing = 'ffconcat version 1.0\n' + ''.join(f"file '{name}'\noption framerate {fps}\nduration {frames / fps:.12f}\n" for name, frames in labels)
-        listing += f"file '{labels[-1][0]}'\noption framerate {fps}\n"
-        (output / 'labels.ffconcat').write_text(listing, encoding='utf-8')
-        command += ['-f', 'concat', '-safe', '0', '-i', 'labels.ffconcat']
-        chains.append(f'[{next_input}:v]fps={fps},trim=end_frame={frame_count},setpts=N/({fps}*TB)[tags]')
-        video_chain += '[base0];[base0][tags]overlay=0:0:eof_action=pass'
-        next_input += 1
-    # Give final overlays global PTS so ASS and the existing mask retain exactly
-    # the same phase as production, then return the muxed stream to local PTS.
-    video_chain += f",settb=1/{fps},setpts=N+{window['startFrame']}"
-    if mask:
-        command += ['-f', 'concat', '-safe', '0', '-i', 'subtitle-mask.ffconcat']
-        video_chain += f'[base1];[base1][{next_input}:v]overlay=0:0:eof_action=pass'
-        next_input += 1
-    if subtitles:
-        video_chain += ',' + subtitle_filter(settings)
-    chains.append(video_chain + f',settb=1/{fps},setpts=N,fps={fps},format=yuv420p[v]')
-    audio_input = 0 if layers['mode'] == 'direct' else 1
-    final_arguments = [*command[4:], '-filter_complex_threads', '1', '-filter_complex', ';'.join(chains),
-                       '-map', '[v]', '-map', f'{audio_input}:a:0']
-    print('正在编码完整音画…', file=sys.stderr, flush=True)
-    session.encode(encode_with_progress, final_arguments, output / 'final.mp4', frame_count,
-                   tail=['-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart'],
-                   video_only=False, cwd=output)
+    try:
+        if plan['showTags']:
+            labels = []
+            for index, (stage, _paths, _events, source_facts) in enumerate(prepared):
+                start, end = max(stage['startFrame'], window['startFrame']), min(stage['endFrame'], window['endFrame'])
+                if end <= start:
+                    continue
+                filename = cached_label_image(stage['label'], width, height, plan['tagPosition'], label_cache, source_size=(source_facts['displayWidth'], source_facts['displayHeight']))
+                labels.append((filename.name, end - start))
+            listing = 'ffconcat version 1.0\n' + ''.join(f"file '{name}'\noption framerate {fps}\nduration {frames / fps:.12f}\n" for name, frames in labels)
+            listing += f"file '{labels[-1][0]}'\noption framerate {fps}\n"
+            label_listing = label_cache / f'.render-{uuid.uuid4().hex}.ffconcat'
+            label_listing.write_text(listing, encoding='utf-8')
+            command += ['-f', 'concat', '-safe', '0', '-i', str(label_listing)]
+            chains.append(f'[{next_input}:v]fps={fps},trim=end_frame={frame_count},setpts=N/({fps}*TB)[tags]')
+            video_chain += '[base0];[base0][tags]overlay=0:0:eof_action=pass'
+            next_input += 1
+        # Give final overlays global PTS so ASS and the existing mask retain exactly
+        # the same phase as production, then return the muxed stream to local PTS.
+        video_chain += f",settb=1/{fps},setpts=N+{window['startFrame']}"
+        if mask:
+            command += ['-f', 'concat', '-safe', '0', '-i', 'subtitle-mask.ffconcat']
+            video_chain += f'[base1];[base1][{next_input}:v]overlay=0:0:eof_action=pass'
+            next_input += 1
+        if subtitles:
+            video_chain += ',' + subtitle_filter(settings)
+        chains.append(video_chain + f',settb=1/{fps},setpts=N,fps={fps},format=yuv420p[v]')
+        audio_input = 0 if layers['mode'] == 'direct' else 1
+        final_arguments = [*command[4:], '-filter_complex_threads', '1', '-filter_complex', ';'.join(chains),
+                           '-map', '[v]', '-map', f'{audio_input}:a:0']
+        print('正在编码完整音画…', file=sys.stderr, flush=True)
+        session.encode(encode_with_progress, final_arguments, output / 'final.mp4', frame_count,
+                       tail=['-c:a', 'aac', '-ar', str(SAMPLE_RATE), '-movflags', '+faststart'],
+                       video_only=False, cwd=output)
+    finally:
+        if label_listing is not None:
+            try:
+                label_listing.unlink()
+            except FileNotFoundError:
+                pass
     print('正在核验音轨、帧数与完整时长…', file=sys.stderr, flush=True)
     info = probe(output / 'final.mp4', count_frames=True)
     video = next(stream for stream in info['streams'] if stream['codec_type'] == 'video')
@@ -649,10 +744,10 @@ def render_v2(plan, output, boundary=False):
     return report
 
 
-def render(plan, output):
+def render(plan, output, label_cache_dir_value=None):
     if isinstance(plan, dict) and type(plan.get('version')) is int and plan['version'] == 1:
-        return render_legacy(plan, output)
-    return render_v2(plan, output)
+        return render_legacy(plan, output, label_cache_dir_value)
+    return render_v2(plan, output, False, label_cache_dir_value)
 
 
 def main():
@@ -663,19 +758,30 @@ def main():
     group.add_argument('--audio-plan', type=Path)
     group.add_argument('--boundary-plan', type=Path)
     group.add_argument('--publish-plan', type=Path)
+    group.add_argument('--label-plan', type=Path)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--label-cache', type=Path)
     args = parser.parse_args()
     if args.probe:
         facts = video_facts(regular_path(str(args.probe)))
-        print(json.dumps({key: facts[key] for key in ('version', 'duration', 'width', 'height')}))
+        print(json.dumps({key: facts[key] for key in ('version', 'duration', 'width', 'height', 'displayWidth', 'displayHeight')}))
     else:
         if args.output is None:
             raise ValueError('缺少成片输出目录')
+        if args.label_plan:
+            plan = json.loads(regular_path(str(args.label_plan)).read_text(encoding='utf-8'))
+            text, width, height, position, source_size = validate_label_plan(plan)
+            label_image(text, width, height, position, args.output, source_size=source_size)
+            print(json.dumps({'version': 1, 'key': label_key(text, width, height, source_size), 'width': width, 'height': height}))
+            return
         plan_path = args.audio_plan or args.boundary_plan or args.publish_plan or args.plan
         plan = json.loads(regular_path(str(plan_path)).read_text(encoding='utf-8'))
         if args.publish_plan and plan.get('previewKind') != 'publish':
             raise ValueError('发布预览用途无效')
-        result = render_audio(plan, args.output) if args.audio_plan else render_v2(plan, args.output, True) if args.boundary_plan or args.publish_plan else render(plan, args.output)
+        cache_dir = args.label_cache
+        result = (render_audio(plan, args.output) if args.audio_plan
+                  else render_v2(plan, args.output, True, cache_dir) if args.boundary_plan or args.publish_plan
+                  else render(plan, args.output, cache_dir))
         print(json.dumps(result, ensure_ascii=False))
 
 

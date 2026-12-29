@@ -72,8 +72,3 @@ export function cueOpacity(cue, sample, rate = 48000) {
   const fade = subtitleFadeMs(endMs - startMs), now = sample * 1000 / rate;
   return fade ? Math.max(0, Math.min(1, (now - startMs) / fade, (endMs - now) / fade)) : 1;
 }
-
-export function stageTagTop({ width, height, boxHeight, sourceWidth, sourceHeight }) {
-  const contentHeight = sourceWidth > 0 && sourceHeight > 0 ? Math.min(height, width * sourceHeight / sourceWidth) : height;
-  return Math.max(height * .14, (height - contentHeight) / 2 - height * .02 - boxHeight);
-}

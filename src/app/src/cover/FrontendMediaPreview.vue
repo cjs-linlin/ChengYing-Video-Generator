@@ -2,7 +2,7 @@
 import { ref,watch } from 'vue';
 import StudioIcon from '../StudioIcon.vue';
 import FrontendPlaybackView from '../stages/FrontendPlaybackView.vue';
-const props=defineProps({preview:Object,project:Object,settings:Object,sources:Object,selectedId:String,subtitleMaskImageUrl:String,seek:Number,metrics:Array,autoplay:Boolean,locked:Boolean});
+const props=defineProps({preview:Object,project:Object,settings:Object,sources:Object,selectedId:String,subtitleMaskImageUrl:String,seek:Number,metrics:Array,autoplay:Boolean,locked:Boolean,draftEpoch:{type:Number,default:0}});
 const emit=defineEmits(['error','prepare','frame','state']);
 const player=ref(null);
 watch(()=>props.seek,value=>{if(Number.isFinite(value))player.value?.seekTo(value);});

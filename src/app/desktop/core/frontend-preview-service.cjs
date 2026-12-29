@@ -54,7 +54,7 @@ function createFrontendPreviewService({userDataDir,runtime,runner,getEpoch,isBus
    const stages=snapshot.project.stages.map(stage=>{
     const artifact=snapshot.narrations[stage.id],source=stage.source&&snapshot.sources[stage.source.token];
     return {id:stage.id,key:artifact?.key||null,sampleCount:artifact?.sampleCount||null,pcmAssetKey:artifact?register(item,artifact.key,artifact.pcmPath,artifact.sampleCount):null,
-      cues:artifact?.cues||[],splitPoints:artifact?.splitPoints||[],source:source?{token:source.token,url:source.url,inSeconds:stage.source.inSeconds,outSeconds:stage.source.outSeconds,width:source.width,height:source.height}:null};
+      cues:artifact?.cues||[],splitPoints:artifact?.splitPoints||[],source:source?{token:source.token,url:source.url,inSeconds:stage.source.inSeconds,outSeconds:stage.source.outSeconds,width:source.width,height:source.height,displayWidth:source.displayWidth||source.width,displayHeight:source.displayHeight||source.height}:null};
    });
    let music=null;
    if(request.mode!=='voice'&&snapshot.settings.music){

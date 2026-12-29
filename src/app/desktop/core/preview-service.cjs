@@ -14,8 +14,9 @@ const {withTiming,timed}=require('./performance-timing.cjs');
 const HASH=/^[a-f0-9]{64}$/;
 const fail=(message,code='INVALID_PREVIEW')=>Object.assign(new Error(message),{code});
 const identity=r=>({draftEpoch:r.draftEpoch,requestId:r.requestId,previewRevision:r.previewRevision});
-function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,revokeUrl,getEpoch,isBusy=()=>false,resolveSnapshot,send}) {
+function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,revokeUrl,getEpoch,isBusy=()=>false,resolveSnapshot,send,labelCacheDir}) {
   const root=path.resolve(userDataDir,'preview-cache'),active=new Map();
+  const labelCache=path.resolve(labelCacheDir||path.join(userDataDir,'label-cache'));
   let closed=false;
   async function ensureRoot(){await fs.mkdir(root,{recursive:true});await ordinaryDirectory(fs,root);}
   async function removeOwned(dir){
@@ -97,7 +98,7 @@ function createPreviewService({userDataDir,runtime,runner=runBackend,mediaUrl,re
         temp=path.join(root,'.prepare-'+randomUUID());await fs.mkdir(temp);await ordinaryDirectory(fs,temp);
         const planPath=path.join(temp,'plan.json'),output=path.join(temp,'output');await fs.writeFile(planPath,JSON.stringify(plan),{flag:'wx'});
         check(item,snapshot);progress(item,kind==='audio'?'mixing':'rendering',kind==='audio'?'正在制作试听音频…':kind==='publish'?'正在准备音画预览…':'正在制作真实边界预览…');
-        const report=JSON.parse(await runner(runtime.backend('stage-media',[kind==='audio'?'--audio-plan':kind==='publish'?'--publish-plan':'--boundary-plan',planPath,'--output',output]),{signal:item.controller.signal,onProgress:value=>progress(item,kind==='audio'?'mixing':'rendering',String(value)),timeoutMs:kind==='publish'?600000:180000}));
+        const report=JSON.parse(await runner(runtime.backend('stage-media',[kind==='audio'?'--audio-plan':kind==='publish'?'--publish-plan':'--boundary-plan',planPath,'--output',output,'--label-cache',labelCache]),{signal:item.controller.signal,onProgress:value=>progress(item,kind==='audio'?'mixing':'rendering',String(value)),timeoutMs:kind==='publish'?600000:180000}));
         check(item,snapshot);validateReport(report,kind,plan);await ordinaryDirectory(fs,output);
         const files={};for(const name of [kind==='audio'?'audio.wav':'final.mp4','report.json','mix.wav']){const file=path.join(output,name),stat=await fs.lstat(file);if(!stat.isFile()||stat.isSymbolicLink()||!stat.size)throw fail('后台未生成有效试听文件。');files[name]=await hashFile(file);}
         if(files['mix.wav']!==report.mix_sha256||await wavSamples(path.join(output,'mix.wav'))!==plan.totalSamples)throw fail('试听完整混音文件与后台报告不一致。');

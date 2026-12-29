@@ -180,8 +180,9 @@ class CaptionPresentationMediaTests(unittest.TestCase):
         results, ass_texts = [], []
         for kind, current in [('export', plan), ('publish', preview)]:
             output = root / kind
+            label_cache = root / f'labels-{kind}'
             with patch.object(narration, 'get_provider', side_effect=AssertionError('presentation must never synthesize')):
-                report = media.render_v2(current, output, boundary=kind == 'publish')
+                report = media.render_v2(current, output, boundary=kind == 'publish', label_cache_dir_value=label_cache)
             srt = (output / 'subtitle.srt').read_text(encoding='utf-8')
             blocks = srt.strip().split('\n\n')
             displayed = [''.join(block.splitlines()[2:]) for block in blocks]
@@ -230,7 +231,13 @@ class CaptionPresentationMediaTests(unittest.TestCase):
             self.assertNotEqual(bottom.convert('L').tobytes(), later_bottom.tobytes(), 'actual encoded short cues must change on the timeline')
             tail = self.frame(output / 'final.mp4', (plan['totalFrames'] - 1) / 30, output / 'tail.png')
             self.assertLess(max(tail.crop((0, round(tail.height * .70), tail.width, tail.height)).convert('L').getdata()), 6)
-            with Image.open(output / 'label-000.png') as label:
+            prepared = media.validate_plan(current, kind == 'publish')
+            first_facts = prepared[0][3]
+            label_file = label_cache / f"{media.label_key(current['stages'][0]['label'], current['width'], current['height'], (first_facts['displayWidth'], first_facts['displayHeight']))}.png"
+            self.assertTrue(label_file.is_file(), label_file)
+            self.assertFalse((output / 'label-000.png').exists())
+            self.assertFalse((output / 'labels.ffconcat').exists())
+            with Image.open(label_file) as label:
                 bbox = label.getchannel('A').getbbox()
             self.assertLessEqual(abs((bbox[0] + bbox[2]) / 2 - current['width'] / 2), 1)
             self.assertGreaterEqual(bbox[1], math.floor(current['height'] * .14))

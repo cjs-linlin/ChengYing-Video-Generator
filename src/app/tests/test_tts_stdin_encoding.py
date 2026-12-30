@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import narration_prepare
+import neutral_audio
 import voice_service
 
 
@@ -49,6 +50,22 @@ class StdinEncodingTests(unittest.TestCase):
                      patch.object(voice_service, 'get_provider', return_value=provider):
                     asyncio.run(voice_service.main())
                 provider.preview.assert_awaited_once_with(payload['voice'], 1, Path(folder) / 'voice.mp3')
+
+    def test_neutral_audio_preserves_utf8_source_path(self):
+        source = 'D:\\素材目录\\背景音乐🎵.mp3'
+        payload = dict(version=1, source=source, speed=4)
+        for encoding in ('ascii', 'cp936'):
+            with self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as folder:
+                output = str(Path(folder) / 'music.wav')
+                stream = self.pipe(payload, encoding)
+                received = {}
+                def prepare(source, target, speed):
+                    received.update(source=source, target=target, speed=speed)
+                    return {'ok': True}
+                with patch('sys.stdin', stream), patch('sys.argv', ['neutral-audio', '--output', output]), \
+                     patch.object(neutral_audio, 'prepare_neutral', side_effect=prepare), contextlib.redirect_stdout(io.StringIO()):
+                    neutral_audio.main()
+                self.assertEqual(received, dict(source=source, target=output, speed=4))
 
 
 if __name__ == '__main__':

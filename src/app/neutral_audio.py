@@ -93,7 +93,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    body = json.loads(sys.stdin.read())
+    body = json.loads(sys.stdin.buffer.read().decode('utf-8'))
     if body.get('version') != 1:
         raise ValueError('中性音乐请求版本无效')
     print(json.dumps(prepare_neutral(body['source'], args.output, body['speed'])))
